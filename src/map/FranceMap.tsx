@@ -7,7 +7,7 @@ import { relief, PACE } from "./relief";
 import { hm, key } from "./scale";
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-/** Ouverture : la carte à plat se penche et le relief sort, puis les camions partent. En secondes. */
+/** Ouverture : la carte à plat se penche et le relief sort, puis les départements s'allument. Les camions ne partent qu'après. En secondes. */
 const OPENING = 2.4, START = 1.3;
 const FOV = 30, CENTER = new Vector3(26, 0, 14);
 interface Clock { hours: number; ambient: number; opening: number }
@@ -132,7 +132,7 @@ export default function FranceMap({ data: d, onFocus }: { data: Data; onFocus: (
         </div>
       </div>
       <div className="france-bar">
-        <button type="button" className="france-go" onClick={replay}>Replay the departure</button>
+        <button type="button" className="france-go" onClick={replay}>Replay the animation</button>
         <label className="france-time"><span>Driving time</span>
           <input type="range" min={0} max={max} step={0.05} value={hours} aria-valuetext={hm(hours)}
             onChange={(e) => { const v = Number(e.target.value), h = max - v < 0.05 ? max : v; setRun(false); clock.current.hours = h; clock.current.opening = OPENING; setHours(h); }} />

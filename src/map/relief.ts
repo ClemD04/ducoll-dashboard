@@ -116,7 +116,9 @@ export function relief(rows: Row[]) {
       trips.forEach((t, n) => {
         if (redo) lay(t);
         const on = t.b.d.key === p.focus, done = Math.min(1, p.hours / t.hours);
-        const s = p.ambient == null ? p.hours / t.hours : t.b.d.key === p.picked ? (((p.ambient - p.since) % (t.hours / PACE + 1.5)) * PACE) / t.hours : (((p.ambient + t.shift * CYCLE) % CYCLE) * PACE) / t.hours;
+        // pendant que la carte se déploie, aucun camion, sauf sur le trajet choisi ; ensuite ils partent un par un
+        const follow = t.b.d.key === p.picked, wait = (p.ambient ?? 0) - t.shift * CYCLE;
+        const s = p.ambient == null ? (follow ? p.hours / t.hours : 0) : follow ? (((p.ambient - (p.since <= p.ambient ? p.since : 0)) % (t.hours / PACE + 1.5)) * PACE) / t.hours : wait < 0 ? 0 : ((wait % CYCLE) * PACE) / t.hours;
         const w = on ? 1.5 : 0.55, alpha = on ? 1 : p.focus && p.focus !== site!.d.key ? 0.12 : 0.42; tint.copy(on ? lime : white);
         if (redo) for (let i = 0; i < SAMPLES; i++) {
           const [x, z] = t.r.points[i], [xa, za] = t.r.points[Math.max(0, i - 1)], [xb, zb] = t.r.points[Math.min(SAMPLES - 1, i + 1)];

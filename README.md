@@ -49,7 +49,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && npm instal
 ## Carte de France (onglet Network)
 
 - `src/map/relief.ts` met en relief le fond de carte `@svg-maps/france.departments`. Couleur : temps de route. Hauteur : population. Les deux viennent de la feuille Driving Times French Department.
-- `src/map/FranceMap.tsx` gère la caméra, le curseur de temps et la sélection. Un département s'allume quand son temps de route est atteint.
+- `src/map/FranceMap.tsx` gère la caméra, le curseur de temps et la sélection. Un département s'allume quand son temps de route est atteint. Les camions partent ensuite, un par un.
 - Les trajets sont des courbes tracées entre l'Essonne et chaque département (`src/map/geo.ts`). Ce ne sont pas les vraies routes.
 - Sans carte graphique, l'ancienne carte à plat s'affiche.
 
