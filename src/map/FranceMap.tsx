@@ -3,12 +3,12 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Raycaster, Spherical, Vector2, Vector3 } from "three";
 import { num, pct, sum, type Data } from "../data";
-import { relief, PACE } from "./relief";
+import { relief, SPREAD } from "./relief";
 import { hm, key } from "./scale";
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** Ouverture : la carte à plat se penche et le relief sort, puis les départements s'allument. Les camions ne partent qu'après. En secondes. */
-const OPENING = 2.4, START = 1.3;
+const OPENING = 1.5, START = 0.7;
 const FOV = 30, CENTER = new Vector3(26, 0, 14);
 interface Clock { hours: number; ambient: number; opening: number }
 /** `run` : le départ se joue. `hours` fixé par le curseur sinon. */
@@ -62,14 +62,14 @@ function Scene({ data, max, play, clock, onHours, onEnd, hover, setHover, picked
     since.current = clock.current.ambient;
     const b = picked == null ? null : map.blocks[map.index.get(picked)!], a = map.site, now = tools.s.setFromVector3(camera.position.clone().sub(controls.current!.target));
     if (b && !b.row) return; // hors du modèle : pas de trajet à suivre
-    if (!b) { fly(CENTER, new Spherical(full, narrow ? 0.7 : 0.82, narrow ? -0.12 : -0.3), 1.1); return; }
+    if (!b) { fly(CENTER, new Spherical(full, narrow ? 0.7 : 0.82, narrow ? -0.12 : -0.3), 0.8); return; }
     const [x, z] = b.d.center, [ax, az] = b.row && a ? a.d.center : b.d.center, long = Math.hypot(x - ax, z - az);
-    fly(new Vector3((x + ax) / 2, 12, (z + az) / 2), new Spherical(Math.min(full, Math.max(240, 170 + long * 1.2) / 2 / Math.tan((FOV * Math.PI) / 360) * Math.max(1, size.height / size.width)), 0.95, now.theta), 1.1);
+    fly(new Vector3((x + ax) / 2, 12, (z + az) / 2), new Spherical(Math.min(full, Math.max(240, 170 + long * 1.2) / 2 / Math.tan((FOV * Math.PI) / 360) * Math.max(1, size.height / size.width)), 0.95, now.theta), 0.8);
   }, [picked, home]); // eslint-disable-line
   useEffect(() => { invalidate(); }, [play, hover, invalidate]);
 
   useFrame((_, raw) => {
-    const dt = Math.min(raw, 0.05), c = controls.current, k = clock.current; let busy = false;
+    const dt = Math.min(raw, 0.1), c = controls.current, k = clock.current; let busy = false;
     if (!c) return;
     if (k.opening < OPENING) { k.opening = still() ? OPENING : k.opening + dt; busy = true; }
     if (trip.current) {
@@ -78,12 +78,12 @@ function Scene({ data, max, play, clock, onHours, onEnd, hover, setHover, picked
       if (s.t === 1) trip.current = null; busy = true;
     }
     if (play.moving && play.seen) {
-      if (play.run && k.opening > START) { k.hours = Math.min(max, k.hours + dt * PACE); if (k.hours >= max) { k.ambient = 0; onEnd(); } } else if (k.hours >= max) k.ambient += dt;
+      if (play.run && k.opening > START) { k.hours = Math.min(max, k.hours + dt * SPREAD); if (k.hours >= max) { k.ambient = 0; onEnd(); } } else if (k.hours >= max) k.ambient += dt;
       busy = true;
     }
     // seulement quand la souris bouge : pendant un vol, la carte glisse sous un curseur immobile
     if (pointer.current && !trip.current) { tools.ray.setFromCamera(pointer.current, camera); const h = (tools.ray.intersectObjects(map.meshes, false)[0]?.object.userData.key as string | undefined) ?? null; pointer.current = null; if (h !== hover) setHover(h); }
-    const rise = Math.min(1, Math.max(0, (k.opening - 0.5) / 1.2));
+    const rise = Math.min(1, Math.max(0, (k.opening - 0.15) / 0.7));
     if (map.update({ hours: k.hours, ambient: k.hours >= max && !play.run ? k.ambient : null, focus: hover ?? picked, picked, since: since.current, rise: rise * rise * (3 - 2 * rise), still: still() }, dt)) busy = true;
     if (Math.abs(k.hours - shown.current) > 0.04 || (k.hours !== shown.current && k.hours >= max)) { shown.current = k.hours; onHours(k.hours); }
     camera.updateMatrixWorld();
