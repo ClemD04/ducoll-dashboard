@@ -34,19 +34,8 @@ export const DEPTS: Dept[] = map.locations.map((l) => {
   return { key: key(l.name), name: l.name.replace("Ville de ", ""), rings: r, center: main.c, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
 });
 
-const inside = ([x, y]: P, ring: P[]) => {
-  let on = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i], [xj, yj] = ring[j];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) on = !on;
-  }
-  return on;
-};
-/** Le département sous un point, ou -1 en mer et à l'étranger. */
-export const under = (p: P) => DEPTS.findIndex((d) => p[0] >= d.box[0] && p[0] <= d.box[2] && p[1] >= d.box[1] && p[1] <= d.box[3] && d.rings.some((r) => inside(p, r)));
-
 export const SAMPLES = 64;
-export interface Route { points: P[]; below: number[] }
+export interface Route { points: P[] }
 /** Un trajet dessiné, légèrement courbe pour séparer les routes de même direction. Ce n'est pas un itinéraire routier. */
 export function route(a: P, b: P): Route {
   const dx = b[0] - a[0], dy = b[1] - a[1], side = dx * dy > 0 ? 1 : -1, m: P = [(a[0] + b[0]) / 2 - dy * 0.1 * side, (a[1] + b[1]) / 2 + dx * 0.1 * side];
@@ -54,5 +43,5 @@ export function route(a: P, b: P): Route {
     const t = i / (SAMPLES - 1), u = 1 - t;
     return [u * u * a[0] + 2 * u * t * m[0] + t * t * b[0], u * u * a[1] + 2 * u * t * m[1] + t * t * b[1]];
   });
-  return { points, below: points.map(under) };
+  return { points };
 }

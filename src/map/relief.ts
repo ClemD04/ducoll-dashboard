@@ -69,11 +69,11 @@ export function relief(rows: Row[]) {
   const up = sun.position.y / sun.position.length();
   group.add(sun, sun.target, new HemisphereLight("#ffffff", "#6f78c0", Math.PI - 2.1 * up));
 
-  // les trajets : un fil rond par département, en arc au-dessus du relief. Les camions, eux, restent au sol, sous leur fil.
+  // les trajets : un fil rond par département, à plat, posé au niveau du dessus des départements. Les camions roulent dessus.
   const trips = site
     ? blocks.filter((b) => b.row && b !== site).sort((a, b) => a.row!.hours - b.row!.hours).map((b, i) => {
       const r: Route = route(site.d.center, b.d.center), long = Math.hypot(b.d.center[0] - site.d.center[0], b.d.center[1] - site.d.center[1]);
-      return { b, r, long, arc: Math.min(78, 12 + long * 0.2), y: new Float32Array(SAMPLES), hours: b.row!.hours, shift: (i * 0.618034) % 1, color: new Color("#ffffff").lerp(b.color, 0.6) };
+      return { b, r, long, hours: b.row!.hours, shift: (i * 0.618034) % 1, color: new Color("#ffffff").lerp(b.color, 0.6) };
     })
     : [];
   const pos = new Float32Array(trips.length * SAMPLES * SIDES * 3), nor = new Float32Array(pos.length), col = new Float32Array(trips.length * SAMPLES * SIDES * 4), idx: number[] = [];
@@ -90,27 +90,19 @@ export function relief(rows: Row[]) {
   const fleet = new InstancedMesh(keep(truckShape()), keep(new MeshLambertMaterial({ vertexColors: true })), Math.max(1, trips.length));
   fleet.frustumCulled = false; fleet.castShadow = true; fleet.count = trips.length; keep(fleet); group.add(fleet);
 
-  const raw = new Float32Array(SAMPLES), high = new Float32Array(SAMPLES), lime = new Color(ACCENT), dummy = new Object3D(), ahead = new Vector3();
-  const span = (src: Float32Array, i: number, f: (a: number, b: number) => number, from: number) => { let v = from; for (let k = Math.max(0, i - 2); k <= Math.min(SAMPLES - 1, i + 2); k++) v = f(v, src[k]); return v; };
-  /** La route passe au-dessus du plus haut voisin, puis on lisse : les camions montent et descendent sans traverser un bloc. */
-  const lay = (t: (typeof trips)[number]) => {
-    t.r.below.forEach((k, i) => { raw[i] = k < 0 ? 0 : blocks[k].h; });
-    for (let i = 0; i < SAMPLES; i++) high[i] = span(raw, i, Math.max, 0);
-    for (let i = 0; i < SAMPLES; i++) t.y[i] = span(high, i, (a, b) => a + b, 0) / (Math.min(SAMPLES - 1, i + 2) - Math.max(0, i - 2) + 1) + 0.9;
-  };
+  const lime = new Color(ACCENT), dummy = new Object3D(), ahead = new Vector3();
+  /** Tous les trajets sont à la même hauteur, juste au-dessus des blocs : rien ne monte ni ne descend en route. */
   const point = (t: (typeof trips)[number], s: number, out: Vector3) => {
     const f = Math.min(0.9999, Math.max(0, s)) * (SAMPLES - 1), i = Math.floor(f), k = f - i, [x0, z0] = t.r.points[i], [x1, z1] = t.r.points[i + 1];
-    return out.set(mix(x0, x1, k), mix(t.y[i], t.y[i + 1], k), mix(z0, z1, k));
+    return out.set(mix(x0, x1, k), site!.h + 1.2, mix(z0, z1, k));
   };
 
   const P = new Vector3(), A = new Vector3(), B = new Vector3(), side = new Vector3(), over = new Vector3();
-  /** Un arc lisse du site au département : il ne suit pas le relief, il passe au-dessus. */
-  const wire = (t: (typeof trips)[number], s: number, out: Vector3) => { point(t, s, out); out.y = mix(site!.h, t.b.h, s) + 0.9 + 4 * s * (1 - s) * t.arc; return out; };
   /** Dessine le fil jusqu'à `done` (0 à 1). Le bout est effilé, comme un fil qui avance. */
   const draw = (t: (typeof trips)[number], n: number, done: number, width: number, color: Color, alpha: number) => {
     for (let i = 0; i < SAMPLES; i++) {
       const s = Math.min(i / (SAMPLES - 1), done), r = done <= 0 ? 0 : width * Math.min(1, 0.55 + s * 2, ((done - s) * t.long) / 7 + (done < 1 ? 0 : 0.35));
-      wire(t, s, P); wire(t, Math.max(0, s - 0.012), A); wire(t, Math.min(1, s + 0.012), B); B.sub(A).normalize();
+      point(t, s, P); point(t, Math.max(0, s - 0.012), A); point(t, Math.min(1, s + 0.012), B); B.sub(A).normalize();
       side.set(-B.z, 0, B.x).normalize(); over.crossVectors(side, B);
       for (let k = 0; k < SIDES; k++) {
         const c = RING[k][0], d = RING[k][1], v = (n * SAMPLES + i) * SIDES + k, x = side.x * c + over.x * d, y = side.y * c + over.y * d, z = side.z * c + over.z * d;
@@ -128,7 +120,7 @@ export function relief(rows: Row[]) {
       let moving = false; const k = p.still ? 1 : 1 - Math.exp(-dt * 11);
       for (const b of blocks) {
         const there = !!b.row && b.row.hours <= p.hours + 1e-6, on = b.d.key === p.focus;
-        const goal = Math.max(0.5, (there ? b.full : FLOOR) * p.rise) + (on ? 5 : 0);
+        const goal = Math.max(0.5, (there ? b.full : FLOOR) * p.rise) + (on ? (there ? 1 : 5) : 0);
         if (Math.abs(goal - b.h) > 0.02) { b.h = mix(b.h, goal, k); moving = true; } else b.h = goal;
         if (b.row) {
           const was = b.mesh.userData.there as boolean | undefined;
@@ -142,12 +134,11 @@ export function relief(rows: Row[]) {
       // une fois le relief en place, seuls les camions bougent
       const state = `${p.focus} ${p.hours}`, redo = moving || state !== drawn; drawn = state;
       trips.forEach((t, n) => {
-        if (redo) lay(t);
         const on = t.b.d.key === p.focus, done = Math.min(1, p.hours / t.hours);
         // pendant que la carte se déploie, aucun camion, sauf sur le trajet choisi ; ensuite ils partent un par un
         const follow = t.b.d.key === p.picked, wait = (p.ambient ?? 0) - t.shift * CYCLE;
         const s = p.ambient == null ? (follow ? p.hours / t.hours : 0) : follow ? (((p.ambient - (p.since <= p.ambient ? p.since : 0)) % (t.hours / PACE + 1.5)) * PACE) / t.hours : wait < 0 ? 0 : ((wait % CYCLE) * PACE) / t.hours;
-        if (redo) draw(t, n, done, on ? 2.3 : 1.45, on ? lime : t.color, !on && p.focus && p.focus !== site!.d.key ? 0.16 : 1);
+        if (redo) draw(t, n, done, on ? 1.3 : 0.65, on ? lime : t.color, !on && p.focus && p.focus !== site!.d.key ? 0.16 : 1);
         if (s <= 0 || s >= 1) dummy.scale.setScalar(0);
         else {
           point(t, s, dummy.position); point(t, Math.min(1, s + 0.02), ahead); dummy.lookAt(ahead);
