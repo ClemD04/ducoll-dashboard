@@ -28,7 +28,6 @@ export function Cover() {
         {ready && <button type="button" className="ghost" onClick={() => setPaused(!paused)}>{paused ? "Resume" : "Pause"}</button>}
         <a className="go" href="#overview">Open the dashboard</a>
       </div>
-      <p className="cover-credit">3D planet by <a href="https://21st.dev/@fadeichev2121/components/orbit-delivery-hero">Maxim, 21st.dev</a></p>
     </main>
   );
 }

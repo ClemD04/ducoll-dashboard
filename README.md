@@ -69,6 +69,7 @@ Elle reste à part : aucun chiffre du cas de base ne change.
 - `src/scene/traffic.ts` fait rouler les véhicules de la route publique. C'est un décor.
 - `src/scene/surroundings.ts` dessine la zone d'activités autour du bâtiment. Le plan des rues et des bâtiments vient d'OpenStreetMap (parc du Bois Chaland, à Lisses). `scripts/export_surroundings.py` le prépare dans `config/surroundings.json`.
 - Ce décor n'est pas le terrain retenu : notre entrepôt y remplace des bâtiments réels. Les hauteurs, les couleurs, les clôtures et le parking du personnel sont inventés.
+- `src/scene/sky.ts` dessine le ciel, les nuages et le soleil, et donne la direction de la lumière. La position du soleil est choisie pour l'image : elle ne suit ni l'heure ni l'orientation du terrain.
 - Deux camions du matin portent un conteneur (`true` à la fin de `truck(...)` dans `sim.ts`). C'est notre hypothèse : le dossier ne donne pas l'origine des fournisseurs.
 - Deux moments s'enchaînent, 150 secondes chacun : réception le matin (7 quais), expédition l'après-midi (quais 5 à 7).
 - Les gestes sont accélérés et le nombre de palettes déplacées est réduit. Ce n'est pas une simulation des temps du classeur.

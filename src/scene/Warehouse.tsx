@@ -10,7 +10,8 @@ import { at, build } from "./build";
 import { loadModels, type Models } from "./models";
 import type { PalletSize, V3 } from "./model";
 import type { ActId } from "./sim";
-import { HORIZON, surroundings } from "./surroundings";
+import { HORIZON } from "./sky";
+import { surroundings } from "./surroundings";
 
 type View = "above" | "docks" | "road" | "aisle" | "racks" | "mass" | "belts";
 const VIEWS: { id: View; label: string }[] = [
@@ -19,7 +20,7 @@ const VIEWS: { id: View; label: string }[] = [
 ];
 
 /** Position et cible de la caméra, calculées sur le plan. À l'intérieur, on est à hauteur d'œil. */
-function shots(l: Layout, act: ActId): Record<View, [V3, V3]> {
+function shots(l: Layout, act: ActId, narrow: boolean): Record<View, [V3, V3]> {
   const { width_x: W } = l.building, mid = (a: { x0: number; x1: number }) => (a.x0 + a.x1) / 2;
   const cross = l.zones.find((z) => z.id === "cross_aisle") ?? { y0: 14, y1: 18 }, cy = (cross.y0 + cross.y1) / 2;
   const rack = mid(l.racks.aisles[Math.floor(l.racks.aisles.length / 2)] ?? l.racks.aisles[0]), mass = mid(l.mass_storage.access_aisles[1] ?? l.mass_storage.access_aisles[0]);
@@ -27,7 +28,8 @@ function shots(l: Layout, act: ActId): Record<View, [V3, V3]> {
   const deep = l.racks.row_y0 + 12.5;
   return {
     belts: act === "morning" ? [[l.dock_doors[1].x_center + 4.6, 7.4, 2.9], [l.dock_doors[1].x_center - 0.6, 0, 0.7]] : [[W * 0.585, 7.2, 3.4], [W * 0.47, 17.5, 0.6]],
-    above: [[W * 0.6, -86, 54], [W * 0.48, 6, 0]],
+    // de trois quarts pour voir le soleil ; de face sur téléphone, sinon les étiquettes se chevauchent
+    above: narrow ? [[W * 0.58, -102, 46], [W * 0.49, 14, 8]] : [[W * 1.22, -74, 38], [W * 0.46, 14, 12]],
     docks: [[l.dock_doors[l.dock_doors.length - 1].x_center + 24, -27, 5], [W * 0.46, 0, 2.5]],
     road: [[W * 1.02, -66, 9], [W * 0.5, -22, 0]],
     aisle: [[3, cy, 1.75], [15, cy + 0.6, 2]],
@@ -39,16 +41,16 @@ function shots(l: Layout, act: ActId): Record<View, [V3, V3]> {
 const START = 34;
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function Rig({ layout, view, closed, showStock, size, active, tags, act, playing, onEnd, veil, models, option, around }: {
+function Rig({ layout, view, closed, showStock, size, active, tags, act, playing, onEnd, veil, models, option }: {
   layout: Layout; view: { id: View; n: number }; closed: boolean; showStock: boolean; size: PalletSize; active: boolean; tags: RefObject<HTMLDivElement | null>;
-  act: ActId; playing: boolean; onEnd: () => void; veil: RefObject<HTMLDivElement | null>; models: Models; option: Conveyors | null; around: boolean;
+  act: ActId; playing: boolean; onEnd: () => void; veil: RefObject<HTMLDivElement | null>; models: Models; option: Conveyors | null;
 }) {
   const { camera, gl, scene, invalidate, size: px } = useThree();
   const built = useMemo(() => build(layout, size), [layout, size]);
   const cast = useMemo(() => actors(layout, size, models, option), [layout, size, models, option]);
   const area = useMemo(() => surroundings(layout), [layout]);
   const clock = useRef(START), road = useRef(0);
-  const cams = useMemo(() => shots(layout, act), [layout, view.id === "belts" && act]);
+  const narrow = px.width < 560, cams = useMemo(() => shots(layout, act, narrow), [layout, view.id === "belts" && act, narrow]);
   const controls = useRef<OrbitControls | null>(null);
   const trip = useRef<{ t: number; p: Vector3; q: Vector3; P: Vector3; Q: Vector3 } | null>(null);
   const first = useRef(true);
@@ -59,7 +61,6 @@ function Rig({ layout, view, closed, showStock, size, active, tags, act, playing
   }, [built, gl, scene, invalidate]);
   useEffect(() => { scene.add(cast.group); return () => { scene.remove(cast.group); cast.dispose(); }; }, [cast, scene]);
   useEffect(() => { scene.add(area.land, area.town); return () => { scene.remove(area.land, area.town); area.dispose(); }; }, [area, scene]);
-  useEffect(() => { invalidate(); }, [around, invalidate]);
   useEffect(() => { clock.current = playing ? 0 : START; invalidate(); }, [act, invalidate]); // eslint-disable-line
   useEffect(() => { invalidate(); }, [playing, cast, invalidate]);
   useEffect(() => {
@@ -110,7 +111,7 @@ function Rig({ layout, view, closed, showStock, size, active, tags, act, playing
     const { width_x: W, depth_y: D, clear_height_m: H } = layout.building, p = camera.position;
     const inside = p.x > 0 && p.x < W && -p.z > 0 && -p.z < D && p.y < H, all = closed || inside;
     built.roof.visible = all;
-    area.town.visible = around && !inside; if (area.town.visible && playing) area.update(road.current);
+    if (playing) area.update(road.current);
     built.sides.south.visible = all || p.z < 0; built.sides.north.visible = all || -p.z < D;
     built.sides.west.visible = all || p.x > 0; built.sides.east.visible = all || p.x < W;
     camera.updateMatrixWorld(); // sinon les étiquettes ont une image de retard
@@ -128,7 +129,7 @@ function Rig({ layout, view, closed, showStock, size, active, tags, act, playing
 
 export default function Warehouse({ layout: l, size, conveyors = null }: { layout: Layout; size: PalletSize; conveyors?: Conveyors | null }) {
   const [view, setView] = useState<{ id: View; n: number }>({ id: "above", n: 0 });
-  const [closed, setClosed] = useState(false), [showStock, setStock] = useState(true), [active, setActive] = useState(false), [belts, setBelts] = useState(false), [around, setAround] = useState(true);
+  const [closed, setClosed] = useState(false), [showStock, setStock] = useState(true), [active, setActive] = useState(false), [belts, setBelts] = useState(false);
   const [act, setAct] = useState<ActId>("morning"), [playing, setPlaying] = useState(() => !still()), [seen, setSeen] = useState(true);
   const [models, setModels] = useState<Models | null>(null), [failed, setFailed] = useState(false);
   useEffect(() => { let on = true; loadModels().then((m) => on && setModels(m), () => on && setFailed(true)); return () => { on = false; }; }, []);
@@ -163,7 +164,6 @@ export default function Warehouse({ layout: l, size, conveyors = null }: { layou
           <label><input type="checkbox" checked={playing} onChange={(e) => setPlaying(e.target.checked)} />Movement</label>
           <label><input type="checkbox" checked={closed} onChange={(e) => setClosed(e.target.checked)} />Walls and roof</label>
           <label><input type="checkbox" checked={showStock} onChange={(e) => setStock(e.target.checked)} />Stock</label>
-          <label><input type="checkbox" checked={around} onChange={(e) => setAround(e.target.checked)} />Surroundings</label>
           {conveyors && <label><input type="checkbox" checked={belts} onChange={(e) => { setBelts(e.target.checked); if (!e.target.checked && view.id === "belts") go("above"); }} />Conveyor option</label>}
         </div>
       </div>
@@ -173,7 +173,7 @@ export default function Warehouse({ layout: l, size, conveyors = null }: { layou
           <color attach="background" args={[HORIZON]} />
           <fog attach="fog" args={[HORIZON, 180, 900]} />
           <hemisphereLight args={["#f4f7ff", "#4a4d55", 1.5]} />
-          {models && <Rig models={models} option={belts ? conveyors : null} around={around} layout={l} view={view} closed={closed} showStock={showStock} size={size} active={active} tags={tags}
+          {models && <Rig models={models} option={belts ? conveyors : null} layout={l} view={view} closed={closed} showStock={showStock} size={size} active={active} tags={tags}
             act={act} playing={playing && seen} onEnd={() => setAct((a) => (a === "morning" ? "afternoon" : "morning"))} veil={veil} />}
         </Canvas>
         {!models && <p className="scene-wait">{failed ? "The 3D models could not be loaded. Reload the page to try again." : "Loading the trucks and the team"}</p>}

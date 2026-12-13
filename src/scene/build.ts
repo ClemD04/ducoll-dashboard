@@ -1,6 +1,7 @@
 import * as T from "three";
 import { ACCENT, ACTIVITIES, type Layout } from "../data";
 import { ZONE } from "../Plan";
+import { LIGHT } from "./sky";
 import { plot } from "../../config/surroundings.json";
 import { DECK, frame, rackSteel, ROAD, stock, trusses, TRUSS, walls, YARD, type Bar, type Box, type Pallet, type PalletSize, type Side, type V3 } from "./model";
 
@@ -207,11 +208,13 @@ export function build(l: Layout, size: PalletSize): Built {
   add(roof);
 
   // un seul soleil, calculé une fois : la scène est fixe
-  const sun = new T.DirectionalLight("#ffffff", 2.1);
-  sun.position.copy(at([W * 0.2, -D * 0.6, 85])); sun.target.position.copy(at([W / 2, D / 2, 0]));
+  const sun = new T.DirectionalLight("#fff0d9", 2.9);
+  sun.target.position.copy(at([W / 2, D / 2, 0])); sun.position.copy(LIGHT).multiplyScalar(140).add(sun.target.position);
   sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05;
-  Object.assign(sun.shadow.camera, { left: -85, right: 85, top: 70, bottom: -70, near: 1, far: 260 });
-  add(sun, sun.target);
+  Object.assign(sun.shadow.camera, { left: -85, right: 85, top: 70, bottom: -70, near: 1, far: 280 });
+  // la lumière du ciel éclaire la façade des quais, que le soleil ne touche presque pas
+  const front = new T.DirectionalLight("#dfeaf7", 0.9); front.position.copy(at([W * 0.6, -80, 60])); front.target = sun.target;
+  add(sun, sun.target, front);
 
   const dispose = () => group.traverse((o) => {
     if (!(o instanceof T.InstancedMesh)) return;

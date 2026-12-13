@@ -4,6 +4,7 @@ import type { Layout } from "../data";
 import raw from "../../config/surroundings.json";
 import { ROAD, YARD } from "./model";
 import { box, join, tint, type Part } from "./parts";
+import { SHADOW, sky } from "./sky";
 
 /**
  * Le décor : une zone d'activités de l'Essonne autour de l'entrepôt.
@@ -13,7 +14,6 @@ import { box, join, tint, type Part } from "./parts";
 type P2 = [number, number];
 interface Town { plot: number[]; buildings: P2[][]; roads: { w: number; k: string; p: P2[] }[]; woods: P2[][]; water: P2[][]; parking: P2[][]; rows: P2[]; forest: P2[]; motorway: { dir: number; p: P2[] }[]; pylons: P2[][] }
 const town = raw as unknown as Town;
-export const HORIZON = "#343b46";
 const FAR = 1300, [PX0, PX1, , PY1] = town.plot;
 
 /** Nombre stable entre 0 et 1 : le même décor s'affiche à chaque visite. */
@@ -185,8 +185,7 @@ export function surroundings(l: Layout): Surroundings {
 
   // --- bâtiments
   const walls = new Faces(), plain = new Faces(), glass = new Faces(), shade = new Faces(), lights: Parameters<typeof many>[2] = [], units: typeof lights = [], panels: typeof lights = [], cars: typeof lights = [], trailers: typeof lights = [];
-  const sun: P2 = [0.35, 0.78];
-  const cast = (p: P2[], h: number, z: number) => shade.flat(hull([...p, ...p.map(([x, y]): P2 => [x + sun[0] * h, y + sun[1] * h])]), (x, y) => Math.max(z, g(x, y)), "#000000");
+  const cast = (p: P2[], h: number, z: number) => shade.flat(hull([...p, ...p.map(([x, y]): P2 => [x + SHADOW[0] * h, y + SHADOW[1] * h])]), (x, y) => Math.max(z, g(x, y)), "#000000");
   town.buildings.forEach((p, i) => {
     const a = Math.abs(area(p)), c = mean(p), base = g(...c), house = a < 330 && c[1] < -300, big = a > 9000, n = i * 13 + 5;
     const H = base + (house ? 4.6 + rnd(n) : big ? 12.4 + rnd(n) * 2 : a > 2500 ? 8.4 + rnd(n) * 2 : a > 900 ? 7 + rnd(n) * 1.4 : 5.4 + rnd(n) * 2.4);
@@ -288,14 +287,10 @@ export function surroundings(l: Layout): Surroundings {
   // ombres au sol : le pochoir évite qu'elles s'additionnent
   const black = own(new T.MeshBasicMaterial({ color: "#000000", transparent: true, opacity: 0.32, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -42, stencilWrite: true, stencilRef: 1, stencilFunc: T.NotEqualStencilFunc, stencilZPass: T.ReplaceStencilOp }));
   const sh = put(shade, black, zone), disc = own(new T.CircleGeometry(1, 12).rotateX(-Math.PI / 2));
-  const spot = many(disc, black, [...trees.map((t) => ({ x: t.x + 1.2 * t.s, y: t.y + 2.7 * t.s, z: t.z + 0.01, s: [2.3 * t.s, 3 * t.s, 1] as [number, number, number] })), ...cars.map((c) => ({ x: c.x + 0.2, y: c.y + 0.4, z: c.z + 0.01, s: [1.5, 1.9, 1] as [number, number, number] }))]);
+  const spot = many(disc, black, [...trees.map((t) => ({ x: t.x + SHADOW[0] * 3.4 * t.s, y: t.y + SHADOW[1] * 3.4 * t.s, z: t.z + 0.01, s: [3.6 * t.s, 2.2 * t.s, 1] as [number, number, number] })), ...cars.map((c) => ({ x: c.x + 0.7, y: c.y - 0.2, z: c.z + 0.01, s: [1.9, 1.9, 1] as [number, number, number] }))]);
   sh.renderOrder = spot.renderOrder = 1;
 
-  // --- ciel : un dégradé, plus clair à l'horizon
-  const sky = new T.SphereGeometry(1500, 24, 16), sp = sky.getAttribute("position"), sc = new Float32Array(sp.count * 3), A = new T.Color(HORIZON), B = new T.Color("#15171c"), C = new T.Color();
-  for (let i = 0; i < sp.count; i++) { C.copy(A).lerp(B, Math.min(1, Math.max(0, sp.getY(i) / 1500) * 1.9)); sc.set([C.r, C.g, C.b], i * 3); }
-  sky.setAttribute("color", new T.BufferAttribute(sc, 3)); own(sky);
-  const heaven = new T.Mesh(sky, own(new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false }))); heaven.renderOrder = -1; land.add(heaven);
+  const heaven = own(sky()); land.add(heaven.mesh);
 
   // --- circulation sur l'A6
   const flows = town.motorway.map((m, d) => {
@@ -309,6 +304,7 @@ export function surroundings(l: Layout): Surroundings {
   for (const q of movers) { q.mesh.frustumCulled = false; q.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage); }
   const o = new T.Object3D();
   const update = (t: number) => {
+    heaven.update(t);
     for (const { list, mesh: q } of movers) {
       list.forEach(({ f, c }, i) => {
         // les poids lourds restent sur la voie de droite ; tous les véhicules d'une voie vont à la même vitesse
