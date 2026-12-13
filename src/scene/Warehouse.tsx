@@ -10,6 +10,7 @@ import { at, build } from "./build";
 import { loadModels, type Models } from "./models";
 import type { PalletSize, V3 } from "./model";
 import type { ActId } from "./sim";
+import { HORIZON, surroundings } from "./surroundings";
 
 type View = "above" | "docks" | "road" | "aisle" | "racks" | "mass" | "belts";
 const VIEWS: { id: View; label: string }[] = [
@@ -38,14 +39,15 @@ function shots(l: Layout, act: ActId): Record<View, [V3, V3]> {
 const START = 34;
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function Rig({ layout, view, closed, showStock, size, active, tags, act, playing, onEnd, veil, models, option }: {
+function Rig({ layout, view, closed, showStock, size, active, tags, act, playing, onEnd, veil, models, option, around }: {
   layout: Layout; view: { id: View; n: number }; closed: boolean; showStock: boolean; size: PalletSize; active: boolean; tags: RefObject<HTMLDivElement | null>;
-  act: ActId; playing: boolean; onEnd: () => void; veil: RefObject<HTMLDivElement | null>; models: Models; option: Conveyors | null;
+  act: ActId; playing: boolean; onEnd: () => void; veil: RefObject<HTMLDivElement | null>; models: Models; option: Conveyors | null; around: boolean;
 }) {
   const { camera, gl, scene, invalidate, size: px } = useThree();
   const built = useMemo(() => build(layout, size), [layout, size]);
   const cast = useMemo(() => actors(layout, size, models, option), [layout, size, models, option]);
-  const clock = useRef(START);
+  const area = useMemo(() => surroundings(layout), [layout]);
+  const clock = useRef(START), road = useRef(0);
   const cams = useMemo(() => shots(layout, act), [layout, view.id === "belts" && act]);
   const controls = useRef<OrbitControls | null>(null);
   const trip = useRef<{ t: number; p: Vector3; q: Vector3; P: Vector3; Q: Vector3 } | null>(null);
@@ -56,6 +58,8 @@ function Rig({ layout, view, closed, showStock, size, active, tags, act, playing
     return () => { scene.remove(built.group); built.dispose(); };
   }, [built, gl, scene, invalidate]);
   useEffect(() => { scene.add(cast.group); return () => { scene.remove(cast.group); cast.dispose(); }; }, [cast, scene]);
+  useEffect(() => { scene.add(area.land, area.town); return () => { scene.remove(area.land, area.town); area.dispose(); }; }, [area, scene]);
+  useEffect(() => { invalidate(); }, [around, invalidate]);
   useEffect(() => { clock.current = playing ? 0 : START; invalidate(); }, [act, invalidate]); // eslint-disable-line
   useEffect(() => { invalidate(); }, [playing, cast, invalidate]);
   useEffect(() => {
@@ -95,7 +99,7 @@ function Rig({ layout, view, closed, showStock, size, active, tags, act, playing
     }
     // la journée avance ; un fondu cache le retour au début
     if (playing) {
-      clock.current += Math.min(dt, 0.1);
+      clock.current += Math.min(dt, 0.1); road.current += Math.min(dt, 0.1); // l'A6 continue pendant le fondu
       if (clock.current >= DURATION) { clock.current = 0; onEnd(); }
       invalidate();
     }
@@ -106,6 +110,7 @@ function Rig({ layout, view, closed, showStock, size, active, tags, act, playing
     const { width_x: W, depth_y: D, clear_height_m: H } = layout.building, p = camera.position;
     const inside = p.x > 0 && p.x < W && -p.z > 0 && -p.z < D && p.y < H, all = closed || inside;
     built.roof.visible = all;
+    area.town.visible = around && !inside; if (area.town.visible && playing) area.update(road.current);
     built.sides.south.visible = all || p.z < 0; built.sides.north.visible = all || -p.z < D;
     built.sides.west.visible = all || p.x > 0; built.sides.east.visible = all || p.x < W;
     camera.updateMatrixWorld(); // sinon les étiquettes ont une image de retard
@@ -123,7 +128,7 @@ function Rig({ layout, view, closed, showStock, size, active, tags, act, playing
 
 export default function Warehouse({ layout: l, size, conveyors = null }: { layout: Layout; size: PalletSize; conveyors?: Conveyors | null }) {
   const [view, setView] = useState<{ id: View; n: number }>({ id: "above", n: 0 });
-  const [closed, setClosed] = useState(false), [showStock, setStock] = useState(true), [active, setActive] = useState(false), [belts, setBelts] = useState(false);
+  const [closed, setClosed] = useState(false), [showStock, setStock] = useState(true), [active, setActive] = useState(false), [belts, setBelts] = useState(false), [around, setAround] = useState(true);
   const [act, setAct] = useState<ActId>("morning"), [playing, setPlaying] = useState(() => !still()), [seen, setSeen] = useState(true);
   const [models, setModels] = useState<Models | null>(null), [failed, setFailed] = useState(false);
   useEffect(() => { let on = true; loadModels().then((m) => on && setModels(m), () => on && setFailed(true)); return () => { on = false; }; }, []);
@@ -158,16 +163,17 @@ export default function Warehouse({ layout: l, size, conveyors = null }: { layou
           <label><input type="checkbox" checked={playing} onChange={(e) => setPlaying(e.target.checked)} />Movement</label>
           <label><input type="checkbox" checked={closed} onChange={(e) => setClosed(e.target.checked)} />Walls and roof</label>
           <label><input type="checkbox" checked={showStock} onChange={(e) => setStock(e.target.checked)} />Stock</label>
+          <label><input type="checkbox" checked={around} onChange={(e) => setAround(e.target.checked)} />Surroundings</label>
           {conveyors && <label><input type="checkbox" checked={belts} onChange={(e) => { setBelts(e.target.checked); if (!e.target.checked && view.id === "belts") go("above"); }} />Conveyor option</label>}
         </div>
       </div>
       <div className="scene-view" ref={frame} tabIndex={0} role="group" aria-label={`3D model of the warehouse, ${b.width_x} by ${b.depth_y} metres. Arrow keys move the view.`}
         onPointerDown={() => setActive(true)} onFocus={() => setActive(true)} onBlur={() => setActive(false)} onPointerLeave={() => setActive(false)}>
-        <Canvas shadows="percentage" frameloop="demand" dpr={[1, 1.75]} camera={{ fov: 48, near: 0.2, far: 420 }} gl={{ antialias: true, powerPreference: "high-performance" }}>
-          <color attach="background" args={["#17181c"]} />
-          <fog attach="fog" args={["#17181c", 130, 290]} />
+        <Canvas shadows="percentage" frameloop="demand" dpr={[1, 1.75]} camera={{ fov: 48, near: 0.2, far: 1800 }} gl={{ antialias: true, stencil: true, powerPreference: "high-performance" }}>
+          <color attach="background" args={[HORIZON]} />
+          <fog attach="fog" args={[HORIZON, 180, 900]} />
           <hemisphereLight args={["#f4f7ff", "#4a4d55", 1.5]} />
-          {models && <Rig models={models} option={belts ? conveyors : null} layout={l} view={view} closed={closed} showStock={showStock} size={size} active={active} tags={tags}
+          {models && <Rig models={models} option={belts ? conveyors : null} around={around} layout={l} view={view} closed={closed} showStock={showStock} size={size} active={active} tags={tags}
             act={act} playing={playing && seen} onEnd={() => setAct((a) => (a === "morning" ? "afternoon" : "morning"))} veil={veil} />}
         </Canvas>
         {!models && <p className="scene-wait">{failed ? "The 3D models could not be loaded. Reload the page to try again." : "Loading the trucks and the team"}</p>}
@@ -176,7 +182,7 @@ export default function Warehouse({ layout: l, size, conveyors = null }: { layou
       </div>
       {belts && <p className="scene-option"><strong>Conveyor option, not part of the base offer.</strong> Positions come from layout v3. Belt height is our assumption. At floor level the belts close the main aisle, so reach trucks stay on each side and pallets from the racks reach shipping along the docks. <a href="#costs">See the figures</a></p>}
       <p className="note">Drag to turn, use the arrow keys or right-drag to move. Click the scene first to zoom with the wheel. Movements are sped up, so the pace is not the one in the workbook.</p>
-      <p className="note">The road, its traffic and the two container trucks are our assumptions. 3D models, lightened for this page: container truck by Alien1974555, white trucks by ULS Freight, hand pallet truck by ROY, worker by LasquetiSpice (all Sketchfab, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Road traffic: pack shared by ModelzRipper on Sketchfab (CC BY-NC 4.0). <a href={CREDITS}>Links and changes made</a></p>
+      <p className="note">The surroundings copy the street plan of the Bois Chaland business park in Lisses, Essonne (<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>). They are scenery, not the chosen site: heights and colours are ours. The road, its traffic and the two container trucks are our assumptions. 3D models, lightened for this page: container truck by Alien1974555, white trucks by ULS Freight, hand pallet truck by ROY, worker by LasquetiSpice (all Sketchfab, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Road traffic: pack shared by ModelzRipper on Sketchfab (CC BY-NC 4.0). <a href={CREDITS}>Links and changes made</a></p>
     </div>
   );
 }

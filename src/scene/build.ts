@@ -1,6 +1,7 @@
 import * as T from "three";
 import { ACCENT, ACTIVITIES, type Layout } from "../data";
 import { ZONE } from "../Plan";
+import { plot } from "../../config/surroundings.json";
 import { DECK, frame, rackSteel, ROAD, stock, trusses, TRUSS, walls, YARD, type Bar, type Box, type Pallet, type PalletSize, type Side, type V3 } from "./model";
 
 /** Repère du JSON (z vers le haut) vers repère three.js (y vers le haut). */
@@ -95,20 +96,21 @@ export function build(l: Layout, size: PalletSize): Built {
   const { width_x: W, depth_y: D, clear_height_m: H } = l.building, A = l.outside.truck_apron, Y = l.outside.pallet_yard;
   const steel = mat("#a9b0ba", { metalness: 0.35, roughness: 0.55 }), concrete = mat("#7d8087"), black = mat("#15161a"), low = mat("#8a8d94");
   const add = (...o: T.Object3D[]) => group.add(...o);
+  // vues de loin, deux couches très proches clignotent : la plus haute est avancée de quelques crans
+  const lay = (color: string, n: number) => mat(color, { polygonOffset: true, polygonOffsetFactor: -n, polygonOffsetUnits: -n * 6 });
 
   // sols : la cour est plus basse que l'entrepôt, pour que les remorques arrivent à niveau
-  const far = 260;
-  add(boxes([[-far, W + far, A.y0 - far, D + far, YARD - 0.2, YARD]], mat("#34373d")));
-  add(boxes([[-far, W + far, 0, D + far, YARD, -0.02], [-far, A.x0, A.y0, 0, YARD, -0.02], [A.x1, W + far, A.y0, 0, YARD, -0.02]], mat("#42454c")));
-  add(boxes([[A.x0, A.x1, A.y0, 0, YARD, YARD + 0.01]], mat("#50545c")));
+  const far = 900, [X0, X1, , Y1] = plot;
+  add(boxes([[X0, X1, 0, Y1, YARD, -0.02], [X0, A.x0, A.y0, 0, YARD, -0.02], [A.x1, X1, A.y0, 0, YARD, -0.02]], mat("#42454c")));
+  add(boxes([[A.x0, A.x1, A.y0, 0, YARD - 0.2, YARD + 0.01]], mat("#50545c")));
   add(boxes([[-0.3, W + 0.3, -0.3, D + 0.3, -0.5, 0]], concrete));
   // voie de circulation des camions, devant la cour : le JSON ne donne pas d'accès routier, celui-ci est notre proposition
   const R = A.y0 + ROAD.access, P = A.y0 + ROAD.public, a2 = ROAD.accessWidth / 2, p2 = ROAD.width / 2, marks: Box[] = [];
   for (let x = -far; x < W + far; x += 9) marks.push([x, x + 4, P - 0.08, P + 0.08, YARD, YARD + 0.016]);
   for (const k of [-1, 1]) marks.push([-far, W + far, P + k * (p2 - 0.3) - 0.06, P + k * (p2 - 0.3) + 0.06, YARD, YARD + 0.016]);
-  add(boxes([[-far, W + far, R - a2, R + a2, YARD, YARD + 0.008], [-far, W + far, P - p2, P + p2, YARD, YARD + 0.008]], mat("#3f434a")), boxes(marks, mat("#d9dce1"), false));
+  add(boxes([[-far, W + far, R - a2, R + a2, YARD - 0.2, YARD + 0.008], [-far, W + far, P - p2, P + p2, YARD - 0.2, YARD + 0.008]], lay("#3f434a", 4)), boxes(marks, lay("#d9dce1", 6), false));
   // une bande d'herbe et sa bordure séparent la voie du site et la route publique
-  add(boxes([[-far, W + far, P + p2 + 0.25, R - a2 - 0.25, YARD, YARD + 0.12]], mat("#3c4a37")), boxes([[-far, W + far, P + p2, P + p2 + 0.25, YARD, YARD + 0.15], [-far, W + far, R - a2 - 0.25, R - a2, YARD, YARD + 0.15]], mat("#8b8f96")));
+  add(boxes([[-far, W + far, P + p2 + 0.25, R - a2 - 0.25, YARD, YARD + 0.12]], mat("#4a5a3c")), boxes([[-far, W + far, P + p2, P + p2 + 0.25, YARD, YARD + 0.15], [-far, W + far, R - a2 - 0.25, R - a2, YARD, YARD + 0.15]], mat("#8b8f96")));
 
   // zones peintes au sol
   for (const z of l.zones) {

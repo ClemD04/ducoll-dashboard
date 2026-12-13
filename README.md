@@ -67,6 +67,8 @@ Elle reste à part : aucun chiffre du cas de base ne change.
 - `src/scene/actors.ts` assemble les engins : modèles pour les camions, les transpalettes manuels et les opérateurs, code pour le reste.
 - `src/scene/parts.ts` contient les formes de base des engins dessinés en code.
 - `src/scene/traffic.ts` fait rouler les véhicules de la route publique. C'est un décor.
+- `src/scene/surroundings.ts` dessine la zone d'activités autour du bâtiment. Le plan des rues et des bâtiments vient d'OpenStreetMap (parc du Bois Chaland, à Lisses). `scripts/export_surroundings.py` le prépare dans `config/surroundings.json`.
+- Ce décor n'est pas le terrain retenu : notre entrepôt y remplace des bâtiments réels. Les hauteurs, les couleurs, les clôtures et le parking du personnel sont inventés.
 - Deux camions du matin portent un conteneur (`true` à la fin de `truck(...)` dans `sim.ts`). C'est notre hypothèse : le dossier ne donne pas l'origine des fournisseurs.
 - Deux moments s'enchaînent, 150 secondes chacun : réception le matin (7 quais), expédition l'après-midi (quais 5 à 7).
 - Les gestes sont accélérés et le nombre de palettes déplacées est réduit. Ce n'est pas une simulation des temps du classeur.
@@ -79,6 +81,7 @@ Elle reste à part : aucun chiffre du cas de base ne change.
 
 - Charpente inspirée de « Warehouse #7 » par iliayurchenkov, licence CC BY 4.0.
 
+- Décor de la vue 3D : © contributeurs OpenStreetMap, licence ODbL 1.0.
 - Fond de carte : `@svg-maps/france.departments`, licence CC BY 4.0.
 - Polices : Geist et Geist Mono, licence OFL 1.1.
 - Planète et livreur de la page de garde : voir `CREDITS.md`.

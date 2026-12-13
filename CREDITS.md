@@ -16,6 +16,8 @@ Modifications faites sur les cinq modèles `scene/` : moins de triangles, textur
 
 Texte de la licence CC BY 4.0 : https://creativecommons.org/licenses/by/4.0/
 
+Décor de la vue 3D (`config/surroundings.json`) : © contributeurs OpenStreetMap, licence ODbL 1.0, https://www.openstreetmap.org/copyright. Tracés du parc du Bois Chaland (Lisses, Essonne), tournés et simplifiés. Le fichier dérivé reste sous ODbL 1.0.
+
 Autres éléments : fond de carte `@svg-maps/france.departments` (CC BY 4.0), polices Geist et Geist Mono (OFL 1.1).
 
 La planète et le livreur viennent de la version `b3f70fb` du dépôt de leur auteur.
