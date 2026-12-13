@@ -10,12 +10,11 @@
 | `scene/truck64.glb` (64-truck) | cabines des autres camions, porteurs sur la route | ULS Freight | https://sketchfab.com/3d-models/64-truck-a73d8c062b394e1c932dcba6eb996e07 | CC BY 4.0 |
 | `scene/jack.glb` (Mini Pallet Truck) | transpalettes manuels | ROY (roy.3dartist) | https://sketchfab.com/3d-models/mini-pallet-truck-ee8fdca679284befa870985a5641b92a | CC BY 4.0 |
 | `scene/worker.glb` (Animated Kicked Groin Construction Worker) | opérateurs et caristes | LasquetiSpice | https://sketchfab.com/3d-models/animated-kicked-groin-construction-worker-f645e75088f4482a82b888e17175d335 | CC BY 4.0 |
+| `scene/traffic.glb` (Traffic Racer NPC vehicles pack) | circulation sur la route | partagé par Mason (ModelzRipper), qui écrit ne pas en être l'auteur | https://sketchfab.com/3d-models/traffic-racer-npc-vehicles-pack-8825234a326d4c219fe79af52608d62d | affichée CC BY-NC 4.0 ; utilisé ici pour un projet d'études, sans but commercial |
 
-Modifications faites sur les quatre modèles `scene/` : moins de triangles, textures réduites, remise à l'échelle, pièces séparées. La cabine du camion porte-conteneur est vide. L'animation d'origine de l'ouvrier n'est pas reprise : ses gestes sont calculés dans `src/scene/models.ts`.
+Modifications faites sur les cinq modèles `scene/` : moins de triangles, textures réduites, remise à l'échelle, pièces séparées. La cabine du camion porte-conteneur est vide. L'animation d'origine de l'ouvrier n'est pas reprise : ses gestes sont calculés dans `src/scene/models.ts`.
 
 Texte de la licence CC BY 4.0 : https://creativecommons.org/licenses/by/4.0/
-
-Les véhicules de la route sont dessinés en code dans `src/scene/traffic.ts`.
 
 Autres éléments : fond de carte `@svg-maps/france.departments` (CC BY 4.0), polices Geist et Geist Mono (OFL 1.1).
 

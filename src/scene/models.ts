@@ -6,14 +6,14 @@ import { clone } from "three/addons/utils/SkeletonUtils.js";
  * Les modèles 3D fournis par l'équipe, allégés et remis au repère des engins : x vers l'avant, y vers le haut, en mètres.
  * Auteurs et licences : CREDITS.md.
  */
-export interface Models { container: T.Object3D; truck: T.Object3D; jack: T.Object3D; worker: T.Object3D }
+export interface Models { container: T.Object3D; truck: T.Object3D; jack: T.Object3D; traffic: T.Object3D; worker: T.Object3D }
 
 let cache: Promise<Models> | null = null;
 /** Charge les fichiers une seule fois pour toute la visite. Un échec peut être retenté. */
 export function loadModels(): Promise<Models> {
   const loader = new GLTFLoader(), get = (n: string) => loader.loadAsync(`${import.meta.env.BASE_URL}models/scene/${n}.glb`).then((g) => g.scene);
-  return (cache ??= Promise.all(["container", "truck64", "jack", "worker"].map(get))
-    .then(([container, truck, jack, worker]) => ({ container, truck, jack, worker }))
+  return (cache ??= Promise.all(["container", "truck64", "jack", "traffic", "worker"].map(get))
+    .then(([container, truck, jack, traffic, worker]) => ({ container, truck, jack, traffic, worker }))
     .catch((e) => { cache = null; throw e; }));
 }
 export const piece = (o: T.Object3D, name: string) => o.getObjectByName(name) as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;

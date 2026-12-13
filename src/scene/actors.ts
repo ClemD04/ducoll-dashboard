@@ -179,7 +179,7 @@ export function actors(l: Layout, size: PalletSize, models: Models, option: Conv
   /** Ouverture de chaque porte de quai, de 0 à 1 : ouverte seulement quand un camion est à quai. */
   const doors = (id: ActId, t: number) => l.dock_doors.map((_, i) => Math.max(0, ...stages[id].a.trucks.filter((k) => k.dock === i).map((k) => Math.min(ease((t - k.docked) / 1.6), ease((k.leaves - 0.3 - t) / 1.6)))));
   const dispose = () => {
-    people.forEach((p) => p.dispose()); belts?.dispose(); road.dispose();
+    people.forEach((p) => p.dispose()); belts?.dispose();
     [...made, flat, ...Object.values(g).filter((x): x is T.BufferGeometry => x instanceof T.BufferGeometry)].forEach((x) => x.dispose());
     for (const s of Object.values(stages)) { s.deck.dispose(); s.kinds.forEach((k) => k.m.dispose()); }
     for (const m of [...Object.values(loads), ...Object.values(tops), paint, shade] as T.MeshStandardMaterial[]) { m.map?.dispose(); m.dispose(); }

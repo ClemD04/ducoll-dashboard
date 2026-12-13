@@ -176,7 +176,7 @@ export default function Warehouse({ layout: l, size, conveyors = null }: { layou
       </div>
       {belts && <p className="scene-option"><strong>Conveyor option, not part of the base offer.</strong> Positions come from layout v3. Belt height is our assumption. At floor level the belts close the main aisle, so reach trucks stay on each side and pallets from the racks reach shipping along the docks. <a href="#costs">See the figures</a></p>}
       <p className="note">Drag to turn, use the arrow keys or right-drag to move. Click the scene first to zoom with the wheel. Movements are sped up, so the pace is not the one in the workbook.</p>
-      <p className="note">The road, its traffic and the two container trucks are our assumptions. 3D models, lightened for this page: container truck by Alien1974555, white trucks by ULS Freight, hand pallet truck by ROY, worker by LasquetiSpice (all Sketchfab, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). <a href={CREDITS}>Links and changes made</a></p>
+      <p className="note">The road, its traffic and the two container trucks are our assumptions. 3D models, lightened for this page: container truck by Alien1974555, white trucks by ULS Freight, hand pallet truck by ROY, worker by LasquetiSpice (all Sketchfab, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Road traffic: pack shared by ModelzRipper on Sketchfab (CC BY-NC 4.0). <a href={CREDITS}>Links and changes made</a></p>
     </div>
   );
 }

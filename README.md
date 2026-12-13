@@ -63,10 +63,10 @@ Elle reste à part : aucun chiffre du cas de base ne change.
 - `src/scene/model.ts` calcule toute la géométrie à partir de `warehouse_layout_v2.json`. Si le plan change, relancer `npm run export` suffit.
 - `src/scene/build.ts` crée les objets 3D. `src/scene/Warehouse.tsx` gère la caméra et les boutons.
 - `src/scene/sim.ts` calcule les trajets des camions, des chariots et des opérateurs. Un engin attend si son chemin n'est pas libre.
-- `src/scene/models.ts` charge les modèles de `public/models/scene/` (5 Mo) et calcule les gestes des opérateurs. Auteurs et licences : `CREDITS.md`.
+- `src/scene/models.ts` charge les modèles de `public/models/scene/` (6 Mo) et calcule les gestes des opérateurs. Auteurs et licences : `CREDITS.md`.
 - `src/scene/actors.ts` assemble les engins : modèles pour les camions, les transpalettes manuels et les opérateurs, code pour le reste.
 - `src/scene/parts.ts` contient les formes de base des engins dessinés en code.
-- `src/scene/traffic.ts` dessine les véhicules de la route publique et les fait rouler. C'est un décor.
+- `src/scene/traffic.ts` fait rouler les véhicules de la route publique. C'est un décor.
 - Deux camions du matin portent un conteneur (`true` à la fin de `truck(...)` dans `sim.ts`). C'est notre hypothèse : le dossier ne donne pas l'origine des fournisseurs.
 - Deux moments s'enchaînent, 150 secondes chacun : réception le matin (7 quais), expédition l'après-midi (quais 5 à 7).
 - Les gestes sont accélérés et le nombre de palettes déplacées est réduit. Ce n'est pas une simulation des temps du classeur.
