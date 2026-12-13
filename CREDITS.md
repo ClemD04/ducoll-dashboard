@@ -1,0 +1,22 @@
+# Crédits des modèles 3D
+
+| Modèle | Utilisé pour | Auteur | Source | Licence |
+|---|---|---|---|---|
+| `whimsical-world.glb` (planète) | page de garde | Maxim (fadeichev2121) | https://github.com/fadeichev2121/planet | aucune licence indiquée dans le dépôt : fichier non publié ici, chargé depuis le dépôt de l'auteur |
+| `courier.glb` (livreur animé) | page de garde | Maxim (fadeichev2121) | même dépôt | même situation |
+| Code de la planète animée (`src/cover/Planet.tsx`) | page de garde | Maxim (fadeichev2121), composant « Orbit Delivery Hero » | https://21st.dev/@fadeichev2121/components/orbit-delivery-hero | MIT, selon la page du composant |
+| Warehouse #7 (aucun fichier repris) | proportions de la charpente dans la vue 3D, redessinée en code | iliayurchenkov | https://sketchfab.com/3d-models/warehouse-7-f43c033d66c84cf39006064eff9ba88f | CC BY 4.0, http://creativecommons.org/licenses/by/4.0/ |
+| `scene/container.glb` (VOLVO-FH12- Intercooler) | 2 camions porte-conteneur, réception | Alien1974555 | https://sketchfab.com/3d-models/volvo-fh12-intercooler-5da23008dd4b400a924a74da76c2725f | CC BY 4.0 |
+| `scene/truck64.glb` (64-truck) | cabines des autres camions, porteurs sur la route | ULS Freight | https://sketchfab.com/3d-models/64-truck-a73d8c062b394e1c932dcba6eb996e07 | CC BY 4.0 |
+| `scene/jack.glb` (Mini Pallet Truck) | transpalettes manuels | ROY (roy.3dartist) | https://sketchfab.com/3d-models/mini-pallet-truck-ee8fdca679284befa870985a5641b92a | CC BY 4.0 |
+| `scene/worker.glb` (Animated Kicked Groin Construction Worker) | opérateurs et caristes | LasquetiSpice | https://sketchfab.com/3d-models/animated-kicked-groin-construction-worker-f645e75088f4482a82b888e17175d335 | CC BY 4.0 |
+
+Modifications faites sur les quatre modèles `scene/` : moins de triangles, textures réduites, remise à l'échelle, pièces séparées. La cabine du camion porte-conteneur est vide. L'animation d'origine de l'ouvrier n'est pas reprise : ses gestes sont calculés dans `src/scene/models.ts`.
+
+Texte de la licence CC BY 4.0 : https://creativecommons.org/licenses/by/4.0/
+
+Les véhicules de la route sont dessinés en code dans `src/scene/traffic.ts`.
+
+Autres éléments : fond de carte `@svg-maps/france.departments` (CC BY 4.0), polices Geist et Geist Mono (OFL 1.1).
+
+La planète et le livreur viennent de la version `b3f70fb` du dépôt de leur auteur.

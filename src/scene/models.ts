@@ -1,0 +1,79 @@
+import * as T from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { clone } from "three/addons/utils/SkeletonUtils.js";
+
+/**
+ * Les modèles 3D fournis par l'équipe, allégés et remis au repère des engins : x vers l'avant, y vers le haut, en mètres.
+ * Auteurs et licences : CREDITS.md.
+ */
+export interface Models { container: T.Object3D; truck: T.Object3D; jack: T.Object3D; worker: T.Object3D }
+
+let cache: Promise<Models> | null = null;
+/** Charge les fichiers une seule fois pour toute la visite. Un échec peut être retenté. */
+export function loadModels(): Promise<Models> {
+  const loader = new GLTFLoader(), get = (n: string) => loader.loadAsync(`${import.meta.env.BASE_URL}models/scene/${n}.glb`).then((g) => g.scene);
+  return (cache ??= Promise.all(["container", "truck64", "jack", "worker"].map(get))
+    .then(([container, truck, jack, worker]) => ({ container, truck, jack, worker }))
+    .catch((e) => { cache = null; throw e; }));
+}
+export const piece = (o: T.Object3D, name: string) => o.getObjectByName(name) as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+
+/** Taille des opérateurs, casque compris, en mètres. */
+const HEIGHT = 1.82;
+export type Stance = "push" | "stand" | "sit";
+export interface Person { body: T.Group; walk: (phase: number, amount: number) => void; dispose: () => void }
+
+/** Prépare l'opérateur une fois, puis en fabrique autant que nécessaire. Ses gestes sont calculés ici, sans animation enregistrée. */
+export function crew(model: T.Object3D) {
+  const root = new T.Group(), holder = new T.Group(), src = clone(model); holder.add(src); root.add(holder);
+  holder.rotation.y = Math.PI / 2; // le modèle regarde vers z, les engins vers x
+  root.updateMatrixWorld(true);
+  const box = new T.Box3().setFromObject(src, true), size = box.max.y - box.min.y;
+  holder.scale.setScalar(HEIGHT / size); holder.position.y = (-box.min.y * HEIGHT) / size;
+  root.updateMatrixWorld(true);
+
+  type Bones = Record<string, T.Bone>;
+  const find = (o: T.Object3D) => { const b: Bones = {}; o.traverse((q) => { if ((q as T.Bone).isBone) b[q.name.replace(/^mixamorig\d*/, "").replace(/_\d+$/, "")] = q as T.Bone; }); return b; };
+  const ref = find(root), restQ: Record<string, T.Quaternion> = {}, restP: Record<string, T.Vector3> = {};
+  for (const [n, b] of Object.entries(ref)) { restQ[n] = b.getWorldQuaternion(new T.Quaternion()); restP[n] = b.getWorldPosition(new T.Vector3()); }
+  const hip = restP.LeftUpLeg.y, Z = new T.Vector3(0, 0, 1), q1 = new T.Quaternion(), q2 = new T.Quaternion();
+  /** Donne à un os une rotation absolue, dans le repère du corps. `above` est celle de son parent. */
+  const turn = (b: Bones, n: string, parent: string, r: T.Quaternion, above: T.Quaternion) => {
+    b[n].quaternion.copy(q1.copy(above).multiply(restQ[parent]).invert()).multiply(q2.copy(r).multiply(restQ[n]));
+  };
+  const still = new T.Quaternion(), spin = (a: number) => new T.Quaternion().setFromAxisAngle(Z, a);
+  /** Pose une main sur un point : on calcule le coude, puis on oriente le bras et l'avant-bras. */
+  const reach = (b: Bones, side: "Left" | "Right", hand: T.Vector3) => {
+    const s = restP[`${side}Arm`], e = restP[`${side}ForeArm`], w = restP[`${side}Hand`], a = s.distanceTo(e), f = e.distanceTo(w);
+    const to = hand.clone().sub(s), d = Math.min(to.length(), (a + f) * 0.995), dir = to.normalize(), along = (a * a - f * f + d * d) / (2 * d);
+    const out = new T.Vector3(-0.25, -1, side === "Left" ? -0.45 : 0.45), bend = out.sub(dir.clone().multiplyScalar(out.dot(dir))).normalize();
+    const elbow = s.clone().addScaledVector(dir, along).addScaledVector(bend, Math.sqrt(Math.max(0, a * a - along * along)));
+    const palm = s.clone().addScaledVector(dir, d), rest = w.clone().sub(s).normalize();
+    const r1 = new T.Quaternion().setFromUnitVectors(rest, elbow.clone().sub(s).normalize()), r2 = new T.Quaternion().setFromUnitVectors(rest, palm.sub(elbow).normalize());
+    turn(b, `${side}Arm`, `${side}Shoulder`, r1, still); turn(b, `${side}ForeArm`, `${side}Arm`, r2, r1);
+    for (const n in b) if (n.startsWith(`${side}Hand`) && /[1-3]$/.test(n) && !n.includes("Thumb")) b[n].quaternion.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), 0.75));
+  };
+  const hands: Record<Stance, [number, number, number]> = { push: [0.36, 1.14, 0.13], stand: [0.06, 0.86, 0.3], sit: [0.4, hip + 0.32, 0.12] };
+
+  return (stance: Stance): Person => {
+    const body = new T.Group(), copy = clone(root), b = find(copy); body.add(copy);
+    const [x, y, z] = hands[stance]; reach(b, "Left", new T.Vector3(x, y, -z)); reach(b, "Right", new T.Vector3(x, y, z));
+    const leg = (side: "Left" | "Right", thigh: number, shin: number) => {
+      const r1 = spin(thigh), r2 = spin(shin);
+      turn(b, `${side}UpLeg`, "Hips", r1, still); turn(b, `${side}Leg`, `${side}UpLeg`, r2, r1); turn(b, `${side}Foot`, `${side}Leg`, spin(shin * 0.6), r2);
+    };
+    if (stance === "sit") { leg("Left", 1.45, 0.1); leg("Right", 1.45, 0.1); copy.position.y = -hip; }
+    copy.traverse((o) => { if ((o as T.SkinnedMesh).isSkinnedMesh) o.frustumCulled = false; });
+    const skins: T.Skeleton[] = []; copy.traverse((o) => { if ((o as T.SkinnedMesh).isSkinnedMesh) skins.push((o as T.SkinnedMesh).skeleton); });
+    let last = 0;
+    return {
+      body,
+      walk: (phase, amount) => {
+        if (amount === 0 && last === 0) return;
+        last = amount;
+        for (const [side, p] of [["Left", phase], ["Right", phase + Math.PI]] as const) { const a = Math.sin(p) * 0.45 * amount; leg(side, a, a - (0.12 + Math.max(0, Math.cos(p))) * 0.75 * amount); }
+      },
+      dispose: () => skins.forEach((s) => s.dispose()),
+    };
+  };
+}

@@ -1,0 +1,162 @@
+import type { Layout } from "../data";
+import cfg from "../../config/structure.json";
+
+/** Tout est calculé ici en mètres, dans le repère du JSON : x le long des quais, y vers le fond, z vers le haut. */
+export type Box = [x0: number, x1: number, y0: number, y1: number, z0: number, z1: number];
+export type V3 = [x: number, y: number, z: number];
+export interface Bar { a: V3; b: V3; s: number }
+export interface Pallet { x: number; y: number; z: number; load: number; split?: number; kind: "box" | "can"; tone: number }
+export interface Opening { c: number; w: number; h: number }
+export interface PalletSize { w: number; l: number; h: number }
+
+export const DECK = 0.144;
+const WALL = 0.12;
+
+/** Nombre stable entre 0 et 1 : le même stock s'affiche à chaque ouverture. */
+const rnd = (n: number) => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+const hit = (a: Box, b: Box) => a[0] < b[1] && a[1] > b[0] && a[2] < b[3] && a[3] > b[2] && a[4] < b[5] && a[5] > b[4];
+const steps = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
+
+/** Poteaux et portiques. Les lignes intérieures suivent les racks : si le JSON bouge, elles bougent avec lui. */
+export function frame(l: Layout) {
+  const { width_x: W, depth_y: D, clear_height_m: H } = l.building;
+  const els = [...l.racks.rows, ...l.mass_storage.lane_blocks.map((b, i) => ({ id: `M${i + 1}`, x0: b.x0, x1: b.x1 }))];
+  const inner = cfg.column_lines_after.flatMap((id) => {
+    const i = els.findIndex((e) => e.id === id);
+    return i < 0 || !els[i + 1] ? [] : [(els[i].x1 + els[i + 1].x0) / 2];
+  });
+  const xs = [0, ...inner, W];
+  // un portique tombe sur la limite entre la bande avant et l'allée, pour ne pas gêner la circulation
+  const front = l.zones.find((z) => z.id === "cross_aisle")?.y0 ?? 0;
+  const n = (d: number) => Math.max(1, Math.round(d / cfg.frame_spacing_m));
+  const ys = front ? [...steps(0, front, n(front)), ...steps(front, D, n(D - front)).slice(1)] : steps(0, D, n(D));
+  const c = cfg.column_width_m / 2;
+  const column = (x: number, y: number): Box => [x - c, x + c, y - c, y + c, 0, H];
+  return { xs, ys, inner, columns: inner.flatMap((x) => ys.map((y) => column(x, y))), edge: [0, W].flatMap((x) => ys.map((y) => column(x, y))) };
+}
+
+/** Une ferme par portée et par portique : deux membrures et des diagonales en W. */
+export function trusses(l: Layout, f = frame(l)): { chords: Box[]; webs: Bar[]; purlins: Box[]; braces: Bar[] } {
+  const H = l.building.clear_height_m, T = H + cfg.truss_depth_m, chords: Box[] = [], webs: Bar[] = [], purlins: Box[] = [], braces: Bar[] = [];
+  const last = f.ys.length - 1;
+  for (const y of f.ys) {
+    chords.push([0, l.building.width_x, y - 0.08, y + 0.08, H, H + 0.16], [0, l.building.width_x, y - 0.08, y + 0.08, T - 0.16, T]);
+    f.xs.slice(1).forEach((x1, i) => {
+      const p = steps(f.xs[i], x1, 2 * Math.round((x1 - f.xs[i]) / 3));
+      p.slice(1).forEach((x, k) => webs.push({ a: [p[k], y, k % 2 ? H + 0.08 : T - 0.08], b: [x, y, k % 2 ? T - 0.08 : H + 0.08], s: 0.09 }));
+    });
+  }
+  f.xs.slice(1).forEach((x1, i) => steps(f.xs[i], x1, Math.round((x1 - f.xs[i]) / 3)).forEach((x) => purlins.push([x - 0.06, x + 0.06, 0, l.building.depth_y, T, T + 0.18])));
+  // contreventements en croix, comme sur le modèle : dans les deux pignons, sur une travée vers le milieu
+  const k = Math.min(Math.floor(last / 2) + 1, last - 1);
+  for (const x of [0, l.building.width_x]) {
+    braces.push({ a: [x, f.ys[k], 0.1], b: [x, f.ys[k + 1], H], s: 0.09 }, { a: [x, f.ys[k + 1], 0.1], b: [x, f.ys[k], H], s: 0.09 });
+  }
+  return { chords, webs, purlins, braces };
+}
+
+export function rackSteel(l: Layout) {
+  const r = l.racks, posts: Box[] = [], beams: { box: Box; picking: boolean }[] = [], braces: Bar[] = [];
+  const top = r.beam_heights[r.beam_heights.length - 1] + 1, n = r.bays_per_row, p = 0.05;
+  for (const row of r.rows) {
+    const picking = row.ground_level.startsWith("picking");
+    for (const y of steps(r.row_y0, r.row_y1, n)) {
+      posts.push([row.x0, row.x0 + 2 * p, y - p, y + p, 0, top], [row.x1 - 2 * p, row.x1, y - p, y + p, 0, top]);
+      steps(0.2, top - 0.2, 5).forEach((z, i, a) => { if (i) braces.push({ a: [i % 2 ? row.x0 + p : row.x1 - p, y, a[i - 1]], b: [i % 2 ? row.x1 - p : row.x0 + p, y, z], s: 0.035 }); });
+    }
+    for (const z of r.beam_heights) if (z > 0) for (const x of [row.x0, row.x1 - 0.05]) beams.push({ box: [x, x + 0.05, r.row_y0, r.row_y1, z - 0.1, z], picking });
+  }
+  return { posts, beams, braces };
+}
+
+/** Le stock au pic. Une place qui touche un poteau est perdue : elle reste vide et elle est comptée. */
+export function stock(l: Layout, size: PalletSize, f = frame(l)) {
+  const r = l.racks, m = l.mass_storage, lost = { racks: 0, picking: 0, mass: 0 };
+  const blocked = (b: Box) => f.columns.some((c) => hit(b, c));
+  type Slot = Pallet & { rank: number };
+  const high: Slot[] = [], pick: Slot[] = [], perBay = r.pallets_per_bay_per_level, pitch = 0.9;
+  let id = 0;
+  for (const row of r.rows) for (let bay = 0; bay < r.bays_per_row; bay++) for (const z of r.beam_heights) for (let i = 0; i < perBay; i++) {
+    const x = (row.x0 + row.x1) / 2, y = r.row_y0 + (bay + 0.5) * r.bay_width + (i - (perBay - 1) / 2) * pitch;
+    const ground = z === 0 && row.ground_level.startsWith("picking"), k = ++id;
+    if (blocked([x - size.l / 2, x + size.l / 2, y - size.w / 2, y + size.w / 2, z, z + size.h])) { lost[ground ? "picking" : "racks"]++; continue; }
+    const full = size.h - DECK, s = { x, y, z, kind: "box" as const, tone: rnd(k + 0.5), rank: rnd(k) };
+    if (ground) pick.push({ ...s, load: full * (0.3 + 0.6 * rnd(k + 0.2)), split: full * (0.3 + 0.6 * rnd(k + 0.7)) });
+    else high.push({ ...s, load: full });
+  }
+  const lanes = m.lane_blocks.flatMap((b, bi) => Array.from({ length: b.lanes }, (_, i) => ({ b, y: b.y0 + ((i + 0.5) * (b.y1 - b.y0)) / b.lanes, rank: rnd(bi * 100 + i + 0.3) })));
+  const cans: Pallet[] = [];
+  // deux couloirs gardent leur première pile vide : c'est là que le chariot de la scène animée range ses palettes
+  const free: Pallet[] = [], view = m.access_aisles[1] ?? m.access_aisles[0];
+  const kept = lanes.filter(({ b, y }) => b.access_from === "east" && Math.abs(b.x1 - view.x0) < 0.1 && y > b.y0 + 3 && !f.ys.some((c) => Math.abs(c - y) < 1)).filter((_, i) => i === 0 || i === 4);
+  for (const k of kept) k.rank = -1;
+  for (const lane of [...lanes].sort((a, c) => a.rank - c.rank)) {
+    const { b, y, rank } = lane, deep = (b.x1 - b.x0) / m.lane_depth_pallets, front = kept.includes(lane) ? m.lane_depth_pallets - 1 : -1;
+    // on remplit un couloir depuis le fond, côté opposé à l'accès
+    for (let d = 0; d < m.lane_depth_pallets; d++) {
+      const x = b.access_from === "east" ? b.x0 + (d + 0.5) * deep : b.x1 - (d + 0.5) * deep;
+      const stop = blocked([x - size.l / 2, x + size.l / 2, y - size.w / 2, y + size.w / 2, 0, 1]);
+      for (let h = 0; h < m.stack_height; h++) {
+        if (stop) lost.mass++;
+        else if (d === front) free.push({ x, y, z: h * size.h, load: size.h - DECK, kind: "can", tone: 0.5 });
+        else if (cans.length < l.needs_at_peak.cans_mass) cans.push({ x, y, z: h * size.h, load: size.h - DECK, kind: "can", tone: rank });
+      }
+    }
+  }
+  const first = (a: Slot[], n: number): Pallet[] => a.sort((p, q) => p.rank - q.rank).slice(0, n);
+  const racked = first(high, l.needs_at_peak.rack_storage);
+  return {
+    free: { racks: high.slice(l.needs_at_peak.rack_storage) as Pallet[], cans: free },
+    pallets: [...racked, ...first(pick, l.needs_at_peak.picking_slots), ...cans],
+    lost, left: { racks: high.length, picking: pick.length, mass: m.capacity_positions - lost.mass },
+  };
+}
+
+/** Un mur percé de portes, coupé en rectangles pleins. `s` court le long du mur, `z` est la hauteur. */
+function panels(length: number, open: Opening[], z0: number, z1: number) {
+  const out: { s0: number; s1: number; z0: number; z1: number }[] = [];
+  let at = 0;
+  for (const o of [...open].sort((a, b) => a.c - b.c)) {
+    const a = Math.max(0, o.c - o.w / 2), b = Math.min(length, o.c + o.w / 2);
+    if (a > at) out.push({ s0: at, s1: a, z0, z1 });
+    if (o.h < z1) out.push({ s0: Math.max(a, at), s1: b, z0: Math.max(z0, o.h), z1 });
+    at = Math.max(at, b);
+  }
+  if (at < length) out.push({ s0: at, s1: length, z0, z1 });
+  return out;
+}
+
+export type Side = "south" | "north" | "west" | "east";
+export function walls(l: Layout) {
+  const { width_x: W, depth_y: D, clear_height_m: H } = l.building, T = H + cfg.truss_depth_m + 0.4, low = cfg.low_wall_m;
+  const exit = { w: 1.2, h: 2.2 }, yard = l.outside.pallet_yard, e = l.fire_exits;
+  const yardDoor: Opening = { c: (yard.y0 + yard.y1) / 2, w: 3, h: 3.5 };
+  const open: Record<Side, Opening[]> = {
+    south: [...l.dock_doors.map((d) => ({ c: d.x_center, w: d.width, h: d.height })), ...e.filter((p) => p.y === 0).map((p) => ({ c: p.x, ...exit }))],
+    north: e.filter((p) => p.y === D).map((p) => ({ c: p.x, ...exit })),
+    west: [yardDoor, ...e.filter((p) => p.x === 0 && p.y > 0 && p.y < D).map((p) => ({ c: p.y, ...exit }))],
+    east: e.filter((p) => p.x === W && p.y > 0 && p.y < D).map((p) => ({ c: p.y, ...exit })),
+  };
+  const at = (side: Side, s0: number, s1: number, z0: number, z1: number, t = WALL, off = 0.15): Box =>
+    side === "south" ? [s0, s1, -off - t, -off, z0, z1] : side === "north" ? [s0, s1, D + off, D + off + t, z0, z1]
+      : side === "west" ? [-off - t, -off, s0, s1, z0, z1] : [W + off, W + off + t, s0, s1, z0, z1];
+  const sides = (Object.keys(open) as Side[]).map((side) => {
+    const len = side === "south" || side === "north" ? W : D;
+    return {
+      side,
+      clad: panels(len, open[side], low, T).map((p) => at(side, p.s0, p.s1, p.z0, p.z1)),
+      base: panels(len, open[side], 0, low).map((p) => at(side, p.s0, p.s1, p.z0, p.z1, 0.2)),
+      exits: open[side].filter((o) => o.h === exit.h).map((o) => at(side, o.c - o.w / 2, o.c + o.w / 2, 0, o.h, 0.06, 0.18)),
+    };
+  });
+  return { sides, top: T };
+}
+
+/** Ce que les poteaux proposés changent, pour l'afficher à côté de la scène. */
+export function structureFacts(l: Layout, size: PalletSize) {
+  const f = frame(l), s = stock(l, size, f), gaps = (a: number[]) => a.slice(1).map((v, i) => v - a[i]);
+  return { lines: f.inner, spans: gaps(f.xs), spacing: gaps(f.ys), count: f.columns.length, lost: s.lost, left: s.left };
+}
+export const YARD = cfg.yard_level_m, TRUSS = cfg.truss_depth_m;
+/** Les routes devant la cour : notre proposition, le JSON ne donne pas d'accès. Distances à la limite sud de la cour, en mètres. */
+export const ROAD = { access: -3, accessWidth: 5.6, public: -11.8, lane: 3.6, width: 8.2 };

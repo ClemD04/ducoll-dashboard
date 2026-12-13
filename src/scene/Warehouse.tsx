@@ -1,0 +1,182 @@
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { Vector3 } from "three";
+import type { Conveyors, Layout } from "../data";
+import { CREDITS } from "../shared";
+import { Pills } from "../ui";
+import { actors, DURATION } from "./actors";
+import { at, build } from "./build";
+import { loadModels, type Models } from "./models";
+import type { PalletSize, V3 } from "./model";
+import type { ActId } from "./sim";
+
+type View = "above" | "docks" | "road" | "aisle" | "racks" | "mass" | "belts";
+const VIEWS: { id: View; label: string }[] = [
+  { id: "above", label: "From above" }, { id: "docks", label: "Docks" }, { id: "road", label: "Road" }, { id: "aisle", label: "Main aisle" },
+  { id: "racks", label: "Racks" }, { id: "mass", label: "Mass storage" },
+];
+
+/** Position et cible de la caméra, calculées sur le plan. À l'intérieur, on est à hauteur d'œil. */
+function shots(l: Layout, act: ActId): Record<View, [V3, V3]> {
+  const { width_x: W } = l.building, mid = (a: { x0: number; x1: number }) => (a.x0 + a.x1) / 2;
+  const cross = l.zones.find((z) => z.id === "cross_aisle") ?? { y0: 14, y1: 18 }, cy = (cross.y0 + cross.y1) / 2;
+  const rack = mid(l.racks.aisles[Math.floor(l.racks.aisles.length / 2)] ?? l.racks.aisles[0]), mass = mid(l.mass_storage.access_aisles[1] ?? l.mass_storage.access_aisles[0]);
+  // face aux engins qui travaillent à l'entrée des allées, sans être sur leur trajet
+  const deep = l.racks.row_y0 + 12.5;
+  return {
+    belts: act === "morning" ? [[l.dock_doors[1].x_center + 4.6, 7.4, 2.9], [l.dock_doors[1].x_center - 0.6, 0, 0.7]] : [[W * 0.585, 7.2, 3.4], [W * 0.47, 17.5, 0.6]],
+    above: [[W * 0.6, -86, 54], [W * 0.48, 6, 0]],
+    docks: [[l.dock_doors[l.dock_doors.length - 1].x_center + 24, -27, 5], [W * 0.46, 0, 2.5]],
+    road: [[W * 1.02, -66, 9], [W * 0.5, -22, 0]],
+    aisle: [[3, cy, 1.75], [15, cy + 0.6, 2]],
+    racks: [[rack, deep, 1.75], [rack, cross.y0, 2.6]],
+    mass: [[mass, deep, 1.75], [mass, cross.y0, 2.4]],
+  };
+}
+/** En pause dès l'ouverture, on montre un moment où il se passe quelque chose. */
+const START = 34;
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function Rig({ layout, view, closed, showStock, size, active, tags, act, playing, onEnd, veil, models, option }: {
+  layout: Layout; view: { id: View; n: number }; closed: boolean; showStock: boolean; size: PalletSize; active: boolean; tags: RefObject<HTMLDivElement | null>;
+  act: ActId; playing: boolean; onEnd: () => void; veil: RefObject<HTMLDivElement | null>; models: Models; option: Conveyors | null;
+}) {
+  const { camera, gl, scene, invalidate, size: px } = useThree();
+  const built = useMemo(() => build(layout, size), [layout, size]);
+  const cast = useMemo(() => actors(layout, size, models, option), [layout, size, models, option]);
+  const clock = useRef(START);
+  const cams = useMemo(() => shots(layout, act), [layout, view.id === "belts" && act]);
+  const controls = useRef<OrbitControls | null>(null);
+  const trip = useRef<{ t: number; p: Vector3; q: Vector3; P: Vector3; Q: Vector3 } | null>(null);
+  const first = useRef(true);
+
+  useEffect(() => {
+    scene.add(built.group); gl.shadowMap.autoUpdate = false; gl.shadowMap.needsUpdate = true; invalidate();
+    return () => { scene.remove(built.group); built.dispose(); };
+  }, [built, gl, scene, invalidate]);
+  useEffect(() => { scene.add(cast.group); return () => { scene.remove(cast.group); cast.dispose(); }; }, [cast, scene]);
+  useEffect(() => { clock.current = playing ? 0 : START; invalidate(); }, [act, invalidate]); // eslint-disable-line
+  useEffect(() => { invalidate(); }, [playing, cast, invalidate]);
+  useEffect(() => {
+    const c = new OrbitControls(camera, gl.domElement);
+    Object.assign(c, { enableDamping: false, maxPolarAngle: Math.PI * 0.62, minDistance: 0.5, maxDistance: 170, rotateSpeed: 0.6, screenSpacePanning: false });
+    c.addEventListener("change", () => invalidate());
+    c.addEventListener("start", () => { trip.current = null; });
+    c.listenToKeyEvents(gl.domElement.parentElement!);
+    controls.current = c;
+    return () => { c.stopListenToKeyEvents(); c.dispose(); };
+  }, [camera, gl, invalidate]);
+  useEffect(() => { if (controls.current) controls.current.enableZoom = active; }, [active]);
+  useEffect(() => {
+    const c = controls.current!, [p, q] = cams[view.id].map(at), indoors = !["above", "docks", "road"].includes(view.id);
+    // à l'intérieur, la cible est juste devant l'œil : on tourne sur place et les flèches font avancer
+    if (indoors) q.sub(p).setLength(1.5).add(p);
+    Object.assign(c, { keyPanSpeed: indoors ? 300 : 40, panSpeed: indoors ? 5 : 1 });
+    // un écran étroit recule la caméra pour garder tout le bâtiment
+    if (view.id === "above" && px.width / px.height < 1.5) p.sub(q).multiplyScalar(Math.min(1.5 / (px.width / px.height), 2.2)).add(q);
+    if (first.current || still()) { first.current = false; camera.position.copy(p); c.target.copy(q); c.update(); trip.current = null; }
+    else trip.current = { t: 0, p: camera.position.clone(), q: c.target.clone(), P: p, Q: q };
+    invalidate();
+    // la vue ne bouge que sur demande, pas au redimensionnement
+  }, [view, cams]); // eslint-disable-line
+  useEffect(() => { built.stock.visible = showStock; gl.shadowMap.needsUpdate = true; invalidate(); }, [built, showStock, gl, invalidate]);
+  useEffect(() => { invalidate(); }, [closed, invalidate]);
+
+  const v = useMemo(() => new Vector3(), []);
+  useFrame((_, dt) => {
+    const c = controls.current;
+    if (c && trip.current) {
+      const s = trip.current; s.t = Math.min(1, s.t + Math.min(dt, 0.05) / 1.4);
+      const e = s.t < 0.5 ? 4 * s.t ** 3 : 1 - (-2 * s.t + 2) ** 3 / 2;
+      camera.position.lerpVectors(s.p, s.P, e); c.target.lerpVectors(s.q, s.Q, e); c.update();
+      if (s.t === 1) trip.current = null;
+      invalidate();
+    }
+    // la journée avance ; un fondu cache le retour au début
+    if (playing) {
+      clock.current += Math.min(dt, 0.1);
+      if (clock.current >= DURATION) { clock.current = 0; onEnd(); }
+      invalidate();
+    }
+    const now = clock.current;
+    cast.update(act, now); built.doors(cast.doors(act, now));
+    if (veil.current) veil.current.style.opacity = playing ? String(Math.max(0, 1 - Math.min(now, DURATION - now) / 0.6)) : "0";
+    // vue de l'extérieur : on retire le toit et les murs qui cachent l'intérieur, sauf bâtiment fermé
+    const { width_x: W, depth_y: D, clear_height_m: H } = layout.building, p = camera.position;
+    const inside = p.x > 0 && p.x < W && -p.z > 0 && -p.z < D && p.y < H, all = closed || inside;
+    built.roof.visible = all;
+    built.sides.south.visible = all || p.z < 0; built.sides.north.visible = all || -p.z < D;
+    built.sides.west.visible = all || p.x > 0; built.sides.east.visible = all || p.x < W;
+    camera.updateMatrixWorld(); // sinon les étiquettes ont une image de retard
+    for (const el of (tags.current?.children ?? []) as Iterable<HTMLElement>) {
+      const [x, y, z] = el.dataset.at!.split(",").map(Number);
+      v.set(x, z, -y);
+      const d = v.distanceTo(p); v.project(camera);
+      const on = !inside && !closed && v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && d < 190;
+      el.style.visibility = on ? "visible" : "hidden";
+      if (on) el.style.transform = `translate(-50%, -50%) translate(${((v.x + 1) / 2) * px.width}px, ${((1 - v.y) / 2) * px.height}px)`;
+    }
+  });
+  return null;
+}
+
+export default function Warehouse({ layout: l, size, conveyors = null }: { layout: Layout; size: PalletSize; conveyors?: Conveyors | null }) {
+  const [view, setView] = useState<{ id: View; n: number }>({ id: "above", n: 0 });
+  const [closed, setClosed] = useState(false), [showStock, setStock] = useState(true), [active, setActive] = useState(false), [belts, setBelts] = useState(false);
+  const [act, setAct] = useState<ActId>("morning"), [playing, setPlaying] = useState(() => !still()), [seen, setSeen] = useState(true);
+  const [models, setModels] = useState<Models | null>(null), [failed, setFailed] = useState(false);
+  useEffect(() => { let on = true; loadModels().then((m) => on && setModels(m), () => on && setFailed(true)); return () => { on = false; }; }, []);
+  const veil = useRef<HTMLDivElement>(null), frame = useRef<HTMLDivElement>(null);
+  // rien ne tourne quand la scène est hors de l'écran
+  useEffect(() => { const o = new IntersectionObserver(([e]) => setSeen(e.isIntersecting)); o.observe(frame.current!); return () => o.disconnect(); }, []);
+  const tags = useRef<HTMLDivElement>(null);
+  const b = l.building, rows = l.racks.rows, lanes = l.mass_storage.lane_blocks, y = (l.racks.row_y0 + l.racks.row_y1) / 2;
+  const pick = rows.filter((r) => r.ground_level.startsWith("picking")), store = rows.filter((r) => !pick.includes(r));
+  const mid = (a: { x0: number; x1: number }[]) => (a[0].x0 + a[a.length - 1].x1) / 2;
+  const zone = (id: string, name: string, z = 0.5) => l.zones.filter((q) => q.id === id).map((q) => ({ name, at: [(q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2, z] }));
+  const m = l.mezzanine, yard = l.outside.pallet_yard;
+  const labels = [
+    { name: "Racks", at: [mid(store), y, 7.5] }, { name: "Ground picking", at: [mid(pick), y, 7.5] }, { name: "Mass storage, cans", at: [mid(lanes), y, 6] },
+    ...zone("transfer", "Transfer"), ...zone("ship", "Shipping"), ...zone("noncomp", "Non-compliant"), ...zone("facil", "Staff rooms", 3.2),
+    { name: "Offices above reception", at: [(m.x0 + m.x1) / 2, (m.y0 + m.y1) / 2, m.z + 3] },
+    { name: "Pallet yard", at: [(yard.x0 + yard.x1) / 2, (yard.y0 + yard.y1) / 2, 5] },
+    ...(belts && conveyors ? [
+      { name: "Telescopic conveyors", at: [conveyors.telescopic.items[1]?.x_center ?? 0, -20.5, 0] },
+      { name: "Picking belts", at: [conveyors.belt_modules.items[1]?.x_center ?? 0, 22, 7.5] },
+    ] : []),
+    ...l.dock_doors.map((d) => ({ name: d.id, at: [d.x_center, -3, 0] })),
+  ];
+  const acts: { id: ActId; label: string }[] = [{ id: "morning", label: `Receiving, ${l.operations.reception_window}` }, { id: "afternoon", label: `Shipping, ${l.operations.shipping_window}` }];
+  const go = (id: View) => { setClosed(id === "docks" || id === "road"); setView({ id, n: view.n + 1 }); };
+  return (
+    <div className="scene">
+      <div className="scene-bar">
+        <Pills label="Choose a view" value={view.id} options={belts ? [...VIEWS, { id: "belts" as const, label: "Conveyors" }] : VIEWS} onChange={go} />
+        <Pills label="Choose a time of day" value={act} options={acts} onChange={setAct} />
+        <div className="scene-toggles">
+          <label><input type="checkbox" checked={playing} onChange={(e) => setPlaying(e.target.checked)} />Movement</label>
+          <label><input type="checkbox" checked={closed} onChange={(e) => setClosed(e.target.checked)} />Walls and roof</label>
+          <label><input type="checkbox" checked={showStock} onChange={(e) => setStock(e.target.checked)} />Stock</label>
+          {conveyors && <label><input type="checkbox" checked={belts} onChange={(e) => { setBelts(e.target.checked); if (!e.target.checked && view.id === "belts") go("above"); }} />Conveyor option</label>}
+        </div>
+      </div>
+      <div className="scene-view" ref={frame} tabIndex={0} role="group" aria-label={`3D model of the warehouse, ${b.width_x} by ${b.depth_y} metres. Arrow keys move the view.`}
+        onPointerDown={() => setActive(true)} onFocus={() => setActive(true)} onBlur={() => setActive(false)} onPointerLeave={() => setActive(false)}>
+        <Canvas shadows="percentage" frameloop="demand" dpr={[1, 1.75]} camera={{ fov: 48, near: 0.2, far: 420 }} gl={{ antialias: true, powerPreference: "high-performance" }}>
+          <color attach="background" args={["#17181c"]} />
+          <fog attach="fog" args={["#17181c", 130, 290]} />
+          <hemisphereLight args={["#f4f7ff", "#4a4d55", 1.5]} />
+          {models && <Rig models={models} option={belts ? conveyors : null} layout={l} view={view} closed={closed} showStock={showStock} size={size} active={active} tags={tags}
+            act={act} playing={playing && seen} onEnd={() => setAct((a) => (a === "morning" ? "afternoon" : "morning"))} veil={veil} />}
+        </Canvas>
+        {!models && <p className="scene-wait">{failed ? "The 3D models could not be loaded. Reload the page to try again." : "Loading the trucks and the team"}</p>}
+        <div className="scene-veil" ref={veil} aria-hidden="true" />
+        <div className="scene-tags" ref={tags} aria-hidden="true">{labels.map((t) => <span key={t.name} data-at={t.at.join(",")} className={/^D\d/.test(t.name) ? "dock" : undefined}>{t.name}</span>)}</div>
+      </div>
+      {belts && <p className="scene-option"><strong>Conveyor option, not part of the base offer.</strong> Positions come from layout v3. Belt height is our assumption. At floor level the belts close the main aisle, so reach trucks stay on each side and pallets from the racks reach shipping along the docks. <a href="#costs">See the figures</a></p>}
+      <p className="note">Drag to turn, use the arrow keys or right-drag to move. Click the scene first to zoom with the wheel. Movements are sped up, so the pace is not the one in the workbook.</p>
+      <p className="note">The road, its traffic and the two container trucks are our assumptions. 3D models, lightened for this page: container truck by Alien1974555, white trucks by ULS Freight, hand pallet truck by ROY, worker by LasquetiSpice (all Sketchfab, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). <a href={CREDITS}>Links and changes made</a></p>
+    </div>
+  );
+}

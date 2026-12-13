@@ -1,0 +1,13 @@
+{
+  "_note": "Activité des tâches de 'Chosen Tasks' absentes de 'Key Task Info'. Rattachement repris des exhibits 2a (réception), 2b (stockage) et 2d (expédition). Les deux tâches de palettes vides ne sont dans aucun swimlane : réception par défaut, à valider par le groupe.",
+  "Pallet swap 100x120 to 80x120 at reception": "Receiving",
+  "Supply of MT 80x120 pallets to transfer station": "Receiving",
+  "Reception of empty pallet deliveries (outside)": "Receiving",
+  "Stacking and loading excess 100x120 pallets for resale": "Receiving",
+  "EAN 128 Compliance check (1st box/line)": "Receiving",
+  "Relabeling of non EAN 128 boxes": "Receiving",
+  "Handling non-compliant or obsolete stock": "Storage",
+  "Destruction management": "Storage",
+  "Final scan mixed pallets at loading": "Shipping",
+  "Transport booking with carriers": "Shipping"
+}

@@ -1,0 +1,6 @@
+node_modules/
+# Modèles sans licence indiquée : gardés en local, jamais publiés
+public/models/garde/
+.DS_Store
+dist/
+.venv/

@@ -1,0 +1,650 @@
+{
+  "meta": {
+    "name": "Ducoll warehouse, Essonne – layout v2 (proposal, not yet validated by the group), updated for the workbook of 13 Dec",
+    "units": "metres",
+    "origin": "front-left inside corner of the building",
+    "axes": {
+      "x": "east, along the dock wall",
+      "y": "north, into the building",
+      "z": "up"
+    },
+    "sources": "Warehouse Project Master Copy.xlsm: Inputs, Storage or Picking Calc, Quay Size Calculator, Admin & Spec Areas Calc, Forklift Selector, Equipment & Inventory Costs, Timetable"
+  },
+  "building": {
+    "width_x": 100.0,
+    "depth_y": 60.0,
+    "area_m2": 6000.0,
+    "fire_cell_m2": 6000,
+    "clear_height_m": 8.0,
+    "clear_height_note": "group assumption: top beam 5.1 m + pallet 1.6 m (case) + sprinkler clearance"
+  },
+  "dock_doors": [
+    {
+      "id": "D1",
+      "x_center": 18.79,
+      "y": 0,
+      "height": 4.5,
+      "width": 3.3770000000000007,
+      "default_use": "reception (all doors receive at morning peak)"
+    },
+    {
+      "id": "D2",
+      "x_center": 27.79,
+      "y": 0,
+      "height": 4.5,
+      "width": 3.3770000000000007,
+      "default_use": "reception (all doors receive at morning peak)"
+    },
+    {
+      "id": "D3",
+      "x_center": 36.79,
+      "y": 0,
+      "height": 4.5,
+      "width": 3.3770000000000007,
+      "default_use": "reception (all doors receive at morning peak)"
+    },
+    {
+      "id": "D4",
+      "x_center": 45.79,
+      "y": 0,
+      "height": 4.5,
+      "width": 3.3770000000000007,
+      "default_use": "reception (all doors receive at morning peak)"
+    },
+    {
+      "id": "D5",
+      "x_center": 54.79,
+      "y": 0,
+      "height": 4.5,
+      "width": 3.3770000000000007,
+      "default_use": "shipping (3 doors needed); also reception at morning peak"
+    },
+    {
+      "id": "D6",
+      "x_center": 63.79,
+      "y": 0,
+      "height": 4.5,
+      "width": 3.3770000000000007,
+      "default_use": "shipping (3 doors needed); also reception at morning peak"
+    },
+    {
+      "id": "D7",
+      "x_center": 72.79,
+      "y": 0,
+      "height": 4.5,
+      "width": 3.3770000000000007,
+      "default_use": "shipping (3 doors needed); also reception at morning peak"
+    }
+  ],
+  "fire_exits": [
+    {
+      "x": 2,
+      "y": 0
+    },
+    {
+      "x": 41.29,
+      "y": 0
+    },
+    {
+      "x": 87.5,
+      "y": 0
+    },
+    {
+      "x": 2,
+      "y": 60.0
+    },
+    {
+      "x": 50,
+      "y": 60.0
+    },
+    {
+      "x": 98,
+      "y": 60.0
+    },
+    {
+      "x": 0,
+      "y": 14
+    },
+    {
+      "x": 0,
+      "y": 58.5
+    },
+    {
+      "x": 100.0,
+      "y": 14
+    },
+    {
+      "x": 100.0,
+      "y": 58.5
+    }
+  ],
+  "zones": [
+    {
+      "id": "transfer",
+      "name": "Transfer station 100×120→EUR",
+      "x0": 0,
+      "y0": 0,
+      "x1": 7.14,
+      "y1": 14.0,
+      "area_m2": 100.0
+    },
+    {
+      "id": "pallet",
+      "name": "Palletizing bulk boxes",
+      "x0": 7.14,
+      "y0": 0,
+      "x1": 14.29,
+      "y1": 14.0,
+      "area_m2": 100.0
+    },
+    {
+      "id": "quays",
+      "name": "Dock strip, 7 doors (shared)",
+      "x0": 14.29,
+      "y0": 0,
+      "x1": 77.29,
+      "y1": 5.74,
+      "area_m2": 361.68
+    },
+    {
+      "id": "recep",
+      "name": "Reception staging + EAN 128 check",
+      "x0": 14.29,
+      "y0": 5.74,
+      "x1": 46.98,
+      "y1": 14.0,
+      "area_m2": 270.0
+    },
+    {
+      "id": "wrap",
+      "name": "Wrapper",
+      "x0": 46.98,
+      "y0": 5.74,
+      "x1": 49.4,
+      "y1": 14.0,
+      "area_m2": 20.0
+    },
+    {
+      "id": "ship",
+      "name": "Shipping staging",
+      "x0": 49.4,
+      "y0": 5.74,
+      "x1": 79.18,
+      "y1": 14.0,
+      "area_m2": 246.0
+    },
+    {
+      "id": "noncomp",
+      "name": "Non-compliant / destruction",
+      "x0": 77.29,
+      "y0": 0,
+      "x1": 86.0,
+      "y1": 5.74,
+      "area_m2": 50.0
+    },
+    {
+      "id": "charge",
+      "name": "Battery charging",
+      "x0": 93.57,
+      "y0": 0,
+      "x1": 100.0,
+      "y1": 4.67,
+      "area_m2": 30.0
+    },
+    {
+      "id": "facil",
+      "name": "Lockers, toilets, break room",
+      "x0": 93.57,
+      "y0": 4.67,
+      "x1": 100.0,
+      "y1": 14.0,
+      "area_m2": 60.0
+    },
+    {
+      "id": "entry",
+      "name": "Staff entrance, stairs",
+      "x0": 86.0,
+      "y0": 0,
+      "x1": 93.57,
+      "y1": 14.0,
+      "area_m2": 106.07
+    },
+    {
+      "id": "spare",
+      "name": "Spare (tools, cleaning)",
+      "x0": 79.18,
+      "y0": 5.74,
+      "x1": 86.0,
+      "y1": 14.0,
+      "area_m2": 56.26
+    },
+    {
+      "id": "cross_aisle",
+      "name": "Main cross aisle",
+      "x0": 0,
+      "y0": 14.0,
+      "x1": 100.0,
+      "y1": 18.0
+    },
+    {
+      "id": "rear_aisle",
+      "name": "Rear aisle",
+      "x0": 0,
+      "y0": 57.0,
+      "x1": 100.0,
+      "y1": 60.0
+    },
+    {
+      "id": "reserve",
+      "name": "Reserve (growth, peak overflow, conveyor option)",
+      "x0": 97.73,
+      "y0": 18.9,
+      "x1": 99.7,
+      "y1": 56.1
+    }
+  ],
+  "mezzanine": {
+    "name": "Offices (mezzanine, +3.5 m)",
+    "x0": 16.29,
+    "y0": 5.74,
+    "x1": 40.5,
+    "y1": 14.0,
+    "z": 3.5
+  },
+  "racks": {
+    "pallet": "EUR 80x120, 800 side facing the aisle, 1.6 m high on average (case)",
+    "bay_width": 3.1000000000000005,
+    "pallets_per_bay_per_level": 3,
+    "rack_depth": 1.19,
+    "flue_space": 0.2,
+    "levels": 4,
+    "beam_heights": [
+      0.0,
+      1.7,
+      3.4,
+      5.1
+    ],
+    "aisle_width": 2.94,
+    "bays_per_row": 12,
+    "row_y0": 18.9,
+    "row_y1": 56.1,
+    "rows": [
+      {
+        "id": "R01",
+        "x0": 0.3,
+        "x1": 1.49,
+        "faces_aisle": "east",
+        "ground_level": "storage (heavy pallets)"
+      },
+      {
+        "id": "R02",
+        "x0": 4.43,
+        "x1": 5.62,
+        "faces_aisle": "west",
+        "ground_level": "storage (heavy pallets)"
+      },
+      {
+        "id": "R03",
+        "x0": 5.82,
+        "x1": 7.01,
+        "faces_aisle": "east",
+        "ground_level": "storage (heavy pallets)"
+      },
+      {
+        "id": "R04",
+        "x0": 9.94,
+        "x1": 11.13,
+        "faces_aisle": "west",
+        "ground_level": "storage (heavy pallets)"
+      },
+      {
+        "id": "R05",
+        "x0": 11.33,
+        "x1": 12.52,
+        "faces_aisle": "east",
+        "ground_level": "storage (heavy pallets)"
+      },
+      {
+        "id": "R06",
+        "x0": 15.46,
+        "x1": 16.65,
+        "faces_aisle": "west",
+        "ground_level": "storage (heavy pallets)"
+      },
+      {
+        "id": "R07",
+        "x0": 16.85,
+        "x1": 18.04,
+        "faces_aisle": "east",
+        "ground_level": "storage (heavy pallets)"
+      },
+      {
+        "id": "R08",
+        "x0": 20.98,
+        "x1": 22.17,
+        "faces_aisle": "west",
+        "ground_level": "storage (heavy pallets)"
+      },
+      {
+        "id": "R09",
+        "x0": 22.37,
+        "x1": 23.56,
+        "faces_aisle": "east",
+        "ground_level": "storage (heavy pallets)"
+      },
+      {
+        "id": "R10",
+        "x0": 26.5,
+        "x1": 27.69,
+        "faces_aisle": "west",
+        "ground_level": "storage (heavy pallets)"
+      },
+      {
+        "id": "R11",
+        "x0": 27.89,
+        "x1": 29.08,
+        "faces_aisle": "east",
+        "ground_level": "storage (heavy pallets)"
+      },
+      {
+        "id": "R12",
+        "x0": 32.01,
+        "x1": 33.2,
+        "faces_aisle": "west",
+        "ground_level": "picking (2 references per slot)"
+      },
+      {
+        "id": "R13",
+        "x0": 33.4,
+        "x1": 34.59,
+        "faces_aisle": "east",
+        "ground_level": "picking (2 references per slot)"
+      },
+      {
+        "id": "R14",
+        "x0": 37.53,
+        "x1": 38.72,
+        "faces_aisle": "west",
+        "ground_level": "picking (2 references per slot)"
+      },
+      {
+        "id": "R15",
+        "x0": 38.92,
+        "x1": 40.11,
+        "faces_aisle": "east",
+        "ground_level": "picking (2 references per slot)"
+      },
+      {
+        "id": "R16",
+        "x0": 43.05,
+        "x1": 44.24,
+        "faces_aisle": "west",
+        "ground_level": "picking (2 references per slot)"
+      },
+      {
+        "id": "R17",
+        "x0": 44.44,
+        "x1": 45.63,
+        "faces_aisle": "east",
+        "ground_level": "picking (2 references per slot)"
+      },
+      {
+        "id": "R18",
+        "x0": 48.56,
+        "x1": 49.75,
+        "faces_aisle": "west",
+        "ground_level": "picking (2 references per slot)"
+      },
+      {
+        "id": "R19",
+        "x0": 49.95,
+        "x1": 51.14,
+        "faces_aisle": "east",
+        "ground_level": "picking (2 references per slot)"
+      },
+      {
+        "id": "R20",
+        "x0": 54.08,
+        "x1": 55.27,
+        "faces_aisle": "west",
+        "ground_level": "picking (2 references per slot)"
+      },
+      {
+        "id": "R21",
+        "x0": 55.47,
+        "x1": 56.66,
+        "faces_aisle": "east",
+        "ground_level": "picking (2 references per slot)"
+      },
+      {
+        "id": "R22",
+        "x0": 59.6,
+        "x1": 60.79,
+        "faces_aisle": "west",
+        "ground_level": "picking (2 references per slot)"
+      }
+    ],
+    "aisles": [
+      {
+        "x0": 1.49,
+        "x1": 4.43
+      },
+      {
+        "x0": 7.01,
+        "x1": 9.94
+      },
+      {
+        "x0": 12.52,
+        "x1": 15.46
+      },
+      {
+        "x0": 18.04,
+        "x1": 20.98
+      },
+      {
+        "x0": 23.56,
+        "x1": 26.5
+      },
+      {
+        "x0": 29.08,
+        "x1": 32.01
+      },
+      {
+        "x0": 34.59,
+        "x1": 37.53
+      },
+      {
+        "x0": 40.11,
+        "x1": 43.05
+      },
+      {
+        "x0": 45.63,
+        "x1": 48.56
+      },
+      {
+        "x0": 51.14,
+        "x1": 54.08
+      },
+      {
+        "x0": 56.66,
+        "x1": 59.6
+      }
+    ],
+    "capacity_positions": 3168
+  },
+  "mass_storage": {
+    "product": "cans",
+    "lane_width": 0.9,
+    "lane_depth_pallets": 3,
+    "stack_height": 3,
+    "rule": "one lot per lane, lanes emptied completely before refill (FIFO by lot)",
+    "lane_blocks": [
+      {
+        "x0": 60.79,
+        "x1": 64.39,
+        "y0": 18.9,
+        "y1": 56.1,
+        "lanes": 41,
+        "access_from": "east"
+      },
+      {
+        "x0": 67.32,
+        "x1": 70.92,
+        "y0": 18.9,
+        "y1": 56.1,
+        "lanes": 41,
+        "access_from": "west"
+      },
+      {
+        "x0": 70.92,
+        "x1": 74.52,
+        "y0": 18.9,
+        "y1": 56.1,
+        "lanes": 41,
+        "access_from": "east"
+      },
+      {
+        "x0": 77.46,
+        "x1": 81.06,
+        "y0": 18.9,
+        "y1": 56.1,
+        "lanes": 41,
+        "access_from": "west"
+      },
+      {
+        "x0": 81.06,
+        "x1": 84.66,
+        "y0": 18.9,
+        "y1": 56.1,
+        "lanes": 41,
+        "access_from": "east"
+      },
+      {
+        "x0": 87.6,
+        "x1": 91.2,
+        "y0": 18.9,
+        "y1": 56.1,
+        "lanes": 41,
+        "access_from": "west"
+      },
+      {
+        "x0": 91.2,
+        "x1": 94.8,
+        "y0": 18.9,
+        "y1": 56.1,
+        "lanes": 41,
+        "access_from": "east"
+      }
+    ],
+    "access_aisles": [
+      {
+        "x0": 64.39,
+        "x1": 67.32
+      },
+      {
+        "x0": 74.52,
+        "x1": 77.46
+      },
+      {
+        "x0": 84.66,
+        "x1": 87.6
+      },
+      {
+        "x0": 94.8,
+        "x1": 97.73
+      }
+    ],
+    "capacity_positions": 2583,
+    "model_fill_rate": 0.85,
+    "stack_height_m": 4.8
+  },
+  "outside": {
+    "truck_apron": {
+      "x0": 8.29,
+      "y0": -32,
+      "x1": 83.29,
+      "y1": 0
+    },
+    "pallet_yard": {
+      "x0": -22.0,
+      "y0": 0.5,
+      "x1": -11.0,
+      "y1": 11.49,
+      "area_m2": 120.91,
+      "covered": true,
+      "door_to": "transfer station (west wall, y=6)"
+    }
+  },
+  "equipment": {
+    "reach_trucks": {
+      "count": 2,
+      "model": "Toyota RRE140 (BT Reflex), electric reach truck",
+      "capacity_t": 1.4,
+      "max_lift_m": 6.26,
+      "aisle_needed_m": 2.94,
+      "use": "put-away, destocking, replenishment",
+      "type": "ride-on reach truck (forklift), operator seated, the only driven vehicle"
+    },
+    "manual_pallet_jacks": {
+      "count": 12,
+      "use": "picking, staging moves",
+      "type": "manual pallet jack, pushed by hand, no mast, not a vehicle"
+    },
+    "electric_pallet_jack": {
+      "count": 1,
+      "use": "truck loading and unloading",
+      "type": "electric pallet jack, walk-behind, no mast, not a forklift"
+    },
+    "stretch_wrapper": {
+      "count": 1,
+      "zone": "wrap"
+    },
+    "pallet_swapper": {
+      "count": 1,
+      "zone": "transfer"
+    },
+    "aerial_platform": {
+      "count": 1,
+      "use": "inventory, maintenance"
+    },
+    "floor_scrubber": {
+      "count": 1
+    },
+    "rf_terminals": {
+      "fixed": 4,
+      "portable": 2
+    }
+  },
+  "operations": {
+    "opening": "06:00-21:00 Mon-Fri",
+    "morning_shift": "06:00-14:00",
+    "afternoon_shift": "13:00-21:00",
+    "reception_window": "06:00-12:00",
+    "unload_putaway": "06:00-14:00",
+    "replenishment": "13:00-15:00",
+    "picking_wrapping": "14:00-20:00",
+    "shipping_window": "14:00-21:00",
+    "inbound_trucks_year": 1527,
+    "inbound_trucks_peak_day": 7.5,
+    "quays_needed_inbound": 7,
+    "quays_needed_outbound": 3,
+    "quay_calculator_reception_hours_per_day": 7,
+    "outbound_trucks_year": 1560,
+    "outbound_trucks_peak_day": 6.5,
+    "pallets_per_inbound_truck": 18,
+    "bulk_boxes_per_truck": 877,
+    "unloaders_per_truck": 2,
+    "dock_hours_per_inbound_truck": 3.4,
+    "empty_pallet_deliveries_year": 63,
+    "empty_pallet_trucks_unload": "in the pallet yard, not at the docks"
+  },
+  "staff": {
+    "total": 44,
+    "drivers_reach_truck": 5
+  },
+  "needs_at_peak": {
+    "rack_storage": 2571,
+    "cans_mass": 1929,
+    "picking_slots": 373
+  }
+}

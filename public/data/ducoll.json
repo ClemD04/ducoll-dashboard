@@ -1,0 +1,2122 @@
+{
+ "meta": {
+  "exportedAt": "2026-12-13T20:23:09+01:00",
+  "workbook": "Warehouse Project Master Copy.xlsm",
+  "workbookModified": "2026-12-13T13:36:51",
+  "workbookSha256": "86184d25271af9248189b2edf3168a12bd6aa806eefdd0956f7d60b010457e81",
+  "missing": []
+ },
+ "inputs": {
+  "boxes_per_pallet": {
+   "value": 70,
+   "source": "Inputs!B3"
+  },
+  "boxes_per_mixed_pallet": {
+   "value": 50,
+   "source": "Inputs!B4"
+  },
+  "skus": {
+   "value": 700,
+   "source": "Inputs!B15"
+  },
+  "cans_share": {
+   "value": 0.42857142857142855,
+   "source": "Inputs!B16"
+  },
+  "customers": {
+   "value": 300,
+   "source": "Inputs!B19"
+  },
+  "inbound_trucks": {
+   "value": 1527,
+   "source": "Inputs!B32"
+  },
+  "pallets_received": {
+   "value": 26700,
+   "source": "Inputs!B33"
+  },
+  "bulk_boxes": {
+   "value": 1337700,
+   "source": "Inputs!B34"
+  },
+  "pallets_built": {
+   "value": 19110,
+   "source": "Inputs!B35"
+  },
+  "inbound_pallets": {
+   "value": 45810,
+   "source": "Inputs!B36"
+  },
+  "homogeneous_out": {
+   "value": 37150,
+   "source": "Inputs!B40"
+  },
+  "boxes_picked": {
+   "value": 540000,
+   "source": "Inputs!B41"
+  },
+  "mixed_out": {
+   "value": 10800,
+   "source": "Inputs!B42"
+  },
+  "outbound_pallets": {
+   "value": 47950,
+   "source": "Inputs!B43"
+  },
+  "outbound_trucks": {
+   "value": 1560,
+   "source": "Inputs!B44"
+  },
+  "orders": {
+   "value": 14400,
+   "source": "Inputs!B45"
+  },
+  "order_lines": {
+   "value": 216000,
+   "source": "Inputs!B46"
+  },
+  "to_racks": {
+   "value": 26177.142857142855,
+   "source": "Inputs!B51"
+  },
+  "to_mass": {
+   "value": 19632.85714285714,
+   "source": "Inputs!B52"
+  },
+  "out_racks": {
+   "value": 21228.571428571428,
+   "source": "Inputs!B53"
+  },
+  "out_mass": {
+   "value": 15921.42857142857,
+   "source": "Inputs!B54"
+  },
+  "to_picking": {
+   "value": 7714.285714285715,
+   "source": "Inputs!B55"
+  },
+  "locations": {
+   "value": 4500,
+   "source": "Inputs!B56"
+  },
+  "pallets_per_truck": {
+   "value": 18,
+   "source": "Inputs!B59"
+  },
+  "bulk_boxes_per_truck": {
+   "value": 877,
+   "source": "Inputs!B60"
+  },
+  "kpi_dashboards": {
+   "value": 12,
+   "source": "Inputs!B14"
+  }
+ },
+ "flows": {
+  "trucks_in": [
+   150,
+   110,
+   126,
+   135,
+   143,
+   112,
+   107,
+   110,
+   146,
+   128,
+   135,
+   125
+  ],
+  "trucks_out": [
+   130,
+   130,
+   130,
+   130,
+   130,
+   130,
+   130,
+   130,
+   130,
+   130,
+   130,
+   130
+  ],
+  "pallets_in": [
+   2500,
+   3000,
+   1800,
+   1800,
+   2100,
+   2000,
+   1100,
+   1100,
+   2500,
+   2800,
+   3000,
+   3000
+  ],
+  "bulk_boxes_in": [
+   140000,
+   21000,
+   138600,
+   157500,
+   153300,
+   95200,
+   147700,
+   154000,
+   131600,
+   72800,
+   73500,
+   52500
+  ],
+  "homogeneous_out": [
+   3000,
+   3050,
+   3050,
+   3050,
+   3050,
+   3050,
+   3050,
+   3050,
+   3200,
+   3200,
+   3200,
+   3200
+  ],
+  "picked_boxes_out": [
+   45000,
+   45000,
+   45000,
+   45000,
+   45000,
+   45000,
+   45000,
+   45000,
+   45000,
+   45000,
+   45000,
+   45000
+  ],
+  "source": "Flows C-Party"
+ },
+ "tasks": [
+  {
+   "name": "Driver reception, control of transport documents",
+   "activity": "Receiving",
+   "unit": "reception",
+   "units": 1527,
+   "seconds": 180,
+   "hours": 76.35,
+   "cost": 2411.2442771293377,
+   "roles": {
+    "supervisor": 1
+   }
+  },
+  {
+   "name": "Driver assistance for docking",
+   "activity": "Receiving",
+   "unit": "reception",
+   "units": 1527,
+   "seconds": 120,
+   "hours": 50.9,
+   "cost": 1066.26653543027,
+   "roles": {
+    "handler": 1
+   }
+  },
+  {
+   "name": "Verification that deliveries received match deliveries expected",
+   "activity": "Receiving",
+   "unit": "order lines",
+   "units": 15270,
+   "seconds": 5,
+   "hours": 21.208333333333332,
+   "cost": 655.2290513312189,
+   "roles": {
+    "admin": 0.5,
+    "supervisor": 0.5
+   }
+  },
+  {
+   "name": "Supervision of reception",
+   "activity": "Receiving",
+   "unit": "pallet removeds",
+   "units": 26700,
+   "seconds": 10,
+   "hours": 74.16666666666667,
+   "cost": 2342.291428340003,
+   "roles": {
+    "supervisor": 1
+   }
+  },
+  {
+   "name": "Unloading pallets 80 x 120 with pallet truck",
+   "activity": "Receiving",
+   "unit": "pallet recieved  80x120",
+   "units": 13350,
+   "seconds": 125,
+   "hours": 463.5416666666667,
+   "cost": 9710.392277882906,
+   "roles": {
+    "handler": 1
+   }
+  },
+  {
+   "name": "Unloading pallets 100 x 120 with pallet truck",
+   "activity": "Receiving",
+   "unit": "pallet recieved  100x 120",
+   "units": 13350,
+   "seconds": 128,
+   "hours": 474.6666666666667,
+   "cost": 9943.441692552095,
+   "roles": {
+    "handler": 1
+   }
+  },
+  {
+   "name": "Manual unloading and palletizing of less than 10 kg bulk boxes",
+   "activity": "Receiving",
+   "unit": "box<10 kg recieved",
+   "units": 89367.99313735143,
+   "seconds": 17,
+   "hours": 422.01552314860396,
+   "cost": 8840.491743918565,
+   "roles": {
+    "handler": 1
+   }
+  },
+  {
+   "name": "Manual unloading and palletizing of 10 kg to 20 kg bulk boxes",
+   "activity": "Receiving",
+   "unit": "box 10 à 20 kg recieved",
+   "units": 1036098.8736785386,
+   "seconds": 25,
+   "hours": 7195.131067212074,
+   "cost": 150725.4906680338,
+   "roles": {
+    "handler": 1
+   }
+  },
+  {
+   "name": "Manual unloading and palletizing of more than 20 kg bulk boxes",
+   "activity": "Receiving",
+   "unit": "box plus de 20 kg recieved",
+   "units": 212233.13318411,
+   "seconds": 110,
+   "hours": 6484.9012917366945,
+   "cost": 135847.41125633338,
+   "roles": {
+    "handler": 1
+   }
+  },
+  {
+   "name": "Quantitative control of pallets by bar code reading",
+   "activity": "Receiving",
+   "unit": "recieved pallets",
+   "units": 26700,
+   "seconds": 15,
+   "hours": 111.25,
+   "cost": 2330.494146691897,
+   "roles": {
+    "handler": 1
+   }
+  },
+  {
+   "name": "Quantitative control of packages with bar code reading",
+   "activity": "Receiving",
+   "unit": "box recieved",
+   "units": 1337700,
+   "seconds": 10,
+   "hours": 3715.8333333333335,
+   "cost": 77840.25018800877,
+   "roles": {
+    "handler": 1
+   }
+  },
+  {
+   "name": "Date control (best-before date) to the pallet with barcode reading",
+   "activity": "Receiving",
+   "unit": "recieved pallets",
+   "units": 26700,
+   "seconds": 10,
+   "hours": 74.16666666666667,
+   "cost": 1553.6627644612647,
+   "roles": {
+    "handler": 1
+   }
+  },
+  {
+   "name": "Quality Control Level 1",
+   "activity": "Receiving",
+   "unit": "reception",
+   "units": 1527,
+   "seconds": 70,
+   "hours": 29.691666666666666,
+   "cost": 621.9888123343243,
+   "roles": {
+    "handler": 1
+   }
+  },
+  {
+   "name": "Labeling of received pallets (label sticking on the right pallet)",
+   "activity": "Receiving",
+   "unit": "recieved pallets",
+   "units": 26700,
+   "seconds": 30,
+   "hours": 222.5,
+   "cost": 5073.060676806144,
+   "roles": {
+    "handler": 0.8,
+    "admin": 0.2
+   }
+  },
+  {
+   "name": "Supply of pallets",
+   "activity": "Receiving",
+   "unit": "assembled pallet",
+   "units": 19110,
+   "seconds": 10,
+   "hours": 53.083333333333336,
+   "cost": 1596.4085380562929,
+   "roles": {
+    "driver": 1
+   }
+  },
+  {
+   "name": "Filming made pallets",
+   "activity": "Receiving",
+   "unit": "assembled pallet",
+   "units": 19110,
+   "seconds": 160,
+   "hours": 849.3333333333334,
+   "cost": 17792.057185830574,
+   "roles": {
+    "handler": 1
+   }
+  },
+  {
+   "name": "Claim for inssuance with the carrier (file writing)",
+   "activity": "Receiving",
+   "unit": "reception",
+   "units": 1527,
+   "seconds": 300,
+   "hours": 127.25,
+   "cost": 3983.794000324264,
+   "roles": {
+    "admin": 0.2,
+    "supervisor": 0.8
+   }
+  },
+  {
+   "name": "Carrier signature and acquittal",
+   "activity": "Receiving",
+   "unit": "reception",
+   "units": 1527,
+   "seconds": 100,
+   "hours": 42.416666666666664,
+   "cost": 1287.1604616237933,
+   "roles": {
+    "admin": 0.9,
+    "supervisor": 0.1
+   }
+  },
+  {
+   "name": "Entering receptions in a computer system on expected interfaced reception",
+   "activity": "Receiving",
+   "unit": "order lines",
+   "units": 15270,
+   "seconds": 10,
+   "hours": 42.416666666666664,
+   "cost": 1281.3360513641321,
+   "roles": {
+    "admin": 1
+   }
+  },
+  {
+   "name": "Validation of receptions in a computer system",
+   "activity": "Receiving",
+   "unit": "reception",
+   "units": 1527,
+   "seconds": 45,
+   "hours": 19.0875,
+   "cost": 581.8431923475545,
+   "roles": {
+    "admin": 0.8,
+    "supervisor": 0.2
+   }
+  },
+  {
+   "name": "Issue of the entry journal",
+   "activity": "Receiving",
+   "unit": "reception",
+   "units": 1527,
+   "seconds": 35,
+   "hours": 14.845833333333333,
+   "cost": 448.46761797744625,
+   "roles": {
+    "admin": 1
+   }
+  },
+  {
+   "name": "Inform shipper in case of anomaly",
+   "activity": "Receiving",
+   "unit": "anomaly",
+   "units": 76.35000000000001,
+   "seconds": 250,
+   "hours": 5.302083333333334,
+   "cost": 166.7194679626353,
+   "roles": {
+    "admin": 0.1,
+    "supervisor": 0.9
+   }
+  },
+  {
+   "name": "Getting instruction from on-board terminal",
+   "activity": "Storage",
+   "unit": "recieved and exiting pallets",
+   "units": 93760,
+   "seconds": 10,
+   "hours": 260.44444444444446,
+   "cost": 7832.509917747672,
+   "roles": {
+    "driver": 1
+   }
+  },
+  {
+   "name": "Transfer of standard pallets to racks",
+   "activity": "Storage",
+   "unit": "recieved and exiting pallets",
+   "units": 26177.142857142855,
+   "seconds": 165,
+   "hours": 1199.7857142857142,
+   "cost": 36081.91192697674,
+   "roles": {
+    "driver": 1
+   }
+  },
+  {
+   "name": "Transfer of  standard pallets to mass zones",
+   "activity": "Storage",
+   "unit": "recieved and exiting pallets",
+   "units": 19632.85714285714,
+   "seconds": 160,
+   "hours": 872.5714285714286,
+   "cost": 26241.390492346723,
+   "roles": {
+    "driver": 1
+   }
+  },
+  {
+   "name": "Destocking of standard pallets to picking zone",
+   "activity": "Storage",
+   "unit": "exiting-pallets equivalent",
+   "units": 7714.285714285715,
+   "seconds": 160,
+   "hours": 342.8571428571429,
+   "cost": 10310.958936089088,
+   "roles": {
+    "driver": 1
+   }
+  },
+  {
+   "name": "Validation of movement by on-board terminal",
+   "activity": "Storage",
+   "unit": "Stored and exiting pallets",
+   "units": 93760,
+   "seconds": 10,
+   "hours": 260.44444444444446,
+   "cost": 7832.509917747672,
+   "roles": {
+    "driver": 1
+   }
+  },
+  {
+   "name": "Destocking of standard pallets in racks to expedition area",
+   "activity": "Storage",
+   "unit": "exiting pallets",
+   "units": 21228.571428571428,
+   "seconds": 180,
+   "hours": 1061.4285714285713,
+   "cost": 31921.010372975794,
+   "roles": {
+    "driver": 1
+   }
+  },
+  {
+   "name": "Destocking of standard pallets in mass zone to expedition area",
+   "activity": "Storage",
+   "unit": "exiting pallets",
+   "units": 15921.42857142857,
+   "seconds": 160,
+   "hours": 707.6190476190476,
+   "cost": 21280.67358198386,
+   "roles": {
+    "driver": 1
+   }
+  },
+  {
+   "name": "Picker briefing at fixed workstation",
+   "activity": "Preparation",
+   "unit": "order lines",
+   "units": 216000,
+   "seconds": 145,
+   "hours": 8700.0,
+   "cost": 213891.21969384744,
+   "roles": {
+    "picker": 0.8,
+    "supervisor": 0.2
+   }
+  },
+  {
+   "name": "Loading picking trolley with one pallet",
+   "activity": "Preparation",
+   "unit": "pallets prepared with boxes",
+   "units": 10800,
+   "seconds": 15,
+   "hours": 45.0,
+   "cost": 1027.6259722766245,
+   "roles": {
+    "picker": 1
+   }
+  },
+  {
+   "name": "Box picking <10 kg with trolley and one pallet",
+   "activity": "Preparation",
+   "unit": "box prepared",
+   "units": 36075.88868518335,
+   "seconds": 25,
+   "hours": 250.5270047582177,
+   "cost": 5721.067929915867,
+   "roles": {
+    "picker": 1
+   }
+  },
+  {
+   "name": "Box picking 10–20 kg with trolley and one pallet",
+   "activity": "Preparation",
+   "unit": "box prepared",
+   "units": 418250.2741918299,
+   "seconds": 28,
+   "hours": 3253.057688158677,
+   "cost": 74287.25710368909,
+   "roles": {
+    "picker": 1
+   }
+  },
+  {
+   "name": "Box picking >20 kg with trolley and one pallet",
+   "activity": "Preparation",
+   "unit": "box prepared",
+   "units": 85673.83712298676,
+   "seconds": 90,
+   "hours": 2141.8459280746692,
+   "cost": 48911.47787343247,
+   "roles": {
+    "picker": 1
+   }
+  },
+  {
+   "name": "Barcode scanning during box picking",
+   "activity": "Preparation",
+   "unit": "box prepared",
+   "units": 540000,
+   "seconds": 5,
+   "hours": 750.0,
+   "cost": 17127.09953794374,
+   "roles": {
+    "picker": 1
+   }
+  },
+  {
+   "name": "Moving picked orders to shipping dock areas",
+   "activity": "Preparation",
+   "unit": "pallets + Rolls",
+   "units": 10800,
+   "seconds": 70,
+   "hours": 210.0,
+   "cost": 4795.587870624247,
+   "roles": {
+    "picker": 1
+   }
+  },
+  {
+   "name": "Barcode scanning control of homogeneous pallet preparations",
+   "activity": "Shipping",
+   "unit": "homogenous pallet sent",
+   "units": 37150,
+   "seconds": 15,
+   "hours": 154.79166666666666,
+   "cost": 4675.995511608792,
+   "roles": {
+    "admin": 1
+   }
+  },
+  {
+   "name": "Allocation to delivery routes or shipments",
+   "activity": "Shipping",
+   "unit": "expedition",
+   "units": 1560,
+   "seconds": 130,
+   "hours": 56.333333333333336,
+   "cost": 1771.3534042081171,
+   "roles": {
+    "admin": 0.1,
+    "supervisor": 0.9
+   }
+  },
+  {
+   "name": "Pallet wrapping",
+   "activity": "Shipping",
+   "unit": "pallet sent",
+   "units": 10800,
+   "seconds": 160,
+   "hours": 480.0,
+   "cost": 10055.165756513354,
+   "roles": {
+    "handler": 1
+   }
+  },
+  {
+   "name": "Printing Bill of Lading",
+   "activity": "Shipping",
+   "unit": "expedition",
+   "units": 1560,
+   "seconds": 110,
+   "hours": 47.666666666666664,
+   "cost": 1453.0203275389704,
+   "roles": {
+    "admin": 0.8,
+    "supervisor": 0.2
+   }
+  },
+  {
+   "name": "Sorting orders by delivery route/shippement/truck",
+   "activity": "Shipping",
+   "unit": "shipment",
+   "units": 16460.916319072334,
+   "seconds": 120,
+   "hours": 548.6972106357445,
+   "cost": 11494.252923081109,
+   "roles": {
+    "handler": 1
+   }
+  },
+  {
+   "name": "Labeling outbound pallets or roll cages",
+   "activity": "Shipping",
+   "unit": "handling unit",
+   "units": 47950,
+   "seconds": 15,
+   "hours": 199.79166666666666,
+   "cost": 4185.288177298744,
+   "roles": {
+    "handler": 1
+   }
+  },
+  {
+   "name": "Loading trucks using standard material handling equipment",
+   "activity": "Shipping",
+   "unit": "handling unit",
+   "units": 47950,
+   "seconds": 100,
+   "hours": 1331.9444444444443,
+   "cost": 27901.921181991624,
+   "roles": {
+    "handler": 1
+   }
+  },
+  {
+   "name": "Processing inbound shipment forecasts",
+   "activity": "Administration",
+   "unit": "reception",
+   "units": 1527,
+   "seconds": 30,
+   "hours": 12.725,
+   "cost": 400.12672311032463,
+   "roles": {
+    "admin": 0.1,
+    "supervisor": 0.9
+   }
+  },
+  {
+   "name": "Providing delivery notes (BL) and carrier handover confirmation",
+   "activity": "Shipping",
+   "unit": "shipment",
+   "units": 16460.916319072334,
+   "seconds": 150,
+   "hours": 685.8715132946805,
+   "cost": 21001.562777791976,
+   "roles": {
+    "admin": 0.7,
+    "supervisor": 0.3
+   }
+  },
+  {
+   "name": "Processing picking instructions",
+   "activity": "Administration",
+   "unit": "order",
+   "units": 14400,
+   "seconds": 30,
+   "hours": 120.0,
+   "cost": 3773.297192395989,
+   "roles": {
+    "admin": 0.1,
+    "supervisor": 0.9
+   }
+  },
+  {
+   "name": "Product master data management",
+   "activity": "Administration",
+   "unit": "references",
+   "units": 700,
+   "seconds": 20,
+   "hours": 3.888888888888889,
+   "cost": 118.01078233616967,
+   "roles": {
+    "admin": 0.9,
+    "supervisor": 0.1
+   }
+  },
+  {
+   "name": "Consignee master data management",
+   "activity": "Administration",
+   "unit": "order",
+   "units": 14400,
+   "seconds": 5,
+   "hours": 20.0,
+   "cost": 609.6588786876799,
+   "roles": {
+    "admin": 0.8,
+    "supervisor": 0.2
+   }
+  },
+  {
+   "name": "Perpetual inventory",
+   "activity": "Administration",
+   "unit": "pallets location (ground and rack)",
+   "units": 4500,
+   "seconds": 55,
+   "hours": 68.75,
+   "cost": 2026.4837577092094,
+   "roles": {
+    "handler": 0.1,
+    "driver": 0.6,
+    "admin": 0.1,
+    "supervisor": 0.2
+   }
+  },
+  {
+   "name": "Cross-checked / disputed inventories",
+   "activity": "Administration",
+   "unit": "pallets location (ground and rack)",
+   "units": 18000,
+   "seconds": 120,
+   "hours": 600.0,
+   "cost": 17776.14606474699,
+   "roles": {
+    "handler": 0.1,
+    "driver": 0.5,
+    "admin": 0.1,
+    "supervisor": 0.3
+   }
+  },
+  {
+   "name": "Generating packing lists",
+   "activity": "Administration",
+   "unit": "shipment",
+   "units": 16460.916319072334,
+   "seconds": 200,
+   "hours": 914.4953510595742,
+   "cost": 28002.083703722637,
+   "roles": {
+    "admin": 0.7,
+    "supervisor": 0.3
+   }
+  },
+  {
+   "name": "Billing of service provider operations",
+   "activity": "Administration",
+   "unit": "shipment",
+   "units": 16460.916319072334,
+   "seconds": 300,
+   "hours": 1371.743026589361,
+   "cost": 42379.84512294045,
+   "roles": {
+    "admin": 0.5,
+    "supervisor": 0.5
+   }
+  },
+  {
+   "name": "Creation of KPI dashboards",
+   "activity": "Administration",
+   "unit": "shipment",
+   "units": 16460.916319072334,
+   "seconds": 300,
+   "hours": 1371.743026589361,
+   "cost": 42944.924473975196,
+   "roles": {
+    "admin": 0.2,
+    "supervisor": 0.8
+   }
+  },
+  {
+   "name": "Maintenance follow-up (sprinkler tests, boiler room, equipment, building)",
+   "activity": "Administration",
+   "unit": "pallet entered",
+   "units": 45810,
+   "seconds": 5,
+   "hours": 63.625,
+   "cost": 2009.3702309411149,
+   "roles": {
+    "supervisor": 1
+   }
+  },
+  {
+   "name": "Warehouse cleaning",
+   "activity": "Administration",
+   "unit": "pallets entered",
+   "units": 45810,
+   "seconds": 18,
+   "hours": 229.05,
+   "cost": 4798.199409436216,
+   "roles": {
+    "handler": 1
+   }
+  },
+  {
+   "name": "Pallet swap 100x120 to 80x120 at reception",
+   "activity": "Receiving",
+   "unit": "pallet converted 100x120",
+   "units": 13350,
+   "seconds": 150,
+   "hours": 556.25,
+   "cost": 11652.470733459486,
+   "roles": {
+    "handler": 1
+   }
+  },
+  {
+   "name": "Supply of MT 80x120 pallets to transfer station",
+   "activity": "Receiving",
+   "unit": "pallet converted 100x120",
+   "units": 13350,
+   "seconds": 10,
+   "hours": 37.083333333333336,
+   "cost": 776.8313822306324,
+   "roles": {
+    "handler": 1
+   }
+  },
+  {
+   "name": "Reception of empty pallet deliveries (outside)",
+   "activity": "Receiving",
+   "unit": "empty-pallet delivery",
+   "units": 63,
+   "seconds": 2400,
+   "hours": 42.0,
+   "cost": 969.1458456263531,
+   "roles": {
+    "handler": 0.8,
+    "supervisor": 0.2
+   }
+  },
+  {
+   "name": "Stacking and loading excess 100x120 pallets for resale",
+   "activity": "Receiving",
+   "unit": "freed pallet 100x120",
+   "units": 13350,
+   "seconds": 15,
+   "hours": 55.625,
+   "cost": 1165.2470733459486,
+   "roles": {
+    "handler": 1
+   }
+  },
+  {
+   "name": "EAN 128 Compliance check (1st box/line)",
+   "activity": "Receiving",
+   "unit": "inbound order line checked",
+   "units": 15270,
+   "seconds": 15,
+   "hours": 63.625,
+   "cost": 1332.8331692878378,
+   "roles": {
+    "handler": 1
+   }
+  },
+  {
+   "name": "Relabeling of non EAN 128 boxes",
+   "activity": "Receiving",
+   "unit": "non-compliant box",
+   "units": 48100.5,
+   "seconds": 20,
+   "hours": 267.225,
+   "cost": 6092.802873525942,
+   "roles": {
+    "handler": 0.8,
+    "admin": 0.2
+   }
+  },
+  {
+   "name": "Handling non-compliant or obsolete stock",
+   "activity": "Storage",
+   "unit": "non-compliant pallet",
+   "units": 459,
+   "seconds": 300,
+   "hours": 38.25,
+   "cost": 1181.7294088842023,
+   "roles": {
+    "admin": 0.5,
+    "supervisor": 0.5
+   }
+  },
+  {
+   "name": "Destruction management",
+   "activity": "Storage",
+   "unit": "destroyed pallet",
+   "units": 230,
+   "seconds": 600,
+   "hours": 38.333333333333336,
+   "cost": 980.501069622565,
+   "roles": {
+    "handler": 0.5,
+    "admin": 0.5
+   }
+  },
+  {
+   "name": "Final scan mixed pallets at loading",
+   "activity": "Shipping",
+   "unit": "handling unit validated (mixed)",
+   "units": 10800,
+   "seconds": 10,
+   "hours": 30.0,
+   "cost": 628.4478597820846,
+   "roles": {
+    "handler": 1
+   }
+  },
+  {
+   "name": "Transport booking with carriers",
+   "activity": "Shipping",
+   "unit": "expedition",
+   "units": 1560,
+   "seconds": 300,
+   "hours": 130.0,
+   "cost": 3927.081021862566,
+   "roles": {
+    "admin": 1
+   }
+  }
+ ],
+ "staff": [
+  {
+   "id": "handler",
+   "label": "Handlers",
+   "hours": 23914.91953717756,
+   "employees": 20,
+   "salary": 25048.8,
+   "cost": 500976
+  },
+  {
+   "id": "driver",
+   "label": "Forklift drivers",
+   "hours": 5099.484126984126,
+   "employees": 5,
+   "salary": 30672,
+   "cost": 153360
+  },
+  {
+   "id": "picker",
+   "label": "Order pickers",
+   "hours": 13610.430620991565,
+   "employees": 12,
+   "salary": 25900.8,
+   "cost": 310809.6
+  },
+  {
+   "id": "admin",
+   "label": "Admin and control",
+   "hours": 2792.2112986605307,
+   "employees": 3,
+   "salary": 28116,
+   "cost": 84348
+  },
+  {
+   "id": "supervisor",
+   "label": "Supervisors",
+   "hours": 4748.102591094668,
+   "employees": 4,
+   "salary": 37488,
+   "cost": 149952
+  }
+ ],
+ "staffTotal": 44,
+ "staffHours": 50165.14817490845,
+ "opening": {
+  "days": {
+   "value": 246,
+   "source": "Opening Hours!B2"
+  },
+  "hours_per_day": {
+   "value": 15,
+   "source": "Opening Hours!B3"
+  },
+  "people_avg": {
+   "value": 9,
+   "source": "Opening Hours!B8"
+  },
+  "people_peak": {
+   "value": 12,
+   "source": "Opening Hours!B9"
+  },
+  "fte": {
+   "value": 22.8,
+   "source": "Opening Hours!B11"
+  },
+  "work_hours": {
+   "value": 27929,
+   "source": "Opening Hours!B7"
+  },
+  "forklifts": {
+   "value": 2,
+   "source": "Opening Hours!B10"
+  },
+  "monthly_hours": [
+   2566,
+   1571,
+   2596,
+   2638,
+   2639,
+   2234,
+   2461,
+   2518,
+   2636,
+   2022,
+   2054,
+   1993
+  ],
+  "monthly_people": [
+   10,
+   6,
+   9,
+   9,
+   12,
+   8,
+   9,
+   9,
+   9,
+   7,
+   8,
+   7
+  ],
+  "monthly_days": [
+   20,
+   20,
+   22,
+   21,
+   16,
+   22,
+   21,
+   21,
+   22,
+   22,
+   20,
+   21
+  ]
+ },
+ "timetable": [
+  {
+   "activity": "Warehouse open",
+   "start": 6,
+   "end": 21,
+   "hours": 15
+  },
+  {
+   "activity": "Morning shift (8 h)",
+   "start": 6,
+   "end": 14,
+   "hours": 8
+  },
+  {
+   "activity": "Afternoon shift (8 h)",
+   "start": 13,
+   "end": 21,
+   "hours": 8
+  },
+  {
+   "activity": "Supplier reception window",
+   "start": 6,
+   "end": 12,
+   "hours": 6
+  },
+  {
+   "activity": "Unloading, palletizing, put-away",
+   "start": 6,
+   "end": 14,
+   "hours": 8
+  },
+  {
+   "activity": "Replenishment of picking zone",
+   "start": 13,
+   "end": 15,
+   "hours": 2
+  },
+  {
+   "activity": "Picking & wrapping",
+   "start": 14,
+   "end": 20,
+   "hours": 6
+  },
+  {
+   "activity": "Customer shipping window (loading)",
+   "start": 14,
+   "end": 21,
+   "hours": 7
+  },
+  {
+   "activity": "Office: orders, admin, KPIs",
+   "start": 8,
+   "end": 17,
+   "hours": 9
+  }
+ ],
+ "promise": [
+  {
+   "days": 3,
+   "kind": "urgent",
+   "share": 0.2
+  },
+  {
+   "days": 5,
+   "kind": "normal",
+   "share": 0.8
+  }
+ ],
+ "equipment": [
+  {
+   "name": "Pallet Jack/Order Picker",
+   "hours": 21543.08683642227,
+   "units": 12,
+   "price": 451.5,
+   "life": 5,
+   "maintenance": 0,
+   "cost": 1083.6
+  },
+  {
+   "name": "Fixed Terminal",
+   "hours": 14343.436959793853,
+   "units": 4,
+   "price": 623.89,
+   "life": 5,
+   "maintenance": 0,
+   "cost": 499.11199999999997
+  },
+  {
+   "name": "Portable Terminal",
+   "hours": 4899.666666666667,
+   "units": 2,
+   "price": 634.9,
+   "life": 5,
+   "maintenance": 0,
+   "cost": 253.95999999999998
+  },
+  {
+   "name": "Electric Pallet Jack",
+   "hours": 2478.891655080189,
+   "units": 1,
+   "price": 2335,
+   "life": 5,
+   "maintenance": 0.05,
+   "cost": 583.75
+  },
+  {
+   "name": "Stretch Wrapper",
+   "hours": 1329.3333333333333,
+   "units": 1,
+   "price": 3749,
+   "life": 5,
+   "maintenance": 0,
+   "cost": 749.8
+  },
+  {
+   "name": "Nacelle",
+   "hours": 668.75,
+   "units": 1,
+   "price": 10000,
+   "life": 5,
+   "maintenance": 0,
+   "cost": 2000
+  },
+  {
+   "name": "Mop Machine",
+   "hours": 229.05,
+   "units": 1,
+   "price": 3580,
+   "life": 5,
+   "maintenance": 0.05,
+   "cost": 895
+  },
+  {
+   "name": "Pallet Swapper",
+   "hours": 556.25,
+   "units": 1,
+   "price": 30000,
+   "life": 5,
+   "maintenance": 0.05,
+   "cost": 7500
+  }
+ ],
+ "inventory": [
+  {
+   "name": "Pallets",
+   "quantity": 35545.71428571429,
+   "price": 7.5,
+   "cost": 266592.85714285716
+  },
+  {
+   "name": "Stretch Wrap",
+   "quantity": 29910,
+   "price": 0.44,
+   "cost": 13160.4
+  },
+  {
+   "name": "Labels",
+   "quantity": 122750.5,
+   "price": 0.0415,
+   "cost": 5094.145750000001
+  }
+ ],
+ "forklift": {
+  "model": "Toyota RRE140 (7FBRE14 / RRM14)",
+  "price": 18839.53,
+  "hours": 4758.234126984127,
+  "count": 2,
+  "yearly_price": 3767.906,
+  "onboard": 12000,
+  "battery": 550,
+  "maintenance": 941.9765,
+  "per_unit": 17259.8825,
+  "cost": 34519.765,
+  "source": "Forklift Cost Calculator"
+ },
+ "systems": [
+  {
+   "name": "Barcode syst/month",
+   "cost": 120000,
+   "counted": true
+  },
+  {
+   "name": "WMS/month",
+   "cost": 144000,
+   "counted": true
+  },
+  {
+   "name": "Forklift embarqued system / forklift/month",
+   "cost": 12000,
+   "counted": false
+  }
+ ],
+ "costs": {
+  "personnel": {
+   "value": 1199445.6,
+   "source": "Task Costs!B4"
+  },
+  "consumables": {
+   "value": 298412.6248928572,
+   "source": "Equipment & Inventory Costs!B18"
+  },
+  "equipment_inventory": {
+   "value": 298412.6248928572,
+   "source": "Task Costs!B2"
+  },
+  "forklifts": {
+   "value": 34519.765,
+   "source": "Task Costs!B3"
+  },
+  "systems": {
+   "value": 264000,
+   "source": "Task Costs!B5"
+  },
+  "rent": {
+   "value": 252000,
+   "source": "Total Cost!B3"
+  },
+  "total": {
+   "value": 2048377.9898928574,
+   "source": "Total Cost!B4"
+  },
+  "price": {
+   "value": null,
+   "source": "not in the workbook"
+  },
+  "margin": {
+   "value": null,
+   "source": "not in the workbook"
+  },
+  "per_outbound_pallet": {
+   "value": 42.7190404565768,
+   "source": "calculation: total cost ÷ pallets shipped"
+  }
+ },
+ "footprint": {
+  "standard": {
+   "quay": 361.6767000000001,
+   "storage": 13671.000000000002,
+   "specific": 876,
+   "admin": 200,
+   "sections": 3,
+   "rent": 756000,
+   "total": 15108.676700000002
+  },
+  "tall": {
+   "quay": 361.6767000000001,
+   "storage": 3504.53033627451,
+   "specific": 876,
+   "admin": 200,
+   "sections": 1,
+   "rent": 252000,
+   "total": 4942.20703627451
+  },
+  "selected": "Tall Forklift",
+  "rent_per_m2": {
+   "value": 42,
+   "source": "Warehouse Rent!B2"
+  },
+  "source": "Footprint Cost Calculator"
+ },
+ "quays": {
+  "needed": {
+   "value": 7,
+   "source": "calculation: the larger of inbound and outbound docks (Quay Size Calculator)"
+  },
+  "inbound": {
+   "value": 7,
+   "source": "Quay Size Calculator!B14"
+  },
+  "outbound": {
+   "value": 3,
+   "source": "Quay Size Calculator!B23"
+  },
+  "trucks_peak_day": {
+   "value": 7.5,
+   "source": "Quay Size Calculator!B6"
+  },
+  "trucks_design_day": {
+   "value": 13.5,
+   "source": "Quay Size Calculator!B9"
+  },
+  "reception_hours": {
+   "value": 7,
+   "source": "Quay Size Calculator!B21"
+  },
+  "truck_hours": {
+   "value": 6.87,
+   "source": "Quay Size Calculator!B11"
+  },
+  "unloaders": {
+   "value": 2,
+   "source": "Quay Size Calculator!B12"
+  },
+  "dock_hours": {
+   "value": 3.435,
+   "source": "Quay Size Calculator!B13"
+  },
+  "area": {
+   "value": 361.6767000000001,
+   "source": "Quay Size Calculator!B28"
+  }
+ },
+ "storage": {
+  "pallet_width": {
+   "value": 0.8,
+   "source": "Pallet Dimensions!B1"
+  },
+  "pallet_length": {
+   "value": 1.2,
+   "source": "Pallet Dimensions!B2"
+  },
+  "pallet_height": {
+   "value": 1.6,
+   "source": "Pallet Dimensions!B3"
+  },
+  "lane_depth": {
+   "value": 3,
+   "source": "Storage or Picking Calc!B22"
+  },
+  "lane_height": {
+   "value": 3,
+   "source": "Storage or Picking Calc!B23"
+  },
+  "lane_fill": {
+   "value": 0.85,
+   "source": "Storage or Picking Calc!B24"
+  },
+  "mass_pallets": {
+   "value": 1929,
+   "source": "Storage or Picking Calc!B26"
+  }
+ },
+ "network": [
+  {
+   "department": "Essonne",
+   "hours": 0,
+   "population": 1360477
+  },
+  {
+   "department": "Val-de-Marne",
+   "hours": 0.2,
+   "population": 1436938
+  },
+  {
+   "department": "Seine-et-Marne",
+   "hours": 0.25,
+   "population": 1496497
+  },
+  {
+   "department": "Paris",
+   "hours": 0.3333333333333333,
+   "population": 2056581
+  },
+  {
+   "department": "Yvelines",
+   "hours": 0.3833333333333333,
+   "population": 1509491.5
+  },
+  {
+   "department": "Seine-Saint-Denis",
+   "hours": 0.4,
+   "population": 1738723
+  },
+  {
+   "department": "Hauts-de-Seine",
+   "hours": 0.4333333333333333,
+   "population": 1672089.5
+  },
+  {
+   "department": "Val-d'Oise",
+   "hours": 0.6833333333333333,
+   "population": 1301098
+  },
+  {
+   "department": "Loiret",
+   "hours": 1.2000000000000002,
+   "population": 695925.5
+  },
+  {
+   "department": "Oise",
+   "hours": 1.2333333333333334,
+   "population": 827356.5
+  },
+  {
+   "department": "Eure",
+   "hours": 1.3833333333333333,
+   "population": 603542
+  },
+  {
+   "department": "Seine-Maritime",
+   "hours": 1.7833333333333332,
+   "population": 1261680.5
+  },
+  {
+   "department": "Somme",
+   "hours": 1.8833333333333333,
+   "population": 561470
+  },
+  {
+   "department": "Marne",
+   "hours": 1.9500000000000002,
+   "population": 557870.5
+  },
+  {
+   "department": "Sarthe",
+   "hours": 2.4000000000000004,
+   "population": 565218
+  },
+  {
+   "department": "Pas-de-Calais",
+   "hours": 2.5,
+   "population": 1450453
+  },
+  {
+   "department": "Indre-et-Loire",
+   "hours": 2.55,
+   "population": 623486
+  },
+  {
+   "department": "Calvados",
+   "hours": 2.8666666666666667,
+   "population": 717003
+  },
+  {
+   "department": "Nord",
+   "hours": 3.05,
+   "population": 2613538
+  },
+  {
+   "department": "Côte-d'Or",
+   "hours": 3.2666666666666666,
+   "population": 542071
+  },
+  {
+   "department": "Maine-et-Loire",
+   "hours": 3.4499999999999997,
+   "population": 841913
+  },
+  {
+   "department": "Meurthe-et-Moselle",
+   "hours": 3.7,
+   "population": 729577
+  },
+  {
+   "department": "Moselle",
+   "hours": 3.75,
+   "population": 1050000.5
+  },
+  {
+   "department": "Ille-et-Vilaine",
+   "hours": 4.15,
+   "population": 1143539.5
+  },
+  {
+   "department": "Doubs",
+   "hours": 4.166666666666666,
+   "population": 546672.5
+  },
+  {
+   "department": "Saône-et-Loire",
+   "hours": 4.25,
+   "population": 548404.5
+  },
+  {
+   "department": "Puy-de-Dôme",
+   "hours": 4.316666666666666,
+   "population": 664300
+  },
+  {
+   "department": "Loire-Atlantique",
+   "hours": 4.516666666666667,
+   "population": 1516571
+  },
+  {
+   "department": "Ain",
+   "hours": 4.6000000000000005,
+   "population": 695488
+  },
+  {
+   "department": "Vendée",
+   "hours": 4.866666666666667,
+   "population": 727675.5
+  },
+  {
+   "department": "Rhône",
+   "hours": 4.933333333333334,
+   "population": 1933269
+  },
+  {
+   "department": "Haut-Rhin",
+   "hours": 4.966666666666667,
+   "population": 770950.5
+  },
+  {
+   "department": "Côtes-d'Armor",
+   "hours": 5.1499999999999995,
+   "population": 616545
+  },
+  {
+   "department": "Loire",
+   "hours": 5.183333333333334,
+   "population": 776863
+  },
+  {
+   "department": "Charente-Maritime",
+   "hours": 5.183333333333334,
+   "population": 684030.5
+  },
+  {
+   "department": "Bas-Rhin",
+   "hours": 5.266666666666667,
+   "population": 1172660
+  },
+  {
+   "department": "Morbihan",
+   "hours": 5.383333333333334,
+   "population": 796357.5
+  },
+  {
+   "department": "Haute-Savoie",
+   "hours": 5.550000000000001,
+   "population": 880202
+  },
+  {
+   "department": "Drôme",
+   "hours": 6.083333333333333,
+   "population": 527787
+  },
+  {
+   "department": "Isère",
+   "hours": 6.1499999999999995,
+   "population": 1313484.5
+  },
+  {
+   "department": "Gironde",
+   "hours": 6.466666666666667,
+   "population": 1728238.5
+  },
+  {
+   "department": "Finistère",
+   "hours": 6.566666666666667,
+   "population": 943213
+  },
+  {
+   "department": "Vaucluse",
+   "hours": 7.433333333333334,
+   "population": 578185.5
+  },
+  {
+   "department": "Gard",
+   "hours": 7.45,
+   "population": 784047.5
+  },
+  {
+   "department": "Haute-Garonne",
+   "hours": 7.6,
+   "population": 1511426.5
+  },
+  {
+   "department": "Hérault",
+   "hours": 7.666666666666666,
+   "population": 1258939.5
+  },
+  {
+   "department": "Pyrénées-Atlantiques",
+   "hours": 8.5,
+   "population": 720269
+  },
+  {
+   "department": "Bouches-du-Rhône",
+   "hours": 8.55,
+   "population": 2114165
+  },
+  {
+   "department": "Alpes-Maritimes",
+   "hours": 8.9,
+   "population": 1150064.5
+  },
+  {
+   "department": "Var",
+   "hours": 9.016666666666666,
+   "population": 1143842
+  }
+ ],
+ "networkStats": {
+  "mean_hours": 3.913008017931898,
+  "population": 53460190.5,
+  "farthest": {
+   "department": "Var",
+   "hours": 9.016666666666666,
+   "population": 1143842
+  },
+  "source": "Driving Times French Department, Essonne row × 24"
+ },
+ "kpi": {
+  "_note": "Liste, cibles et valeurs de démonstration reprises de l'exhibit 5. Elles ne viennent pas du classeur Excel : ce sont des propositions du groupe. Les courbes sont relues sur le SVG de l'exhibit, arrondies à une décimale. Les valeurs de référence (champ 'baseline') sont calculées à l'export.",
+  "list": [
+   {
+    "id": "otd3",
+    "name": "On-time delivery D+3 (urgent)",
+    "definition": "% of urgent shipments delivered by D+3",
+    "op": "≥",
+    "target": 98,
+    "unit": "%",
+    "basis": "Case study: D+3 promise",
+    "baseline": null
+   },
+   {
+    "id": "otd5",
+    "name": "On-time delivery D+5 (normal)",
+    "definition": "% of normal shipments delivered by D+5",
+    "op": "≥",
+    "target": 98,
+    "unit": "%",
+    "basis": "Case study: D+5 promise",
+    "baseline": null
+   },
+   {
+    "id": "order_accuracy",
+    "name": "Order accuracy",
+    "definition": "% of order lines shipped without error",
+    "op": "≥",
+    "target": 99.5,
+    "unit": "%",
+    "basis": "Final scan and delivery notes",
+    "baseline": null
+   },
+   {
+    "id": "stock_accuracy",
+    "name": "Stock accuracy",
+    "definition": "% of locations matching the quarterly stock count",
+    "op": "≥",
+    "target": 99,
+    "unit": "%",
+    "basis": "Joint stock count",
+    "baseline": null
+   },
+   {
+    "id": "dock_to_stock",
+    "name": "Dock-to-stock time",
+    "definition": "Hours from unloading to put-away",
+    "op": "≤",
+    "target": 4,
+    "unit": "h",
+    "basis": "Reception in the morning",
+    "baseline": null
+   },
+   {
+    "id": "picking",
+    "name": "Picking productivity",
+    "definition": "Boxes picked per picker-hour",
+    "op": "≥",
+    "target": 40,
+    "unit": "boxes/h",
+    "basis": "Model (picker hours)",
+    "baseline": {
+     "value": 39.67545296966212,
+     "source": "calculation: boxes picked ÷ order picker hours (Personnel Costs)"
+    }
+   },
+   {
+    "id": "ean",
+    "name": "EAN non-compliance rate",
+    "definition": "% of received boxes relabelled",
+    "op": null,
+    "target": null,
+    "unit": "%",
+    "basis": "Monitored, no target",
+    "baseline": {
+     "value": 3.595761381475667,
+     "source": "calculation: boxes relabelled ÷ bulk boxes received"
+    }
+   },
+   {
+    "id": "destroyed",
+    "name": "Damaged / destroyed stock",
+    "definition": "Pallets destroyed per month",
+    "op": "≤",
+    "target": 20,
+    "unit": "pallets/month",
+    "basis": "Model volume",
+    "baseline": {
+     "value": 19.166666666666668,
+     "source": "calculation: pallets destroyed per year ÷ 12 (Chosen Tasks)"
+    }
+   },
+   {
+    "id": "trucks_per_quay",
+    "name": "Trucks per quay per day",
+    "definition": "Inbound and outbound trucks ÷ quays ÷ opening days",
+    "op": "≈",
+    "target": 1.8,
+    "unit": "trucks",
+    "basis": "Model volume",
+    "baseline": {
+     "value": 1.7926829268292683,
+     "source": "calculation: (inbound + outbound trucks) ÷ opening days ÷ quays"
+    }
+   }
+  ],
+  "demo": {
+   "month": "November",
+   "values": {
+    "otd3": 99.0,
+    "otd5": 99.4,
+    "order_accuracy": 99.7,
+    "stock_accuracy": 98.6,
+    "dock_to_stock": 3.2,
+    "picking": 40,
+    "ean": 3.8,
+    "destroyed": 17
+   },
+   "series": {
+    "otd3": [
+     98.6,
+     98.4,
+     97.2,
+     98.2,
+     98.5,
+     98.6,
+     97.7,
+     98.3,
+     98.0,
+     98.1,
+     99.0,
+     98.1
+    ],
+    "picking": [
+     39.7,
+     40.0,
+     39.4,
+     38.6,
+     39.1,
+     38.5,
+     39.8,
+     41.3,
+     39.1,
+     38.9,
+     40.3,
+     40.1
+    ]
+   }
+  }
+ },
+ "checks": [
+  {
+   "tab": "costs",
+   "level": "manque",
+   "title": "No price in the workbook",
+   "detail": "The workbook gives the cost, but no proposed price and no margin. As soon as a “price” or “margin” row exists in the Total Cost sheet, the export picks it up.",
+   "source": "Total Cost"
+  },
+  {
+   "tab": "resources",
+   "level": "ecart",
+   "title": "Headcount: 44 employees or 22.8 full-time equivalents",
+   "detail": "Personnel Costs counts 50,165 h per year, Opening Hours 27,929 h (typed in by hand). The cost is based on the first one.",
+   "source": "Personnel Costs / Opening Hours"
+  },
+  {
+   "tab": "overview",
+   "level": "ecart",
+   "title": "Docks: 7 or 8",
+   "detail": "The dock calculation uses 7 reception hours per day, the Timetable gives 6. With 6 hours, the same formula gives 8 docks.",
+   "source": "Quay Size Calculator / Timetable"
+  },
+  {
+   "tab": "costs",
+   "level": "ecart",
+   "title": "Picker briefing: €213,891 per year",
+   "detail": "145 s counted for every order line (216,000), which is 8,700 h and 18% of staff cost. Counted per order, there would be 14,400 briefings.",
+   "source": "Chosen Tasks"
+  },
+  {
+   "tab": "costs",
+   "level": "ecart",
+   "title": "KPI dashboards: 16,461 per year instead of 12",
+   "detail": "The task is counted per shipment (€42,945 per year), while the Inputs sheet plans 12 monthly dashboards.",
+   "source": "Chosen Tasks / Inputs"
+  },
+  {
+   "tab": "costs",
+   "level": "manque",
+   "title": "The racks have no cost",
+   "detail": "The layout has 3,168 rack positions. No row of the workbook carries their cost.",
+   "source": "Equipment & Inventory Costs"
+  },
+  {
+   "tab": "flows",
+   "level": "ecart",
+   "title": "SKUs: 745 or 700",
+   "detail": "The area calculation uses 745 SKUs, the Inputs sheet 700.",
+   "source": "References_SKU Calculator / Inputs"
+  },
+  {
+   "tab": "costs",
+   "level": "ecart",
+   "title": "Conveyor option: the belts close the main aisle",
+   "detail": "In layout v3, belts B1, B2, B3 cross the main aisle and no height is given. At floor level, reach trucks can no longer drive from the west racks to shipping.",
+   "source": "warehouse_layout_v3.json"
+  }
+ ],
+ "exhibits": {
+  "1": {
+   "file": "exhibits/exhibit_1.svg",
+   "date": "2026-12-13"
+  },
+  "2a": {
+   "file": "exhibits/exhibit_2a.svg",
+   "date": "2026-12-13"
+  },
+  "2b": {
+   "file": "exhibits/exhibit_2b.svg",
+   "date": "2026-12-13"
+  },
+  "2c": {
+   "file": "exhibits/exhibit_2c.svg",
+   "date": "2026-12-13"
+  },
+  "2d": {
+   "file": "exhibits/exhibit_2d.svg",
+   "date": "2026-12-13"
+  },
+  "2e": {
+   "file": "exhibits/exhibit_2e.svg",
+   "date": "2026-12-13"
+  },
+  "3": {
+   "file": "exhibits/exhibit_3.svg",
+   "date": "2026-12-13"
+  },
+  "4": {
+   "file": "exhibits/exhibit_4.svg",
+   "date": "2026-12-13"
+  },
+  "5": {
+   "file": "exhibits/exhibit_5.svg",
+   "date": "2026-12-13"
+  }
+ },
+ "conveyors": {
+  "scene": {
+   "telescopic": {
+    "count": 3,
+    "doors": [
+     "D1",
+     "D2",
+     "D3"
+    ],
+    "items": [
+     {
+      "id": "T1",
+      "door": "D1",
+      "x_center": 18.79,
+      "y_trailer_end": -15.5,
+      "y_head": 1.2,
+      "width": 1.1,
+      "handlers": 3,
+      "note": "telescopic conveyor into the trailer; 2 handlers unload, 1 builds pallets at the dock end"
+     },
+     {
+      "id": "T2",
+      "door": "D2",
+      "x_center": 27.79,
+      "y_trailer_end": -15.5,
+      "y_head": 1.2,
+      "width": 1.1,
+      "handlers": 3,
+      "note": "telescopic conveyor into the trailer; 2 handlers unload, 1 builds pallets at the dock end"
+     },
+     {
+      "id": "T3",
+      "door": "D3",
+      "x_center": 36.79,
+      "y_trailer_end": -15.5,
+      "y_head": 1.2,
+      "width": 1.1,
+      "handlers": 3,
+      "note": "telescopic conveyor into the trailer; 2 handlers unload, 1 builds pallets at the dock end"
+     }
+    ],
+    "price_eur": 60000,
+    "annual_cost_eur": 15000,
+    "time_saved": 0.3,
+    "rule": "bulk-box trucks dock at D1 to D3; 3 handlers per conveyor"
+   },
+   "belt_modules": {
+    "count": 3,
+    "items": [
+     {
+      "id": "B1",
+      "x_center": 41.58,
+      "y0": 15.3,
+      "y1": 53.1,
+      "width": 0.8,
+      "pickers": 1,
+      "note": "belt module along one picking aisle, one picker per module, boxes picked per order"
+     },
+     {
+      "id": "B2",
+      "x_center": 47.09,
+      "y0": 15.3,
+      "y1": 53.1,
+      "width": 0.8,
+      "pickers": 1,
+      "note": "belt module along one picking aisle, one picker per module, boxes picked per order"
+     },
+     {
+      "id": "B3",
+      "x_center": 52.61,
+      "y0": 15.3,
+      "y1": 53.1,
+      "width": 0.8,
+      "pickers": 1,
+      "note": "belt module along one picking aisle, one picker per module, boxes picked per order"
+     }
+    ],
+    "collector": {
+     "path": [
+      [
+       41.58,
+       15.3
+      ],
+      [
+       53.0,
+       15.3
+      ],
+      [
+       53.0,
+       9.0
+      ]
+     ],
+     "width": 0.8,
+     "end_station": {
+      "x": 53.0,
+      "y": 7.6,
+      "note": "order pallets built here, then wrapped and staged for shipping"
+     }
+    },
+    "price_eur": 12000,
+    "annual_cost_eur": 3000,
+    "rule": "one picker per module, picking per order, order pallets built at the end of the belt"
+   }
+  },
+  "roles": [
+   {
+    "id": "handler",
+    "label": "Handlers",
+    "base": 20,
+    "option": 17
+   },
+   {
+    "id": "driver",
+    "label": "Forklift drivers",
+    "base": 5,
+    "option": 5
+   },
+   {
+    "id": "picker",
+    "label": "Order pickers",
+    "base": 12,
+    "option": 10
+   },
+   {
+    "id": "admin",
+    "label": "Admin and control",
+    "base": 3,
+    "option": 3
+   },
+   {
+    "id": "supervisor",
+    "label": "Supervisors",
+    "base": 4,
+    "option": 4
+   }
+  ],
+  "staff": 39,
+  "personnel": 1072497.6,
+  "equipment": 54000,
+  "saving": 72948.0,
+  "total": 1975429.9898928574,
+  "price": 60000,
+  "time_saved": 0.3,
+  "limits": {
+   "time": 0.22,
+   "price": 81000.0
+  },
+  "cuts_aisle": [
+   "B1",
+   "B2",
+   "B3"
+  ],
+  "bulk_boxes": 1337700.0,
+  "source": "warehouse_layout_v3.json for staff and equipment, Personnel Costs for salaries, Conveyor_corrections_1225h.xlsx for the limits"
+ }
+}

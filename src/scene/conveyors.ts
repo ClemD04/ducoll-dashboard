@@ -1,0 +1,135 @@
+import * as T from "three";
+import type { Conveyors, Layout } from "../data";
+import { cartonSide } from "./build";
+import type { Person, Stance } from "./models";
+import { box, C, join, pair, rod, wheel } from "./parts";
+import { builderAt, type Act, type ActId, type Truck } from "./sim";
+
+/**
+ * Option convoyeurs, dessinée à partir du bloc `conveyors` du plan v3 : trois tapis télescopiques aux quais 1 à 3,
+ * trois tapis dans les allées de picking et un tapis collecteur. Le plan ne donne aucune hauteur : `TOP` est notre choix.
+ * Comme le reste de la scène, chaque position est une fonction du temps `t`.
+ */
+const TOP = 0.92, LOW = 0.78, BOX = { l: 0.36, w: 0.3, h: 0.28 };
+/** Vitesse des tapis, et rythme des gestes en secondes. */
+const FAST = 0.9, SLOW = 0.8, UNLOAD = 4, PICK = 6, STOP = SLOW * PICK;
+const SECTIONS = 5;
+const ease = (x: number) => { const v = Math.min(1, Math.max(0, x)); return v * v * (3 - 2 * v); };
+/** Un geste de prise et de pose, `u` de 0 à 1 : face à la source, demi-tour chargé, pose à 0,5, retour. */
+const swing = (u: number) => (u < 0.5 ? ease((u - 0.14) / 0.32) : 1 - ease((u - 0.55) / 0.32));
+const holding = (u: number) => u > 0.1 && u < 0.5;
+const SOUTH = -Math.PI / 2, NORTH = Math.PI / 2;
+
+export interface Belts { group: T.Group; update: (id: ActId, t: number) => void; dispose: () => void }
+interface Hand { p: Person; load: T.Mesh }
+
+export function conveyors(c: Conveyors, l: Layout, acts: Record<ActId, Act>, o: {
+  paint: T.Material; cartons: T.Material; worker: (into: T.Object3D, stance: Stance) => Person;
+}): Belts {
+  const group = new T.Group(), made: T.BufferGeometry[] = [], own = <G extends T.BufferGeometry>(g: G) => { made.push(g); return g; };
+  const mesh = (g: T.BufferGeometry, into: T.Object3D) => { const m = new T.Mesh(g, o.paint); m.receiveShadow = true; into.add(m); return m; };
+  const carton = own(cartonSide(0.5, 0.2)), { telescopic, belt_modules: { items, collector } } = c, end = collector.end_station;
+  const hand = (into: T.Object3D): Hand => {
+    const p = o.worker(into, "push"), load = new T.Mesh(carton, o.cartons); load.scale.set(BOX.w, BOX.h, BOX.l); load.position.set(0.5, 1.16, 0); p.body.add(load); return { p, load };
+  };
+  const stand = (h: Hand, x: number, y: number, a: number, full: boolean) => { h.p.body.position.set(x, 0, -y); h.p.body.rotation.y = a; h.load.visible = full; };
+  /** Un lot de cartons en mouvement : on les place un par un, le reste est caché. */
+  const stream = (into: T.Object3D, n: number) => {
+    const m = new T.InstancedMesh(carton, o.cartons, n), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), p = new T.Vector3(), s = new T.Vector3(BOX.l, BOX.h, BOX.w), m4 = new T.Matrix4();
+    m.frustumCulled = false; m.receiveShadow = true; m.instanceMatrix.setUsage(T.DynamicDrawUsage); into.add(m);
+    return { m, begin: () => { m.count = 0; }, put: (x: number, y: number, z: number, a: number) => { if (m.count < n) m.setMatrixAt(m.count++, m4.compose(p.set(x, z + BOX.h / 2, -y), q.setFromAxisAngle(up, a), s)); }, done: () => { m.instanceMatrix.needsUpdate = true; } };
+  };
+
+  // --- tapis télescopiques : des sections emboîtées qui sortent dans la remorque
+  const day = new T.Group(); group.add(day);
+  const arms = telescopic.items.map((it, i) => {
+    const L = (it.y_head - it.y_trailer_end) / SECTIONS + 0.25, at = new T.Group(), w = it.width / 2; group.add(at); at.position.x = it.x_center; at.rotation.y = SOUTH;
+    const sections = Array.from({ length: SECTIONS }, (_, k) => {
+      const h = w - k * 0.055, z = TOP - k * 0.012;
+      return mesh(own(join([box(0, L, -h + 0.05, h - 0.05, z - 0.05, z, C.dark), ...pair(0, L, h - 0.05, h, z - 0.26 + k * 0.02, z + 0.05, C.orange), box(0.04, L - 0.04, -h + 0.06, h - 0.06, z - 0.22 + k * 0.02, z - 0.07, C.grey)])), at);
+    });
+    // châssis de la première section, posé dans l'entrepôt
+    mesh(own(join([...pair(0.12, 0.95, w - 0.14, w - 0.02, 0.12, TOP - 0.2, C.orange), box(0.12, 0.95, -w + 0.1, w - 0.1, 0.16, 0.5, C.dark), ...[0.25, 0.82].flatMap((x) => [...wheel(x, w - 0.08, 0.1, 0.1, 0.08), ...wheel(x, 0.08 - w, 0.1, 0.1, 0.08)])])), at);
+    const truck = acts.morning.trucks.find((t) => t.load === "loose" && l.dock_doors[t.dock].id === it.door), b = acts.morning.builders[i];
+    const van = new T.Mesh(own(cartonSide(3, 1.7)), o.cartons); day.add(van); van.receiveShadow = true;
+    return { it, L, at, sections, truck, b, van, crew: [hand(day), hand(day)], builder: hand(day) };
+  });
+  const unloaded = stream(day, arms.length * 14);
+  /** Le front des colis dans la remorque recule pendant la matinée, et le tapis le suit. */
+  const face = (i: number, k: Truck, t: number) => k.track.at(0).y + 6.2 - i * 0.9 - (t / 150) * 3.4;
+
+  // --- tapis de picking, collecteur et poste de montage des commandes
+  const w2 = collector.width / 2, low = (x0: number, x1: number, y0: number, y1: number) => [box(x0, x1, y0, y1, LOW - 0.05, LOW, C.dark)];
+  const run = (x0: number, x1: number, y0: number, y1: number, z: number) => {
+    const along = x1 - x0 > y1 - y0, e = 0.05, rails = along ? [box(x0, x1, y0 - e, y0, z - 0.18, z + 0.05, C.orange), box(x0, x1, y1, y1 + e, z - 0.18, z + 0.05, C.orange)] : [box(x0 - e, x0, y0, y1, z - 0.18, z + 0.05, C.orange), box(x1, x1 + e, y0, y1, z - 0.18, z + 0.05, C.orange)];
+    const len = along ? x1 - x0 : y1 - y0, n = Math.max(1, Math.round(len / 3)), legs = Array.from({ length: n + 1 }, (_, k) => (along ? x0 : y0) + 0.12 + (k * (len - 0.24)) / n);
+    return [box(x0, x1, y0, y1, z - 0.05, z, C.dark), ...rails, ...legs.flatMap((s) => (along ? [y0, y1] : [x0, x1]).map((q) => (along ? rod([s, q, 0], [s, q, z - 0.1], 0.025, C.steel) : rod([q, s, 0], [q, s, z - 0.1], 0.025, C.steel))))];
+  };
+  const [p0, p1, p2] = collector.path;
+  const inset = 0.05;
+  mesh(own(join([
+    ...items.flatMap((b) => run(b.x_center - b.width / 2 + inset, b.x_center + b.width / 2 - inset, b.y0 + w2, b.y1, TOP)),
+    ...run(p0[0] - w2, p1[0] - w2, p0[1] - w2 + inset, p0[1] + w2 - inset, LOW), ...low(p1[0] - w2, p1[0] + w2, p1[1] - w2, p1[1] + w2 - inset), ...run(p2[0] - w2 + inset, p2[0] + w2 - inset, p2[1], p1[1] - w2, LOW),
+  ])), group);
+  const evening = new T.Group(); group.add(evening);
+  const pickers = items.map(() => hand(evening)), packer = hand(evening), picked = stream(evening, items.length * 16), station = acts.afternoon.builders[0];
+  const first = l.racks.row_y0 + 2.2, stops = Math.floor((Math.min(...items.map((b) => b.y1)) - 1.5 - first) / STOP);
+  const tail = (x: number) => p1[0] - x + (p1[1] - p2[1]);
+  /** Arrêt du préparateur i pendant son bloc b : il remonte l'allée puis redescend. */
+  const stop = (i: number, b: number) => { const n = 2 * stops, k = (((b + i * 3) % n) + n) % n; return first + (k < stops ? k : n - k) * STOP; };
+  // les départs sont réglés pour que les cartons des trois allées arrivent l'un après l'autre sur le collecteur
+  const phase = items.map((b, i) => (i * PICK) / items.length - (first - b.y0 + tail(b.x_center)) / SLOW);
+
+  function morning(t: number) {
+    unloaded.begin();
+    arms.forEach(({ it, L, at, sections, truck, b, van, crew, builder }, i) => {
+      if (!truck) { van.visible = false; return; }
+      const tip = (s: number) => face(i, truck, s) + 1.35, reach = it.y_head - tip(t), front = truck.track.at(0).y - 1.5, f = face(i, truck, t);
+      at.position.z = -it.y_head; sections.forEach((m, k) => { m.position.x = (k * (reach - L)) / (SECTIONS - 1); });
+      van.position.set(it.x_center, 1.18, -(front + f) / 2); van.scale.set(2.36, 2.34, f - front);
+      let last = -9;
+      crew.forEach((h, k) => {
+        const off = (k * UNLOAD) / 2 + i * 0.7, side = k ? 1 : -1, u = (((t - off) / UNLOAD + 0.5) % 1 + 1) % 1;
+        stand(h, it.x_center + side * 0.58, f + 0.72, SOUTH + side * Math.PI * swing(u), holding(u));
+        for (let n = Math.floor((t - off) / UNLOAD); n > (t - off) / UNLOAD - 7; n--) {
+          const t0 = n * UNLOAD + off, y0 = tip(t0) + 0.2, y = y0 + (t - t0) * FAST;
+          if (y < it.y_head - 0.1) unloaded.put(it.x_center + side * 0.2, y, TOP, NORTH); else { last = Math.max(last, t0 + (it.y_head - 0.1 - y0) / FAST); break; }
+        }
+      });
+      const v = Math.min(1, 0.12 + (t - last) / (UNLOAD / 2)), { side } = builderAt(b, t);
+      stand(builder, it.x_center, 1.9, SOUTH + side * (Math.PI / 2 + 0.35) * swing(v), holding(v));
+    });
+    unloaded.done();
+  }
+
+  function afternoon(t: number) {
+    // en dehors de la réception, les tapis télescopiques sont repliés derrière la porte
+    for (const { L, at, sections } of arms) { at.position.z = -(L + 0.05); sections.forEach((m, k) => { m.position.x = -k * 0.004; }); }
+    picked.begin(); let last = -9;
+    items.forEach((b, i) => {
+      const s = (t - phase[i]) / PICK + 0.5, n = Math.floor(s), u = s - n, block = Math.floor(n / 4), x = b.x_center + b.width / 2 + 0.42, walking = n - block * 4 === 3;
+      const from = stop(i, block), to = stop(i, block + 1), h = pickers[i];
+      if (walking) {
+        const turn = Math.min(ease(u / 0.14), ease((1 - u) / 0.14)), y = from + (to - from) * ease((u - 0.1) / 0.8);
+        stand(h, x, y, turn * Math.sign(to - from) * NORTH, false); h.p.walk(y * 4.2, u > 0.12 && u < 0.88 ? 0.9 : 0);
+      } else { stand(h, x, from, Math.PI * swing(u), holding(u)); h.p.walk(0, 0); }
+      for (let k = n; k > n - 16; k--) {
+        const q = Math.floor(k / 4), t0 = k * PICK + phase[i]; if (k - q * 4 === 3 || t < t0) continue;
+        const down = stop(i, q) - b.y0, d = (t - t0) * SLOW, across = p1[0] - b.x_center, south = p1[1] - p2[1];
+        if (d < down) picked.put(b.x_center, b.y0 + down - d, TOP - (TOP - LOW) * ease((d - down + 0.5) / 0.4), NORTH);
+        else if (d < down + across) picked.put(b.x_center + d - down, p0[1], LOW, 0);
+        else if (d < down + across + south) picked.put(p1[0], p1[1] - (d - down - across), LOW, NORTH);
+        else last = Math.max(last, t0 + (down + across + south) / SLOW);
+      }
+    });
+    picked.done();
+    const v = Math.min(1, 0.12 + (t - last) / (PICK / items.length)), { side } = builderAt(station, t);
+    stand(packer, end.x, end.y + 0.7, NORTH - side * (Math.PI / 2 + 0.35) * swing(v), holding(v));
+  }
+
+  return {
+    group,
+    update: (id, t) => { day.visible = id === "morning"; evening.visible = !day.visible; (day.visible ? morning : afternoon)(t); },
+    dispose: () => { made.forEach((g) => g.dispose()); unloaded.m.dispose(); picked.m.dispose(); },
+  };
+}

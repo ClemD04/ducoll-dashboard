@@ -1,0 +1,410 @@
+import type { Conveyors, Layout } from "../data";
+import { frame, ROAD, stock, type Pallet, type PalletSize } from "./model";
+
+/**
+ * Les mouvements de la scène, calculés une fois au chargement. Tout est une fonction du temps `t` en secondes :
+ * on peut donc mettre en pause, revenir en arrière et tester les trajets sans rien afficher.
+ * Repère du JSON : x le long des quais, y vers le fond, angle 0 vers +x.
+ * Les gestes sont accélérés et les distances sont vraies. Les durées ne sont pas celles du classeur.
+ */
+export const DURATION = 150;
+export type Kind = "truck" | "reach" | "jack" | "ejack";
+export type ActId = "morning" | "afternoon";
+
+/** Vitesses de la scène, en m/s. */
+const SPEED = { jack: 2.1, ejack: 2.3, reach: 3.2, road: 11, back: 3.6 };
+/** Rectangle au sol de chaque engin autour de son centre de rotation, opérateur compris : avant, arrière, demi-largeur. */
+export const FOOT: Record<Kind, [number, number, number]> = { truck: [4.5, -12, 1.3], reach: [1.22, -1.2, 0.64], jack: [1.05, -1.25, 0.4], ejack: [1.05, -1.6, 0.42] };
+/** Distance entre le centre de rotation et le centre de la palette portée. */
+export const HOLD: Record<Kind, number> = { truck: 0, reach: 0.62, jack: 0.45, ejack: 0.45 };
+/** Semi-remorque : pivot d'attelage vers arrière de caisse, et vers le milieu des essieux. */
+export const REAR = 12, AXLE = 7.7;
+
+export interface Pose { x: number; y: number; h: number; h2: number; lift: number; reach: number; step: number; s: number }
+type Key = Pose & { t: number };
+type P2 = [number, number];
+const FIELDS = ["x", "y", "h", "h2", "lift", "reach", "step", "s"] as const;
+const turnTo = (from: number, to: number) => { const d = (to - from) % (2 * Math.PI); return from + (d > Math.PI ? d - 2 * Math.PI : d < -Math.PI ? d + 2 * Math.PI : d); };
+const NORTH = Math.PI / 2, SOUTH = -Math.PI / 2;
+
+export interface Cargo { kind: Pallet["kind"]; tone: number; from: number; moves: { t: number; on: Track | null; x: number; y: number; z: number; h: number; spin?: boolean }[]; fill: { t: number; load: number }[] }
+
+export class Track {
+  /** Un camion n'existe qu'entre son arrivée et son départ. */
+  from = -Infinity; gone = Infinity;
+  kind: Kind; keys: Key[]; ops: (() => void)[] = [];
+  constructor(kind: Kind, t: number, x: number, y: number, h: number) { this.kind = kind; this.keys = [{ t, x, y, h, h2: h, lift: 0, reach: 0, step: 0, s: 0 }]; }
+  get end() { return this.keys[this.keys.length - 1]; }
+  get hold() { return HOLD[this.kind]; }
+  push(dt: number, p: Partial<Pose>) { this.keys.push({ ...this.end, ...p, t: this.end.t + dt }); return this; }
+  wait(s: number) { return s > 0 ? this.push(s, {}) : this; }
+  until(t: number) { return this.wait(t - this.end.t); }
+  face(h: number) { const g = turnTo(this.end.h, h), d = Math.abs(g - this.end.h); return d < 0.02 ? this : this.push(0.25 + d / 2.4, { h: g, h2: g }); }
+  lift(z: number) { return this.push(0.2 + Math.abs(z - this.end.lift) / 1.3, { lift: z }); }
+  extend(r: number) { return this.push(0.7, { reach: r }); }
+  /** Suit des points en arrondissant les angles. En marche arrière, l'engin regarde à l'opposé. */
+  go(points: P2[], back = false, r = 0.9) {
+    const path = round([[this.end.x, this.end.y], ...points], r), flip = back ? Math.PI : 0;
+    if (path.length < 2) return this;
+    this.face(Math.atan2(path[1][1] - path[0][1], path[1][0] - path[0][0]) + flip);
+    return this.ride(path.map((p, i) => { const a = path[Math.max(0, i - 1)], b = path[Math.max(1, i)]; const h = Math.atan2(b[1] - a[1], b[0] - a[0]) + flip; return [...p, h, h]; }), SPEED[this.kind === "truck" ? "road" : this.kind], 2.5);
+  }
+  /** Parcourt une liste [x, y, angle, angle de la remorque] avec un départ et un arrêt progressifs. */
+  ride(path: number[][], top: number, acc: number) {
+    const at = [0]; path.slice(1).forEach((p, i) => at.push(at[i] + Math.hypot(p[0] - path[i][0], p[1] - path[i][1])));
+    const len = at[at.length - 1], v = (d: number) => Math.min(top, Math.sqrt(2 * acc * d + 0.16), Math.sqrt(2 * acc * (len - d) + 0.16));
+    const s0 = this.end.s;
+    path.slice(1).forEach((p, i) => {
+      const d = at[i + 1] - at[i]; if (d < 1e-4) return;
+      const h = turnTo(this.end.h, p[2]);
+      this.push(d / v((at[i] + at[i + 1]) / 2), { x: p[0], y: p[1], h, h2: this.kind === "truck" ? turnTo(this.end.h2, p[3]) : h, s: s0 + at[i + 1] });
+    });
+    return this;
+  }
+  grab(c: Cargo) { const t = this.end.t; this.ops.push(() => c.moves.push({ t, on: this, x: 0, y: 0, z: 0, h: 0 })); return this; }
+  drop(c: Cargo, o: { z?: number; spin?: boolean } = {}) {
+    const { t, x, y, h, reach, lift } = this.end, d = this.hold + reach;
+    this.ops.push(() => c.moves.push({ t, on: null, x: x + Math.cos(h) * d, y: y + Math.sin(h) * d, z: o.z ?? lift, h, spin: o.spin })); return this;
+  }
+  at(t: number): Pose {
+    const k = this.keys; let a = 0, b = k.length - 1;
+    if (t <= k[0].t) return k[0]; if (t >= k[b].t) return k[b];
+    while (b - a > 1) { const m = (a + b) >> 1; if (k[m].t <= t) a = m; else b = m; }
+    const f = (t - k[a].t) / (k[b].t - k[a].t || 1), o = {} as Pose;
+    for (const n of FIELDS) o[n] = k[a][n] + (k[b][n] - k[a][n]) * f;
+    return o;
+  }
+}
+
+function round(p: P2[], r: number): P2[] {
+  const q = p.filter((v, i) => !i || Math.hypot(v[0] - p[i - 1][0], v[1] - p[i - 1][1]) > 0.01), out: P2[] = [q[0]];
+  const line = (b: P2) => { const a = out[out.length - 1], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5)); for (let i = 1; i <= n; i++) out.push([a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n]); };
+  for (let i = 1; i < q.length; i++) {
+    if (i === q.length - 1) { line(q[i]); break; }
+    const [a, b, c] = [q[i - 1], q[i], q[i + 1]], la = Math.hypot(b[0] - a[0], b[1] - a[1]), lc = Math.hypot(c[0] - b[0], c[1] - b[1]), d = Math.min(r, la * 0.48, lc * 0.48);
+    const s: P2 = [b[0] + ((a[0] - b[0]) * d) / la, b[1] + ((a[1] - b[1]) * d) / la], e: P2 = [b[0] + ((c[0] - b[0]) * d) / lc, b[1] + ((c[1] - b[1]) * d) / lc];
+    line(s);
+    for (let k = 1; k <= 8; k++) { const u = k / 8, v = 1 - u; out.push([v * v * s[0] + 2 * u * v * b[0] + u * u * e[0], v * v * s[1] + 2 * u * v * b[1] + u * u * e[1]]); }
+  }
+  return out;
+}
+
+/** Deux rectangles orientés se touchent-ils ? (axes séparateurs) */
+export function corners(p: { x: number; y: number }, h: number, [f, b, w]: [number, number, number], pad = 0): P2[] {
+  const c = Math.cos(h), s = Math.sin(h);
+  return ([[f + pad, w + pad], [f + pad, -w - pad], [b - pad, -w - pad], [b - pad, w + pad]] as P2[]).map(([u, v]) => [p.x + u * c - v * s, p.y + u * s + v * c]);
+}
+export function touch(a: P2[], b: P2[]) {
+  for (const q of [a, b]) for (let i = 0; i < 4; i++) {
+    const [x0, y0] = q[i], [x1, y1] = q[(i + 1) % 4], nx = y1 - y0, ny = x0 - x1, on = (r: P2[]) => r.map(([x, y]) => x * nx + y * ny), u = on(a), v = on(b);
+    if (Math.max(...u) < Math.min(...v) || Math.max(...v) < Math.min(...u)) return false;
+  }
+  return true;
+}
+
+/**
+ * Option convoyeurs. Un opérateur monte deux palettes à tour de rôle, au bout d'un tapis : la palette n est finie à `(n + 1) * every - ahead`.
+ * Le rythme est celui de la scène, pas celui du classeur.
+ */
+export interface Builder { x: number; y: number; every: number; ahead: number }
+export const SIDE = 1.1;
+export const builderAt = (b: Builder, t: number) => { const n = Math.floor((t + b.ahead) / b.every); return { n, side: n % 2 ? 1 : -1 }; };
+
+export interface Truck { track: Track; load: "bulk" | "loose" | "none"; tint: number; box: boolean; dock: number; docked: number; leaves: number; opens: number }
+export interface Act { id: ActId; trucks: Truck[]; movers: Track[]; cargo: Cargo[]; people: { x: number; y: number; h: number }[]; table: P2; builders: Builder[] }
+
+/** Sortie d'un quai vers l'est : le pivot suit une ligne droite puis un quart de cercle, la remorque suit l'attelage. */
+function exitPath(x0: number, road: number, upTo: number) {
+  const R = 9, ds = 0.4, out: number[][] = []; let x = x0, y = -0.65 - REAR, h = SOUTH, t = SOUTH;
+  for (;;) {
+    out.push([x, y, h, t]);
+    if (x >= upTo) return out;
+    if (y <= road + R && h < 0) h = Math.min(0, h + ds / R);
+    if (h === 0) y += (road - y) * 0.1;
+    x += Math.cos(h) * ds; y += Math.sin(h) * ds; t += (ds / AXLE) * Math.sin(h - t);
+  }
+}
+
+export function plan(l: Layout, size: PalletSize, conv: Conveyors | null = null): Record<ActId, Act> {
+  const zone = (id: string) => l.zones.find((z) => z.id === id)!, recep = zone("recep"), ship = zone("ship"), wrap = zone("wrap"), cross = zone("cross_aisle"), bulk = zone("pallet");
+  const doors = l.dock_doors.map((d) => d.x_center), road = l.outside.truck_apron.y0 + ROAD.access, full = size.h - 0.144, f = frame(l);
+  const { free } = stock(l, size, f), rowsY = [4, 3, 2, 1, 0].map((i) => recep.y0 + 1.86 + i * 1.35); // du nord au sud
+  const home = l.racks.row_y0 + 1.6, east = cross.y0 + 1.05, west = cross.y1 - 1.05, strip = 3.5;
+  const mid = (a: { x0: number; x1: number }) => (a.x0 + a.x1) / 2;
+  const cargo = (kind: Pallet["kind"], at: Partial<Cargo["moves"][number]>, load = full, tone = 0.5): Cargo => ({ kind, tone, from: -1e9, moves: [{ t: -1e9, on: null, x: 0, y: 0, z: 0, h: NORTH, ...at }], fill: [{ t: -1e9, load }] });
+
+  // obstacles fixes au sol : poteaux et pieds de la mezzanine
+  const m = l.mezzanine, legs = [m.x0 + 0.2, (2 * m.x0 + m.x1) / 3, (m.x0 + 2 * m.x1) / 3, m.x1 - 0.2].flatMap((x) => [m.y0 + 0.2, m.y1 - 0.2].map((y): P2 => [x, y]));
+  const fixed = [...f.columns.map((c): P2 => [(c[0] + c[1]) / 2, (c[2] + c[3]) / 2]), ...legs].map(([x, y]) => corners({ x, y }, 0, [0.15, -0.15, 0.15]));
+  // au sol, les tapis sont des obstacles : aucun engin ne les traverse
+  if (conv) {
+    const { items, collector: c } = conv.belt_modules;
+    for (const b of items) fixed.push(corners({ x: b.x_center, y: b.y0 }, NORTH, [b.y1 - b.y0, 0, b.width / 2]));
+    c.path.slice(1).forEach(([x, y], i) => { const [a, b] = c.path[i]; fixed.push(corners({ x: a, y: b }, Math.atan2(y - b, x - a), [Math.hypot(x - a, y - b), 0, c.width / 2])); });
+  }
+
+  const slotsFor = (kind: Pallet["kind"]) => kind === "can" ? free.cans : (() => {
+    const order = [5, 4].map((i) => l.racks.aisles[i]).filter(Boolean);
+    const near = (s: Pallet) => order.findIndex((a) => Math.abs(s.x - mid(a)) < 2.3);
+    return free.racks.filter((s) => near(s) >= 0 && s.y < l.racks.row_y0 + 24 && s.z > 0).sort((a, b) => near(a) - near(b) || a.y - b.y);
+  })();
+  const aisles = [...l.racks.aisles, ...l.mass_storage.access_aisles].map(mid);
+  const aisleOf = (s: Pallet) => aisles.reduce((a, b) => (Math.abs(b - s.x) < Math.abs(a - s.x) ? b : a));
+
+  function act(id: ActId): Act {
+    const movers: Track[] = [], trucks: Truck[] = [], all: Cargo[] = [], people: Act["people"] = [], builders: Builder[] = [];
+    const add = (c: Cargo) => { all.push(c); return c; };
+    /** Ajoute une mission en attendant, si besoin, que le chemin soit libre. Refusée si elle dépasse la fin de la scène. */
+    const mission = (k: Track, run: () => void, limit = DURATION - 1) => {
+      const n = k.keys.length;
+      for (let w = 0; w <= 70; w += 1.5) {
+        k.keys.length = n; k.ops = [];
+        const t0 = k.end.t; k.wait(w); run();
+        if (k.end.t > limit) break;
+        let ok = true;
+        for (let t = Math.max(t0, 0); ok && t <= k.end.t; t += 0.2) {
+          const p = k.at(t), me = corners(p, p.h, FOOT[k.kind], 0.06);
+          ok = !fixed.some((q) => touch(me, q)) && !movers.some((o) => { if (o === k) return false; const q = o.at(t); return Math.hypot(q.x - p.x, q.y - p.y) < 3.6 && touch(me, corners(q, q.h, FOOT[o.kind])); });
+        }
+        if (ok) { k.ops.forEach((o) => o()); k.ops = []; return true; }
+      }
+      k.keys.length = n; k.ops = []; return false;
+    };
+    /** Un camion : il arrive de l'ouest, recule à quai, puis repart vers l'est. `null` = déjà là au début, ou encore là à la fin. */
+    const truck = (dock: number, docked: number | null, leaves: number | null, load: Truck["load"], box = false) => {
+      const x = doors[dock], out = exitPath(x, road, 230), back = exitPath(x, road, x + 42).reverse();
+      let k: Track, opens = -1e3;
+      if (docked == null) k = new Track("truck", -1e3, x, out[0][1], SOUTH);
+      else {
+        const start = back[0]; k = new Track("truck", 0, -150, start[1], 0);
+        back[0][3] = 0;
+        k.go([[start[0], start[1]]]); opens = k.end.t; k.wait(1.6).ride(back, SPEED.back, 1.4);
+        const shift = docked - k.end.t; for (const q of k.keys) q.t += shift;
+        opens += shift; k.from = k.keys[0].t;
+      }
+      if (leaves != null) { k.until(leaves).ride(out, SPEED.road, 1.8); k.gone = k.end.t; }
+      const t: Truck = { track: k, load, tint: trucks.length, box, dock, docked: docked ?? -1e3, leaves: leaves ?? 1e4, opens };
+      trucks.push(t); return t;
+    };
+    /** Place d'une palette dans la remorque : 3 de front, en partant des portes. Repère de la remorque, tournée vers l'avant. */
+    const inside = (row: number, col: number) => ({ x: -REAR + 0.75 + row * 1.25, y: (col - 1) * 0.81, z: 0, h: 0 });
+    const real = (dock: number, row: number, col: number): P2 => [doors[dock] + (col - 1) * 0.81, -0.65 - 0.75 - row * 1.25];
+    const reachTruck = (x: number) => { const k = new Track("reach", 0, x, west, Math.PI); movers.push(k); return k; };
+    const lane = (k: Track, x: number) => (x > k.end.x ? east : west);
+    /** Prend ou pose au sol, face au sud, depuis l'allée principale. */
+    /** Entre dans une allée ; à la fin de chaque mission, l'engin attend là, hors du passage. */
+    const enter = (k: Track, a: number, y: number) => k.go(Math.abs(k.end.x - a) < 0.1 && k.end.y > cross.y1 ? [[a, y]] : [[k.end.x, lane(k, a)], [a, lane(k, a)], [a, y]]);
+    const floor = (k: Track, x: number, y: number) => { const c = (cross.y0 + cross.y1) / 2; k.go([[k.end.x, lane(k, x)], [x, lane(k, x)], [x, c - 0.4]].filter((q, i) => i || Math.abs(q[1] - k.end.y) > 0.3) as P2[]).face(SOUTH).go([[x, y + k.hold]]); };
+    const leave = (k: Track) => { k.lift(0.12).go([[k.end.x, (cross.y0 + cross.y1) / 2]], true); };
+    /** Va à une place de stockage, monte, avance, puis `what` prend ou pose, et l'engin revient à l'entrée de l'allée. */
+    const shelf = (k: Track, s: Pallet, put: boolean, what: () => void) => {
+      const a = aisleOf(s), side = s.x > a ? 0 : Math.PI, dir = Math.sign(s.x - a), need = Math.abs(s.x - a) - k.hold - 0.6;
+      enter(k, a, s.y).face(side).lift(s.z + (put ? 0.14 : 0)).go([[a + dir * need, s.y]]).extend(0.6);
+      if (put) k.lift(s.z);
+      what();
+      if (!put) k.lift(s.z + 0.14);
+      k.extend(0).go([[a, s.y]], true).lift(0.12).face(SOUTH).go([[a, home]]);
+    };
+
+    /** Palettes vides en pile, puis deux palettes en cours au bout du tapis. `next` rend la palette finie n, `refill` en remet une vide à sa place. */
+    const station = (b: Builder, stack: P2) => {
+      const spot = (n: number): P2 => [b.x + (n % 2 ? SIDE : -SIDE), b.y], slots = new Map<number, Cargo>();
+      const fill = (c: Cargo, n: number) => { const t0 = n * b.every - b.ahead; for (let i = 1; i <= 12; i++) c.fill.push({ t: t0 + (i * b.every) / 12, load: (full * i) / 12 }); slots.set(n, c); };
+      for (let i = 0; i < 9; i++) add(cargo("box", { x: stack[0], y: stack[1], z: i * 0.144 }, 0));
+      for (const n of [0, 1]) { const [x, y] = spot(n); fill(add(cargo("box", { x, y }, 0)), n); }
+      return {
+        spot, ready: (n: number) => (n + 1) * b.every - b.ahead, get: (n: number) => slots.get(n),
+        /** `from` : 1 si l'engin vient du nord, -1 s'il vient du sud. `lane` : la ligne où il tourne. */
+        refill: (k: Track, n: number, from: 1 | -1, lane: number, limit = DURATION) => {
+          const e = cargo("box", {}, 0), [x, y] = spot(n); let got = 0;
+          if (!mission(k, () => {
+            k.go([[k.end.x, lane], [stack[0], lane], [stack[0], stack[1] + from * k.hold]]).wait(0.3); got = k.end.t;
+            k.grab(e).lift(0.06).go([[stack[0], lane]], true).go([[x, lane], [x, y + from * k.hold]]).lift(0).drop(e).go([[x, lane]], true);
+          }, limit)) return false;
+          e.from = got; fill(add(e), n); return true;
+        },
+      };
+    };
+
+    if (id === "morning") {
+      // deux camions portent un conteneur : notre hypothèse, le dossier ne dit pas d'où viennent les fournisseurs
+      // 7 quais en réception. Les quais 5 à 7 reçoivent les canettes, pour le stockage de masse juste derrière.
+      const kindOf = (d: number): Pallet["kind"] => (d >= 4 ? "can" : "box");
+      const belts = new Set(conv?.telescopic.items.map((i) => l.dock_doors.findIndex((d) => d.id === i.door)));
+      // avec les convoyeurs, les quais 1 à 3 gardent toute la matinée une remorque de colis en vrac
+      if (conv) { for (const d of belts) truck(d, null, null, "loose"); truck(3, 24, null, "bulk", true); }
+      else { truck(0, null, null, "bulk"); truck(1, 24, null, "bulk", true); truck(2, null, 123, "bulk"); truck(3, null, null, "bulk"); }
+      truck(4, 66, null, "bulk"); truck(5, null, null, "bulk", true); truck(6, null, 62, "bulk"); truck(6, 120, null, "bulk");
+      const staged: { c: Cargo; x: number; y: number; row: number; dock: number; t: number; gone?: boolean }[] = [];
+      const spots = (d: number) => rowsY.flatMap((y, row) => [-0.62, 0.62].map((o) => ({ x: doors[d] + o, y, row, dock: d })));
+      const hold = new Map<Truck, Cargo[]>(), next = doors.map(() => 0);
+      for (const t of trucks) {
+        const first = t.docked < 0 ? 2 : 0, list: Cargo[] = [];
+        // déjà à quai au début : les 2 premières palettes sont sorties et attendent en zone de réception
+        for (let i = 0; i < first; i++) { const s = spots(t.dock)[next[t.dock]++]; staged.push({ ...s, c: add(cargo(kindOf(t.dock), { x: s.x, y: s.y })), t: -1 }); }
+        if (t.load !== "loose") for (let i = first; i < l_pallets(l); i++) list.push(add(cargo(kindOf(t.dock), { on: t.track, ...inside(Math.floor(i / 3), i % 3) }, full, (i * 7) % 10 / 10)));
+        hold.set(t, list);
+      }
+      const crew = doors.map((x, d) => { const k = new Track("jack", 0, x, belts.has(d) ? 4.9 : strip, SOUTH); movers.push(k); return k; });
+      [...belts].forEach((d, i) => {
+        const b: Builder = { x: doors[d], y: 2.4, every: 27, ahead: 21 - i * 8 }, k = crew[d], side = legs.some(([x, y]) => y < recep.y0 + 1 && Math.abs(x - doors[d] - 2.9) < 1.2) ? -1 : 1, s = station(b, [doors[d] + side * 2.9, 2.4]); builders.push(b);
+        for (let n = 0; s.get(n); n++) {
+          const c = s.get(n)!, q = spots(d)[next[d]], [x, y] = s.spot(n); let at = 0; if (!q) break;
+          if (!mission(k, () => {
+            k.until(s.ready(n) + 0.8).go([[k.end.x, 4.9], [x, 4.9], [x, y + k.hold]]).wait(0.3).grab(c).lift(0.06).go([[x, 4.9]], true);
+            k.go([[q.x, 5.5], [q.x, q.y - k.hold]]).lift(0).drop(c); at = k.end.t; k.go([[q.x, 4.9]], true);
+          })) break;
+          staged.push({ ...q, c, t: at }); next[d]++;
+          if (!s.refill(k, n + 2, 1, 4.9)) break;
+        }
+      });
+      for (const t of trucks) {
+        const k = crew[t.dock]; let i = t.docked < 0 ? 2 : 0;
+        if (t.docked > 0) k.until(t.docked + 1.5);
+        for (const c of hold.get(t)!) {
+          const n = next[t.dock], s = spots(t.dock)[n]; if (!s) break;
+          const [px, py] = real(t.dock, Math.floor(i / 3), i % 3); let at = 0;
+          const ok = mission(k, () => {
+            k.go([[px, 0.9], [px, py + k.hold]]).wait(0.5).grab(c).lift(0.06).go([[px, 0.9], [doors[t.dock], strip]], true);
+            k.go([[s.x, strip + 2], [s.x, s.y - k.hold]]).lift(0).drop(c); at = k.end.t;
+            k.go([[s.x, strip + 2], [doors[t.dock], strip]], true).face(SOUTH);
+          }, Math.min(t.leaves - 2.5, DURATION));
+          if (!ok) break;
+          staged.push({ ...s, c, t: at }); next[t.dock]++; i++;
+        }
+      }
+      // les tapis coupent l'allée principale : chaque chariot reste de son côté
+      for (const [x, docks, kind] of [[34, conv ? [2, 1, 0] : [2, 3, 1], "box"], [66, conv ? [5, 6] : [5, 6, 4], "can"]] as [number, number[], Pallet["kind"]][]) {
+        const k = reachTruck(x); let turn = 0;
+        for (const s of slotsFor(kind)) {
+          // la palette la plus proche de l'allée, en alternant les quais
+          const pickFrom = (d: number) => staged.filter((q) => q.dock === d && !q.gone && q.t < k.end.t).sort((a, b) => a.row - b.row || a.x - b.x)[0];
+          const q = docks.map((_, i) => pickFrom(docks[(turn + i) % docks.length])).find(Boolean); if (!q) break;
+          turn++;
+          if (!mission(k, () => { floor(k, q.x, q.y); k.wait(0.3).grab(q.c); leave(k); shelf(k, s, true, () => k.drop(q.c, { z: s.z })); })) break;
+          q.gone = true;
+        }
+      }
+      if (conv) return { id, trucks, movers, cargo: all, people, table: [mid(wrap), wrap.y0 + 4], builders };
+      people.push({ x: bulk.x0 + 2.1, y: 5.6, h: 0 }, { x: bulk.x0 + 2.1, y: 9.4, h: 0 });
+      [0.45, 0.8].forEach((p, i) => add(cargo("box", { x: bulk.x0 + 3.2, y: 5.6 + i * 3.8 }, full * p)));
+      for (let i = 0; i < 4; i++) add(cargo("box", { x: bulk.x0 + 5.4, y: 4.6 + i * 2 }, full, i / 4));
+    } else {
+      // 3 quais en expédition
+      const docks = [4, 5, 6], made = [28, 13, 0];
+      const list = [truck(4, null, 78, "none"), truck(5, null, null, "none"), truck(6, 16, null, "none"), truck(4, 128, null, "none")];
+      const deep = 10; // rangée la plus au fond : 11 rangées de 3, soit 33 places
+      docks.forEach((_, i) => { for (let n = 0; n < made[i]; n++) add(cargo(i ? "can" : "box", { on: list[i].track, ...inside(deep - Math.floor(n / 3), n % 3) }, full, (n * 3) % 10 / 10)); });
+      // avec les convoyeurs, la place devant le quai 5 sert à monter les commandes : ses palettes attendent plus à l'est
+      const aside = (d: number) => (conv && d === 4 ? 1.9 : 0);
+      const ready = docks.map((d) => [...rowsY].reverse().slice(0, 4).flatMap((y) => [-0.62, 0.62].map((o) => add(cargo(d === 4 ? "box" : "can", { x: doors[d] + aside(d) + o, y })))));
+      // les chariots sortent du stock les palettes rangées le matin
+      const relay: { c: Cargo; x: number; y: number; t: number }[] = [];
+      const drops = (x: number[]) => x.flatMap((c) => [c - 0.62, c + 0.62]).map((c): P2 => [c, rowsY[0]]);
+      for (const [x, kind, to] of [[conv ? 34 : 40, "box", conv ? [[38.4, rowsY[0]], [37.1, rowsY[0]], [35.8, rowsY[0]], [34.5, rowsY[0]]] : drops([doors[4], doors[4] + 4])], [70, "can", drops([doors[5], doors[6], doors[5] + 4.4])]] as [number, Pallet["kind"], P2[]][]) {
+        const k = reachTruck(x), from = [...slotsFor(kind)].slice(0, 6);
+        const boxes = from.map((s) => add(cargo(kind, { x: s.x, y: s.y, z: s.z, h: s.x > aisleOf(s) ? 0 : Math.PI })));
+        // une pile se vide par le haut
+        const order = from.map((s, i) => ({ s, c: boxes[i] })).sort((a, b) => (kind === "can" ? a.s.y - b.s.y || b.s.z - a.s.z : 0));
+        order.forEach(({ s, c }, i) => { const p = to[i]; let t = 0; if (p && mission(k, () => { shelf(k, s, false, () => k.grab(c)); floor(k, p[0], p[1]); k.lift(0).drop(c); t = k.end.t; leave(k); enter(k, aisleOf(s), home); }) && conv && kind === "box") relay.push({ c, x: p[0], y: p[1], t }); });
+      }
+      // un seul transpalette électrique charge les camions à tour de rôle
+      // trois voies parallèles devant les quais avec les convoyeurs : chargement, filmeuse, palettes des racks
+      const near = conv ? 1.9 : strip, middle = 3.5, inner = 5.2;
+      const e = new Track("ejack", 0, doors[4], near, NORTH); movers.push(e);
+      const count = [...made], used = [0, 0, 0];
+      for (let n = 0; n < 12; n++) {
+        const open = docks.map((_, i) => i).filter((i) => e.end.t > list[i].docked + 1 && e.end.t + 20 < list[i].leaves && ready[i][used[i]] && count[i] < 33);
+        const i = open.sort((a, b) => list[a].leaves - list[b].leaves || count[b] - count[a])[0]; if (i == null) break;
+        const c = ready[i][used[i]], d = docks[i], px = doors[d] + aside(d) + (used[i] % 2 ? 0.62 : -0.62), py = [...rowsY].reverse()[Math.floor(used[i] / 2)], [tx, ty] = real(d, deep - Math.floor(count[i] / 3), count[i] % 3);
+        if (!mission(e, () => {
+          if (Math.abs(e.end.x - doors[d]) > 1) e.go([[doors[d], near]]);
+          e.face(NORTH).go([[px, near + 1.6], [px, py - e.hold]]).wait(0.3).grab(c).lift(0.06).go([[px, near + 1.6], [doors[d], near]], true);
+          e.go([[tx, 0.9], [tx, ty + e.hold]]).lift(0).drop(c).go([[tx, 0.9], [doors[d], near]], true);
+        }, Math.min(list[i].leaves - 2.5, DURATION - 1))) break;
+        // la palette posée part avec le camion
+        const lay = inside(deep - Math.floor(count[i] / 3), count[i] % 3); c.moves.push({ t: e.end.t - 0.05, on: list[i].track, ...lay });
+        used[i]++; count[i]++;
+      }
+      // préparation : un préparateur par allée de picking, puis la filmeuse
+      const table: P2 = [mid(wrap), wrap.y0 + 4], queue = [recep.x1 - 5, recep.x1 - 3.7, recep.x1 - 2.4, recep.x1 - 1.1].flatMap((x) => [rowsY[2], rowsY[1], rowsY[0]].map((y) => ({ x, y })));
+      const waiting: { c: Cargo; x: number; y: number; t: number }[] = [], empties: P2 = [ship.x0 + 1.2, rowsY[0]];
+      if (conv) {
+        // les commandes arrivent par le tapis, sont montées sur palette au bout, puis filmées
+        const end = conv.belt_modules.collector.end_station, b: Builder = { ...end, every: 54, ahead: 40 }, s = station(b, [ship.x0 + 0.9, end.y]); builders.push(b);
+        const w = new Track("jack", 0, table[0], middle, NORTH); movers.push(w);
+        const park = [doors[4] + 3.38, doors[4] + 4.62].flatMap((x) => [rowsY[0], rowsY[1], rowsY[2]].map((y): P2 => [x, y]));
+        let on = add(cargo("box", { x: table[0], y: table[1], z: 0.08, spin: true }, full * 0.8)), since = -7;
+        for (let n = 0; n < park.length && s.get(n); n++) {
+          const p = park[n], prev = on, turned = since + 7, c = s.get(n)!, [x, y] = s.spot(n); let t = 0;
+          if (!mission(w, () => { w.until(turned).go([[w.end.x, middle], [table[0], middle], [table[0], table[1] - w.hold]]).grab(prev).go([[table[0], middle]], true); w.go([[p[0], middle], [p[0], p[1] - w.hold]]).drop(prev, { z: 0 }).go([[p[0], middle]], true); })) break;
+          if (!mission(w, () => { w.until(s.ready(n) + 0.5).go([[x, middle], [x, y - w.hold]]).grab(c).go([[x, middle]], true).go([[table[0], middle], [table[0], table[1] - w.hold]]).drop(c, { z: 0.08, spin: true }); t = w.end.t; w.go([[table[0], middle]], true); })) break;
+          on = c; since = t;
+          if (!s.refill(w, n + 2, -1, middle)) break;
+        }
+        // les palettes des racks ne peuvent pas traverser les tapis : elles passent par la bande des quais, au transpalette
+        const h = new Track("jack", 0, 41.4, inner, Math.PI); movers.push(h);
+        relay.sort((a, c) => a.t - c.t).forEach((q, i) => {
+          const x = (doors[5] + doors[6]) / 2 - 2, y = rowsY[i];
+          mission(h, () => { h.until(q.t + 4).go([[q.x, inner], [q.x, q.y - h.hold]]).wait(0.3).grab(q.c).lift(0.06).go([[q.x, inner]], true).go([[x, inner], [x, y - h.hold]]).lift(0).drop(q.c).go([[x, inner]], true).go([[41.4, inner]]); });
+        });
+        return { id, trucks, movers, cargo: all, people, table, builders };
+      }
+      const lanes = l.racks.aisles.filter((a) => l.racks.rows.filter((r) => r.ground_level.startsWith("picking") && (Math.abs(r.x1 - a.x0) < 0.1 || Math.abs(r.x0 - a.x1) < 0.1)).length === 2).map(mid);
+      const order = [0, 3, 6, 9, 1, 4, 7, 10, 2, 5, 8, 11]; let q = 0;
+      const pickers = lanes.map((x, i) => { const y = l.racks.row_y0 + 1.55 + i * 2 * l.racks.bay_width; const k = new Track("jack", 0, x, y, NORTH); movers.push(k); return k; });
+      const carried = pickers.map((k, i) => add({ ...cargo("box", { on: k }, full * (0.1 + i * 0.12)), moves: [{ t: -1e9, on: k, x: 0, y: 0, z: 0, h: 0 }] }));
+      for (let trip = 0; trip < 3; trip++) pickers.forEach((k, i) => {
+        const x = lanes[i], c = carried[i], start = c.fill[c.fill.length - 1].load, stops = trip ? 5 : 5 - i, s = queue[order[q]]; if (!s) return;
+        const fills: Cargo["fill"] = [], e2: Cargo = cargo("box", {}, 0); let at = 0, got = 0;
+        const picked = mission(k, () => {
+          fills.length = 0;
+          if (trip) k.face(NORTH);
+          for (let n = 1; n <= stops; n++) {
+            k.push(0.7, { step: n % 2 ? 1 : -1 }).wait(0.8); fills.push({ t: k.end.t, load: start + ((full * 0.8 - start) * n) / stops }); k.push(0.7, { step: 0 });
+            if (n < stops) k.go([[x, k.end.y + l.racks.bay_width]]);
+          }
+          k.face(SOUTH).go([[x, home]]);
+        });
+        if (picked) c.fill.push(...fills);
+        const ok = picked && mission(k, () => {
+          floor(k, s.x, s.y); k.drop(c); at = k.end.t; leave(k);
+          // une palette vide pour la tournée suivante
+          floor(k, empties[0], empties[1]); got = k.end.t; k.grab(e2); leave(k); enter(k, x, home);
+        });
+        if (!ok) return;
+        q++; waiting.push({ c, ...s, t: at });
+        e2.from = got; carried[i] = add(e2);
+      });
+      const w = new Track("jack", 0, table[0], strip, NORTH); movers.push(w);
+      const park = [ship.x0 + 2.1, ship.x0 + 3.35].flatMap((x) => [rowsY[2], rowsY[3], rowsY[4]].map((y): P2 => [x, y]));
+      const done = add(cargo("box", { x: table[0], y: table[1], z: 0.08, spin: true }, full * 0.8));
+      let on = done, since = 0;
+      for (const p of park) {
+        const n = [...waiting].sort((a, b) => a.t - b.t)[0], prev = on, turned = since + 7;
+        if (!mission(w, () => { w.until(turned); w.go([[table[0], table[1] - w.hold]]).grab(prev).go([[table[0], strip]], true); w.go([[p[0], strip], [p[0], p[1] - w.hold]]).drop(prev, { z: 0 }).go([[p[0], strip]], true); })) break;
+        if (!n) break;
+        let t = 0;
+        if (!mission(w, () => { w.until(n.t + 1); w.go([[n.x, strip], [n.x, n.y - w.hold]]).grab(n.c).go([[n.x, strip]], true).go([[table[0], strip], [table[0], table[1] - w.hold]]).drop(n.c, { z: 0.08, spin: true }); t = w.end.t; w.go([[table[0], strip]], true); })) break;
+        waiting.splice(waiting.indexOf(n), 1); on = n.c; since = t;
+      }
+      return { id, trucks, movers, cargo: all, people, table, builders };
+    }
+    return { id, trucks, movers, cargo: all, people, table: [mid(wrap), wrap.y0 + 4], builders };
+  }
+  return { morning: act("morning"), afternoon: act("afternoon") };
+}
+const l_pallets = (l: Layout) => l.operations.pallets_per_inbound_truck;
+
+/** Où est une palette à l'instant t, et avec quelle hauteur de colis. */
+export function cargoAt(c: Cargo, t: number) {
+  if (t < c.from) return null;
+  let m = c.moves[0]; for (const n of c.moves) if (n.t <= t) m = n;
+  let load = c.fill[0].load; for (const n of c.fill) if (n.t <= t) load = n.load;
+  if (!m.on) return { x: m.x, y: m.y, z: m.z, h: m.spin ? m.h + Math.min(t - Math.max(m.t, 0), 2 * Math.PI) * 3 : m.h, load };
+  if (t < m.on.from || t > m.on.gone) return null;
+  const p = m.on.at(t);
+  if (m.on.kind === "truck") { const c2 = Math.cos(p.h2), s = Math.sin(p.h2); return { x: p.x + m.x * c2 - m.y * s, y: p.y + m.x * s + m.y * c2, z: m.z, h: p.h2 + m.h, load }; }
+  const d = m.on.hold + p.reach;
+  return { x: p.x + Math.cos(p.h) * d, y: p.y + Math.sin(p.h) * d, z: p.lift, h: p.h, load };
+}
