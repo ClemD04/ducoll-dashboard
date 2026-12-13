@@ -10,6 +10,7 @@ export function warm3D() {
   if (done || net?.saveData || /2g|3g/.test(net?.effectiveType ?? "")) return;
   done = true;
   const go = () => {
+    import("./map/FranceMap").catch(() => {});
     import("./scene/Warehouse").catch(() => {});
     // lire la réponse jusqu'au bout, sinon elle n'est pas gardée en cache
     for (const f of SCENE_FILES) fetch(`${import.meta.env.BASE_URL}${SCENE_DIR}${f}`, { priority: "low" }).then((r) => r.arrayBuffer()).catch(() => {});
