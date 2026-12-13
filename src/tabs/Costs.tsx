@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from "react";
 import { ConveyorPanel } from "./ConveyorPanel";
-import { ACTIVITIES, clear, eur, num, pct, sum, type Activity, type Data } from "../data";
+import { ACCENT, ACTIVITIES, clear, eur, MIX, num, pct, sum, type Activity, type Data } from "../data";
 import { Bars, DotNumber } from "../charts";
 import { costParts } from "../shared";
 import { fact, Facts, Table, TabChecks, Tile } from "../ui";
@@ -43,7 +43,7 @@ export function Costs({ data: d }: { data: Data }) {
         <Tile title="Rent by type of forklift" span={6} source={`${fp.source}, Warehouse Rent`}
           note={`Rent is paid per whole cell, at ${eur(fp.rent_per_m2.value)} per m² per year. With reach trucks, the warehouse fits in ${num(fp.tall.sections)} cell instead of ${num(fp.standard.sections)}.`}>
           <div className="cells">
-            {([["Standard forklift", fp.standard, "#8f8f9a"], ["Reach truck, selected", fp.tall, "#e8ff1f"]] as const).map(([name, s, color]) => {
+            {([["Standard forklift", fp.standard, MIX[3]], ["Reach truck, selected", fp.tall, ACCENT]] as const).map(([name, s, color]) => {
               const n = s.sections ?? 0, cell = (s.rent ?? 0) / n / (fp.rent_per_m2.value ?? 1);
               return (
                 <div key={name}>

@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
-import { eur, num, pct, sum, type Data, type Layout } from "../data";
-import { DotNumber, Gauge, Legend, Mirror, Ticks } from "../charts";
+import { eur, MIX, num, pct, sum, type Data, type Layout } from "../data";
+import { Crew, DotNumber, Gauge, Legend, Mirror, Ticks } from "../charts";
 import { Plan } from "../Plan";
 import { Checks, fact, Facts, Tile } from "../ui";
 import { costParts, inbound, outbound } from "../shared";
@@ -38,9 +38,8 @@ export function Overview({ data: d, layout }: { data: Data; layout: Layout }) {
         <Tile title="Employees" span={3} className="kpi">
           <p className="big">{num(d.staffTotal)}</p>
           <p className="note">One line per person, by role</p>
-          <div className="crew" role="img" aria-label={d.staff.map((s) => `${s.label} ${num(s.employees)}`).join(", ")}>
-            {d.staff.map((s) => <span key={s.id} title={`${s.label}: ${num(s.employees)}`} style={{ "--n": s.employees ?? 0 } as CSSProperties}>{Array.from({ length: s.employees ?? 0 }, (_, k) => <i key={k} />)}</span>)}
-          </div>
+          <Crew staff={d.staff} />
+          <Legend series={d.staff.map((s, i) => ({ name: s.label, color: MIX[i % MIX.length] }))} />
         </Tile>
         <Tile title="Docks" span={3} className="kpi">
           <p className="big">{num(d.quays.needed.value)}</p>

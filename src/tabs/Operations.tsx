@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ACTIVITIES, clear, eur, hour, num, type Activity, type Data } from "../data";
+import { ACCENT, ACTIVITIES, clear, eur, hour, MIX, num, type Activity, type Data } from "../data";
 import { DataDetails, Exhibit, Pills, Table, TabChecks, Tile } from "../ui";
 
 const LANES: { id: string; act: Activity; label: string }[] = [
@@ -10,7 +10,7 @@ const LANES: { id: string; act: Activity; label: string }[] = [
 const lineColor = (a: string) =>
   /reception|unloading/i.test(a) ? ACTIVITIES.Receiving.color : /replenish/i.test(a) ? ACTIVITIES.Storage.color
   : /picking/i.test(a) ? ACTIVITIES.Preparation.color : /shipping/i.test(a) ? ACTIVITIES.Shipping.color
-  : /office/i.test(a) ? ACTIVITIES.Administration.color : "#8b8b96";
+  : /office/i.test(a) ? ACTIVITIES.Administration.color : /morning/i.test(a) ? MIX[2] : /afternoon/i.test(a) ? MIX[1] : ACCENT;
 
 function Gantt({ rows }: { rows: Data["timetable"] }) {
   const from = Math.min(...rows.map((r) => r.start)), to = Math.max(...rows.map((r) => r.end)), n = to - from;

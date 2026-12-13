@@ -1,6 +1,5 @@
-import type { CSSProperties } from "react";
-import { clear, eur, FIRST, MONTHS, num, pct, sum, type Data } from "../data";
-import { DotNumber, Monthly } from "../charts";
+import { clear, eur, FIRST, MIX, MONTHS, num, pct, sum, type Data } from "../data";
+import { Crew, DotNumber, Monthly } from "../charts";
 import { fact, Facts, Table, TabChecks, Tile } from "../ui";
 
 export function Resources({ data: d }: { data: Data }) {
@@ -12,11 +11,9 @@ export function Resources({ data: d }: { data: Data }) {
       <div className="bento">
         <Tile title="Employees by role" span={7} hue="violet" source="Personnel Costs. Headcount rounded to whole people.">
           <div className="hero-line"><DotNumber text={num(d.staffTotal)} /><p className="note">One line per person,<br />one group per role</p></div>
-          <div className="crew tall" aria-hidden="true">
-            {d.staff.map((s) => <span key={s.id} title={s.label} style={{ "--n": s.employees ?? 0 } as CSSProperties}>{Array.from({ length: s.employees ?? 0 }, (_, k) => <i key={k} />)}</span>)}
-          </div>
+          <Crew staff={d.staff} tall />
           <Table rows={d.staff} cols={[
-            { head: "Role", cell: (s) => s.label }, { head: "Employees", num: true, cell: (s) => num(s.employees) }, { head: "Hours per year", num: true, cell: (s) => num(s.hours) },
+            { head: "Role", cell: (s) => <span className="key"><i style={{ background: MIX[d.staff.indexOf(s) % MIX.length] }} />{s.label}</span> }, { head: "Employees", num: true, cell: (s) => num(s.employees) }, { head: "Hours per year", num: true, cell: (s) => num(s.hours) },
             { head: "Cost per employee", num: true, cell: (s) => eur(s.salary) }, { head: "Cost per year", num: true, cell: (s) => eur(s.cost) },
           ]} total={["Total", num(d.staffTotal), num(d.staffHours), "", eur(d.costs.personnel.value)]} />
         </Tile>

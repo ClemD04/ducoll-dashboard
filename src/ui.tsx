@@ -1,5 +1,6 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { type CSSProperties, type ReactNode } from "react";
 import { ABSENT, day, type Check, type Fact, type Hue } from "./data";
+import { Diagram } from "./Diagram";
 
 /** Une tuile du bento. `span` : largeur sur 12 colonnes. `hue` : dégradé de couleur, sinon verre sombre. */
 export function Tile(p: {
@@ -89,19 +90,12 @@ export function TabChecks({ checks, tab }: { checks: Check[]; tab: string }) {
   return <Tile title="To check with the team" span={12}><Checks checks={own} /></Tile>;
 }
 
+/** Un schéma du rapport. Le visionneur est dans `Diagram.tsx`. */
 export function Exhibit({ file, date, alt }: { file?: string; date?: string; alt: string }) {
-  const [zoom, setZoom] = useState(1);
   if (!file) return <p className="note">Diagram not found in the Exhibits folder at export time.</p>;
   return (
     <figure className="exhibit">
-      <div className="exhibit-bar">
-        <Pills label="Diagram zoom" value={zoom} onChange={setZoom}
-          options={[1, 1.75, 3].map((z) => ({ id: z, label: z === 1 ? "Fit" : `× ${z}` }))} />
-        <a href={file} target="_blank" rel="noreferrer">Open the original</a>
-      </div>
-      <div className="exhibit-view" tabIndex={0} role="group" aria-label={alt}>
-        <img src={file} alt={alt} style={{ width: `${zoom * 100}%` }} />
-      </div>
+      <Diagram file={file} alt={alt} />
       {date && <figcaption>Diagram of {day(date)}, shown in inverted colours. Its figures are frozen: if they differ, the workbook prevails.</figcaption>}
     </figure>
   );

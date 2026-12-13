@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { ACCENT, compact, MONTHS, num, type Num } from "./data";
+import { ACCENT, compact, MIX, MONTHS, num, type Num } from "./data";
 import { DataDetails, Table } from "./ui";
 
 /** Largeur réelle du conteneur : le SVG est dessiné à l'échelle 1, le texte garde sa taille. */
@@ -188,6 +188,15 @@ export function Mirror({ up, down, unit, height = 270, upLabel, downLabel }: {
         ]} />}
       </div>
       {monthTable([...up, ...down], 0)}
+    </div>
+  );
+}
+
+/** Un trait par salarié, une couleur par métier. */
+export function Crew({ staff, tall }: { staff: { id: string; label: string; employees: Num }[]; tall?: boolean }) {
+  return (
+    <div className={tall ? "crew tall" : "crew"} role="img" aria-label={staff.map((s) => `${s.label} ${num(s.employees)}`).join(", ")}>
+      {staff.map((s, i) => <span key={s.id} title={`${s.label}: ${num(s.employees)}`} style={{ "--n": s.employees ?? 0, color: MIX[i % MIX.length] } as CSSProperties}>{Array.from({ length: s.employees ?? 0 }, (_, k) => <i key={k} />)}</span>)}
     </div>
   );
 }

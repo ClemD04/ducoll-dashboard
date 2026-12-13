@@ -1,5 +1,5 @@
-import { ACTIVITIES, FIRST, num, type Data, type Num } from "../data";
-import { Mirror, Monthly } from "../charts";
+import { ACTIVITIES, num, type Data, type Num } from "../data";
+import { Legend, Mirror, Monthly } from "../charts";
 import { inbound, outbound } from "../shared";
 import { Exhibit, Facts, TabChecks, Tile } from "../ui";
 
@@ -35,9 +35,10 @@ export function Flows({ data: d }: { data: Data }) {
         <Tile title="Pallets shipped per month" span={6} source={`${f.source}. Mixed pallets at ${num(i.boxes_per_mixed_pallet.value)} boxes each.`}>
           <Monthly kind="stack" unit="pallets" series={outbound(d)} />
         </Tile>
-        <Tile title="Trucks per month" span={12} hue="pink" source={f.source} note="Inbound trucks above, outbound trucks below.">
+        <Tile title="Trucks per month" span={12} hue="pink" source={f.source} note="Inbound trucks above, outbound trucks below."
+          action={<Legend series={[{ name: "Inbound", color: ACTIVITIES.Receiving.color }, { name: "Outbound", color: ACTIVITIES.Shipping.color }]} />}>
           <Mirror height={240} unit="trucks" upLabel="Inbound" downLabel="Outbound"
-            up={[{ name: "Inbound", color: FIRST, values: f.trucks_in }]} down={[{ name: "Outbound", color: "#ffa6cd", values: f.trucks_out }]} />
+            up={[{ name: "Inbound", color: ACTIVITIES.Receiving.color, values: f.trucks_in }]} down={[{ name: "Outbound", color: ACTIVITIES.Shipping.color, values: f.trucks_out }]} />
         </Tile>
         <Tile title="Annual flow diagram" span={12} note="Exhibit 1 of the report.">
           <Exhibit {...d.exhibits["1"]} alt="Diagram of annual pallet and box flows, from suppliers to carriers" />

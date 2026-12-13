@@ -97,9 +97,12 @@ export const ACTIVITIES: Record<Activity, { label: string; color: string; hue: H
 };
 /** Accent de l'interface : sélection, cible, valeur à retenir. Jamais une activité. */
 export const ACCENT = "#e8ff1f";
-/** Les deux séries d'un graphique : blanc et lilas, distingués par la clarté. */
+/** Un graphique à une seule série. */
 export const FIRST = "#ffffff";
-export const SECOND = "#8f9dff";
+/** Un graphique à deux séries : deux teintes franches, jamais deux nuances de gris. */
+export const PAIR = ["#5cc8ff", "#ffc53d"] as const;
+/** Des catégories qui ne sont pas des activités : postes de coût, métiers, équipes. Toujours avec une légende. */
+export const MIX = [ACCENT, "#ff5c9a", "#35c4f0", "#ff8a3d", "#a67bff"] as const;
 
 const nf = (d: number) => new Intl.NumberFormat("en-GB", { maximumFractionDigits: d, minimumFractionDigits: d });
 export const ABSENT = "not in the workbook";
