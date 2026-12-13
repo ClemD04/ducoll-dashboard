@@ -63,7 +63,8 @@ Elle reste à part : aucun chiffre du cas de base ne change.
 - `src/scene/model.ts` calcule toute la géométrie à partir de `warehouse_layout_v2.json`. Si le plan change, relancer `npm run export` suffit.
 - `src/scene/build.ts` crée les objets 3D. `src/scene/Warehouse.tsx` gère la caméra et les boutons.
 - `src/scene/sim.ts` calcule les trajets des camions, des chariots et des opérateurs. Un engin attend si son chemin n'est pas libre.
-- `src/scene/models.ts` charge les modèles de `public/models/scene/` (6 Mo) et calcule les gestes des opérateurs. Auteurs et licences : `CREDITS.md`.
+- `src/scene/models.ts` charge les modèles de `public/models/scene/` (1,8 Mo) et calcule les gestes des opérateurs. Auteurs et licences : `CREDITS.md`.
+- Vitesse : `scripts/compress_models.mjs` compresse un nouveau modèle (`node scripts/compress_models.mjs fichier.glb`). `vite.config.ts` fait télécharger la 3D dès l'ouverture de la page, et `src/warm.ts` prépare la vue 3D pendant que le visiteur lit un autre onglet.
 - `src/scene/actors.ts` assemble les engins : modèles pour les camions, les transpalettes manuels et les opérateurs, code pour le reste.
 - `src/scene/parts.ts` contient les formes de base des engins dessinés en code.
 - `src/scene/traffic.ts` fait rouler les véhicules de la route publique. C'est un décor.

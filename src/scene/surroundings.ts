@@ -135,7 +135,7 @@ function pylon() {
 
 export interface Surroundings { land: T.Group; town: T.Group; update: (t: number) => void; dispose: () => void }
 
-export function surroundings(l: Layout, models: Models): Surroundings {
+export function surroundings(l: Layout, models: Models | null): Surroundings {
   const land = new T.Group(), zone = new T.Group(), made: { dispose: () => void }[] = [], own = <X extends { dispose: () => void }>(x: X) => { made.push(x); return x; };
   const low = l.outside.truck_apron.y0, g = (x: number, y: number) => ground(x, y, low), { width_x: W, depth_y: D } = l.building;
   // les couches posées au sol sont presque au même niveau : ce décalage évite qu'elles clignotent de loin
@@ -267,8 +267,9 @@ export function surroundings(l: Layout, models: Models): Surroundings {
   // rien entre 40 et 130 : la caméra « Road » se trouve là
   for (let x = -330; x < 430; x += 34) if (x < 40 || x > 130) lamps.push({ x, y: low + ROAD.public - ROAD.width / 2 - 1, z: YARD, turn: Math.PI / 2 });
   many(own(lamp()), solid, lamps);
+  // les voitures arrivent avec les modèles ; sans eux, le décor est déjà là
   // une série par modèle : la forme et la texture sont celles du fichier, partagées avec la route
-  const kinds = [...new Set(FLEET)].map((name) => { let m: T.Mesh | undefined; models.traffic.getObjectByName(name)?.traverse((o) => { if (o instanceof T.Mesh) m ??= o; }); return { name, m }; }).filter((k): k is { name: string; m: T.Mesh<T.BufferGeometry, T.Material> } => !!k.m);
+  const kinds = [...new Set(FLEET)].map((name) => { let m: T.Mesh | undefined; models?.traffic.getObjectByName(name)?.traverse((o) => { if (o instanceof T.Mesh) m ??= o; }); return { name, m }; }).filter((k): k is { name: string; m: T.Mesh<T.BufferGeometry, T.Material> } => !!k.m);
   let last = "";
   const parked = cars.map((c, i) => { let name = pick(FLEET, i * 3.3); if (name === last) name = FLEET[(FLEET.indexOf(name) + 1) % FLEET.length]; last = name; return { ...c, name, turn: (c.turn ?? 0) + (rnd(i) < 0.5 ? Math.PI : 0) }; });
   for (const { name, m } of kinds) {

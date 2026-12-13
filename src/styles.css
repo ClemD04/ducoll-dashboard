@@ -319,7 +319,7 @@ th.num + th:not(.num), td.num + td:not(.num) { padding-left: 22px; }
 @keyframes allume-mot { from { opacity: 0; } 40% { fill: var(--accent); } }
 /* Halo calé sur la planète : même centre et même rayon que `frameGlobe` dans Planet.tsx. */
 .cover-glow { --r: min(50svh, 46vw); position: absolute; z-index: -2; left: 50%; top: calc(56svh + var(--r)); width: calc(var(--r) * 3); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, #4f5dff 62%, rgb(62 78 255 / .5) 72%, rgb(46 61 240 / .16) 86%, transparent); }
-.planet { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; outline: none; opacity: 0; transition: opacity 1.2s ease; }
+.planet { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; outline: none; opacity: 0; transition: opacity .6s ease; }
 .planet:active { cursor: grabbing; }
 .ready .planet { opacity: 1; }
 .planet:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
@@ -355,7 +355,7 @@ th.num + th:not(.num), td.num + td:not(.num) { padding-left: 22px; }
 .scene-view:active { cursor: grabbing; }
 .scene-view:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
 .scene-veil { position: absolute; inset: 0; pointer-events: none; background: #17181c; opacity: 0; }
-.scene-wait { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; padding: 20px; text-align: center; background: #17181c; color: #b9bdc6; }
+.scene-wait { position: absolute; left: 50%; bottom: 18px; margin: 0; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 8px 18px; border-radius: 16px; text-align: center; background: rgb(0 0 0 / .78); color: #fff; font-size: .875rem; pointer-events: none; }
 .scene-tags { position: absolute; inset: 0; pointer-events: none; }
 .scene-tags span { position: absolute; left: 0; top: 0; visibility: hidden; white-space: nowrap; padding: 3px 10px; border-radius: 10px; background: rgb(0 0 0 / .82); color: #fff; font-size: .8125rem; font-weight: 600; }
 .scene-tags .dock { padding: 1px 6px; background: var(--accent); color: var(--noir); font-size: .75rem; }

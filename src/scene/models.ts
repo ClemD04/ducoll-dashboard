@@ -1,6 +1,8 @@
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
+import { SCENE_DIR, SCENE_FILES } from "../files";
 
 /**
  * Les modèles 3D fournis par l'équipe, allégés et remis au repère des engins : x vers l'avant, y vers le haut, en mètres.
@@ -11,8 +13,8 @@ export interface Models { container: T.Object3D; truck: T.Object3D; jack: T.Obje
 let cache: Promise<Models> | null = null;
 /** Charge les fichiers une seule fois pour toute la visite. Un échec peut être retenté. */
 export function loadModels(): Promise<Models> {
-  const loader = new GLTFLoader(), get = (n: string) => loader.loadAsync(`${import.meta.env.BASE_URL}models/scene/${n}.glb`).then((g) => g.scene);
-  return (cache ??= Promise.all(["container", "truck64", "jack", "traffic", "worker"].map(get))
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), get = (n: string) => loader.loadAsync(`${import.meta.env.BASE_URL}${SCENE_DIR}${n}`).then((g) => g.scene);
+  return (cache ??= Promise.all(SCENE_FILES.map(get))
     .then(([container, truck, jack, traffic, worker]) => ({ container, truck, jack, traffic, worker }))
     .catch((e) => { cache = null; throw e; }));
 }

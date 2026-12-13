@@ -43,13 +43,13 @@ const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function Rig({ layout, view, closed, showStock, size, active, tags, act, playing, onEnd, veil, models, option }: {
   layout: Layout; view: { id: View; n: number }; closed: boolean; showStock: boolean; size: PalletSize; active: boolean; tags: RefObject<HTMLDivElement | null>;
-  act: ActId; playing: boolean; onEnd: () => void; veil: RefObject<HTMLDivElement | null>; models: Models; option: Conveyors | null;
+  act: ActId; playing: boolean; onEnd: () => void; veil: RefObject<HTMLDivElement | null>; models: Models | null; option: Conveyors | null;
 }) {
   const { camera, gl, scene, invalidate, size: px } = useThree();
   const built = useMemo(() => build(layout, size), [layout, size]);
-  const cast = useMemo(() => actors(layout, size, models, option), [layout, size, models, option]);
+  const cast = useMemo(() => models && actors(layout, size, models, option), [layout, size, models, option]);
   const area = useMemo(() => surroundings(layout, models), [layout, models]);
-  const clock = useRef(START), road = useRef(0);
+  const clock = useRef(START), opening = useRef(true), road = useRef(0);
   const narrow = px.width < 560, cams = useMemo(() => shots(layout, act, narrow), [layout, view.id === "belts" && act, narrow]);
   const controls = useRef<OrbitControls | null>(null);
   const trip = useRef<{ t: number; p: Vector3; q: Vector3; P: Vector3; Q: Vector3 } | null>(null);
@@ -59,9 +59,9 @@ function Rig({ layout, view, closed, showStock, size, active, tags, act, playing
     scene.add(built.group); gl.shadowMap.autoUpdate = false; gl.shadowMap.needsUpdate = true; invalidate();
     return () => { scene.remove(built.group); built.dispose(); };
   }, [built, gl, scene, invalidate]);
-  useEffect(() => { scene.add(cast.group); return () => { scene.remove(cast.group); cast.dispose(); }; }, [cast, scene]);
+  useEffect(() => { if (!cast) return; scene.add(cast.group); gl.shadowMap.needsUpdate = true; return () => { scene.remove(cast.group); cast.dispose(); }; }, [cast, gl, scene]);
   useEffect(() => { scene.add(area.land, area.town); return () => { scene.remove(area.land, area.town); area.dispose(); }; }, [area, scene]);
-  useEffect(() => { clock.current = playing ? 0 : START; invalidate(); }, [act, invalidate]); // eslint-disable-line
+  useEffect(() => { clock.current = playing ? 0 : START; opening.current = !cast; invalidate(); }, [act, invalidate]); // eslint-disable-line
   useEffect(() => { invalidate(); }, [playing, cast, invalidate]);
   useEffect(() => {
     const c = new OrbitControls(camera, gl.domElement);
@@ -99,14 +99,14 @@ function Rig({ layout, view, closed, showStock, size, active, tags, act, playing
       invalidate();
     }
     // la journée avance ; un fondu cache le retour au début
-    if (playing) {
+    if (playing && cast) {
       clock.current += Math.min(dt, 0.1); road.current += Math.min(dt, 0.1); // l'A6 continue pendant le fondu
-      if (clock.current >= DURATION) { clock.current = 0; onEnd(); }
+      if (clock.current >= DURATION) { clock.current = 0; opening.current = false; onEnd(); }
       invalidate();
     }
     const now = clock.current;
-    cast.update(act, now); built.doors(cast.doors(act, now));
-    if (veil.current) veil.current.style.opacity = playing ? String(Math.max(0, 1 - Math.min(now, DURATION - now) / 0.6)) : "0";
+    cast?.update(act, now); built.doors(cast ? cast.doors(act, now) : layout.dock_doors.map(() => 0));
+    if (veil.current) veil.current.style.opacity = playing ? String(Math.max(0, 1 - Math.min(opening.current ? DURATION : now, DURATION - now) / 0.6)) : "0";
     // vue de l'extérieur : on retire le toit et les murs qui cachent l'intérieur, sauf bâtiment fermé
     const { width_x: W, depth_y: D, clear_height_m: H } = layout.building, p = camera.position;
     const inside = p.x > 0 && p.x < W && -p.z > 0 && -p.z < D && p.y < H, all = closed || inside;
@@ -173,10 +173,10 @@ export default function Warehouse({ layout: l, size, conveyors = null }: { layou
           <color attach="background" args={[HORIZON]} />
           <fog attach="fog" args={[HORIZON, 180, 900]} />
           <hemisphereLight args={["#f4f7ff", "#4a4d55", 1.5]} />
-          {models && <Rig models={models} option={belts ? conveyors : null} layout={l} view={view} closed={closed} showStock={showStock} size={size} active={active} tags={tags}
-            act={act} playing={playing && seen} onEnd={() => setAct((a) => (a === "morning" ? "afternoon" : "morning"))} veil={veil} />}
+          <Rig models={models} option={belts ? conveyors : null} layout={l} view={view} closed={closed} showStock={showStock} size={size} active={active} tags={tags}
+            act={act} playing={playing && seen} onEnd={() => setAct((a) => (a === "morning" ? "afternoon" : "morning"))} veil={veil} />
         </Canvas>
-        {!models && <p className="scene-wait">{failed ? "The 3D models could not be loaded. Reload the page to try again." : "Loading the trucks and the team"}</p>}
+        {!models && <p className="scene-wait" role="status">{failed ? "The 3D models could not be loaded. Reload the page to try again." : "Loading the trucks and the team"}</p>}
         <div className="scene-veil" ref={veil} aria-hidden="true" />
         <div className="scene-tags" ref={tags} aria-hidden="true">{labels.map((t) => <span key={t.name} data-at={t.at.join(",")} className={/^D\d/.test(t.name) ? "dock" : undefined}>{t.name}</span>)}</div>
       </div>

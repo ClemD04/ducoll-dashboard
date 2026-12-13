@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { load, type Data, type Layout, type TabId } from "./data";
+import { warm3D } from "./warm";
 import { Cover } from "./cover/Cover";
 import { Overview } from "./tabs/Overview";
 import { Flows } from "./tabs/Flows";
@@ -33,6 +34,9 @@ export function App() {
     document.title = [TABS.find((t) => t.id === tab)?.label, "Ducoll Essonne"].filter(Boolean).join(", ");
     document.querySelector("nav [aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
   }, [tab, state]);
+
+  // sur la page de garde, c'est la planète qui passe d'abord : Cover s'en charge
+  useEffect(() => { if (state && tab !== "cover" && tab !== "3d") warm3D(); }, [state, tab]);
 
   if (tab === "cover") return <Cover />;
   if (error) return (

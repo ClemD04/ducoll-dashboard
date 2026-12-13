@@ -8,12 +8,11 @@ import {
   NumberKeyframeTrack, Quaternion, QuaternionKeyframeTrack, SkinnedMesh, Texture, Vector3, VectorKeyframeTrack,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { PLANET_SITE } from "../files";
 import surface from "./surface.json";
 
-/** En local, les modèles sont lus dans `public/models/garde/` : la page marche sans Internet.
-    En ligne, ils sont chargés depuis le dépôt de leur auteur : il n'indique pas de licence, donc nous ne les redistribuons pas. */
-const MODELS = import.meta.env.DEV ? `${import.meta.env.BASE_URL}models/garde/`
-  : "https://cdn.jsdelivr.net/gh/fadeichev2121/planet@b3f70fbf4b577845b1d9d5947c9410fb4d925dae/models/";
+/** En local, les modèles sont lus dans `public/models/garde/` : la page marche sans Internet. En ligne, voir `files.ts`. */
+const MODELS = import.meta.env.DEV ? `${import.meta.env.BASE_URL}models/garde/` : PLANET_SITE;
 
 /** Cadrage : la planète monte du bas de l'écran, son sommet est à `TOP` de la hauteur. */
 const GLOBE = 2.25, TOP = 0.56;
@@ -698,13 +697,16 @@ function AdaptiveResolution({ active }) {
 
 // --- src/PlanetScene.tsx
 const up3 = new Vector3(0, 1, 0);
-function World({ motion, auto, reduced, onReady }) {
-  const planet = useRef(null), runner = useRef(null);
+function World({ motion, auto, reduced, onReady, onDone }) {
+  const planet = useRef(null), runner = useRef(null), grown = useRef(reduced ? 1 : 0);
   const asset = usePlanetAsset();
   const [courierReady, setCourierReady] = useState(false);
   useEffect(() => {
-    onReady?.(!!asset && courierReady);
-  }, [asset, courierReady, onReady]);
+    onReady?.(!!asset); // la planète se montre dès qu'elle est là, le livreur la rejoint
+  }, [asset, onReady]);
+  useEffect(() => {
+    if (asset && courierReady) onDone?.();
+  }, [asset, courierReady, onDone]);
   const radius = useRef(2.2);
   const surface2 = useRef(createSurfaceMotion());
   const globe = useMemo(createGlobeMotion, []);
@@ -712,7 +714,7 @@ function World({ motion, auto, reduced, onReady }) {
   const size = useThree((state) => state.size);
   const { zoom, centerY } = frameGlobe(size);
   useFrame(({ camera }, delta) => {
-    if (!asset || !courierReady) return;
+    if (!asset) return;
     const m = motion.current;
     const elapsed = Math.min(delta, 0.05), count = Math.ceil(elapsed / (1 / 120));
     frame.screenUp.copy(up3).applyQuaternion(camera.quaternion);
@@ -725,6 +727,8 @@ function World({ motion, auto, reduced, onReady }) {
     const s = surface2.current;
     const r = surfaceRadius(asset.surface, s.current.x, s.current.y, s.current.z) * 2.25;
     radius.current = MathUtils.damp(radius.current, r + 8e-3, 25, elapsed);
+    if (courierReady && grown.current < 1) grown.current = Math.min(1, grown.current + elapsed / 0.45);
+    runner.current.scale.setScalar(Math.max(1e-3, 1 - (1 - grown.current) ** 3));
     runner.current.position.copy(s.worldNormal).multiplyScalar(radius.current);
     runner.current.quaternion.setFromUnitVectors(up3, s.worldNormal);
     frame.inverseRunner.copy(runner.current.quaternion).invert();
@@ -737,7 +741,7 @@ function World({ motion, auto, reduced, onReady }) {
   }, -1);
   return <group position={[0, centerY, 0]}>
     <group ref={planet} scale={2.25}>{asset && <primitive object={asset.scene} dispose={null} />}</group>
-    <group ref={runner} visible={!!asset && courierReady}><Courier motion={motion} paused={!auto} reduced={reduced} onReady={setCourierReady} /></group>
+    <group ref={runner} visible={!!asset && courierReady}>{asset && <Courier motion={motion} paused={!auto} reduced={reduced} onReady={setCourierReady} />}</group>
   </group>;
 }
 
@@ -752,7 +756,7 @@ const useMedia = (query) => {
 };
 
 /** Planète interactive : glisser ou flèches pour tourner. En pause, le livreur se tourne et salue. */
-export default function Planet({ paused, onReady }) {
+export default function Planet({ paused, onReady, onDone }) {
   const motion = useRef(null);
   motion.current ??= createMotion();
   const drag = useRef(null);
@@ -818,7 +822,7 @@ export default function Planet({ paused, onReady }) {
         <hemisphereLight args={["#f1f5ff", "#2e3df0", 1.3]} />
         <directionalLight position={[-3, 5, 5]} intensity={2.6} color="#fff8f1" />
         <directionalLight position={[3, 2, -2]} intensity={2.4} color="#8f9dff" />
-        <World motion={motion} auto={auto} reduced={reduced} onReady={onReady} />
+        <World motion={motion} auto={auto} reduced={reduced} onReady={onReady} onDone={onDone} />
       </Canvas>
     </div>
   );
