@@ -21,7 +21,7 @@ export function Cover() {
       <Quiet><Suspense fallback={null}><Planet paused={paused} onReady={setReady} /></Suspense></Quiet>
       <div className="cover-head"><p>{group.sujet}</p><p>{group.site}</p></div>
       <div className="cover-team">
-        <h2>Presented by</h2>
+        <h2>Created by</h2>
         <ul>{group.membres.map((m, i) => <li key={i}>{m}</li>)}</ul>
       </div>
       <div className="cover-go">

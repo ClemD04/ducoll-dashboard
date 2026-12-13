@@ -48,7 +48,7 @@ function Rig({ layout, view, closed, showStock, size, active, tags, act, playing
   const { camera, gl, scene, invalidate, size: px } = useThree();
   const built = useMemo(() => build(layout, size), [layout, size]);
   const cast = useMemo(() => actors(layout, size, models, option), [layout, size, models, option]);
-  const area = useMemo(() => surroundings(layout), [layout]);
+  const area = useMemo(() => surroundings(layout, models), [layout, models]);
   const clock = useRef(START), road = useRef(0);
   const narrow = px.width < 560, cams = useMemo(() => shots(layout, act, narrow), [layout, view.id === "belts" && act, narrow]);
   const controls = useRef<OrbitControls | null>(null);

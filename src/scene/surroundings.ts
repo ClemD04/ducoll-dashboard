@@ -3,6 +3,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Layout } from "../data";
 import raw from "../../config/surroundings.json";
 import { ROAD, YARD } from "./model";
+import type { Models } from "./models";
 import { box, join, tint, type Part } from "./parts";
 import { SHADOW, sky } from "./sky";
 
@@ -103,14 +104,17 @@ function tree(blobs: [number, number, number, number, number][], detail: number,
   if (trunk) parts.push(tint(new T.CylinderGeometry(0.1, 0.16, trunk, 5, 1, true).translate(0, trunk / 2, 0), "#6b5a48"));
   const g = mergeGeometries(parts)!; parts.forEach((q) => q.dispose()); return g;
 }
-/** Une voiture simple, vue de loin. Le blanc prend la couleur de chaque exemplaire. */
-function car() {
-  const slab = (pts: P2[], w: number, c: string) => tint(new T.ExtrudeGeometry(new T.Shape(pts.map((q) => new T.Vector2(...q))), { depth: w, bevelEnabled: false }).translate(0, 0, -w / 2), c);
-  return join([
-    slab([[-2.1, 0.32], [2.1, 0.32], [2.15, 0.62], [1.95, 0.82], [1.1, 0.95], [-2, 0.95], [-2.15, 0.7]], 1.76, "#ffffff"), slab([[-1.9, 0.94], [1.15, 0.94], [0.35, 1.42], [-1.35, 1.42]], 1.52, "#1d2731"),
-    slab([[-1.4, 1.41], [0.42, 1.41], [0.28, 1.47], [-1.28, 1.47]], 1.5, "#ffffff"),
-    ...[-1.3, 1.32].flatMap((x) => [-0.8, 0.8].map((y) => tint(new T.CylinderGeometry(0.32, 0.32, 0.2, 10).rotateX(Math.PI / 2).translate(x, 0.32, y), "#131417"))),
-  ]);
+/** Les voitures garées et celles de l'A6 : les mêmes modèles que sur la route devant le site (`traffic.ts`). */
+const FLEET = ["lada_kalina", "volvo_xc90", "lada_combi", "lancer_evo", "lada_coupe", "jeep_commander", "lada_kalina", "hummer", "lada_coupe", "volvo_xc90"];
+const PAINT = ["#ffffff", "#f2f3f4", "#c3c8cd", "#8d949c", "#55595f", "#5d7ea8", "#e6dfcf"];
+/** Même texture, mais la carrosserie devient grise : la teinte de chaque exemplaire lui donne ensuite sa couleur. */
+function repaint(m: T.Material) {
+  const c = m.clone();
+  c.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
+      { vec3 q = diffuseColor.rgb; float hi = max(q.r, max(q.g, q.b)), lo = min(q.r, min(q.g, q.b)); diffuseColor.rgb = mix(q, vec3(min(1.0, hi * 1.5)), smoothstep(0.15, 0.45, (hi - lo) / max(hi, 0.02))); }`);
+  };
+  c.customProgramCacheKey = () => "repaint"; return c;
 }
 const lorry = (): Part => join([
   box(-11.2, 2.2, -1.24, 1.24, 1.05, 3.95, "#ffffff"), box(-11.2, 2.2, -0.5, 0.5, 0.6, 1.05, "#24272c"), box(2.8, 5, -1.2, 1.2, 0.5, 3.4, "#d9dde1"), box(4.6, 5.03, -1.1, 1.1, 1.9, 2.9, "#1d2731"), box(-11.2, 5, -0.45, 0.45, 0.5, 0.8, "#24272c"),
@@ -131,7 +135,7 @@ function pylon() {
 
 export interface Surroundings { land: T.Group; town: T.Group; update: (t: number) => void; dispose: () => void }
 
-export function surroundings(l: Layout): Surroundings {
+export function surroundings(l: Layout, models: Models): Surroundings {
   const land = new T.Group(), zone = new T.Group(), made: { dispose: () => void }[] = [], own = <X extends { dispose: () => void }>(x: X) => { made.push(x); return x; };
   const low = l.outside.truck_apron.y0, g = (x: number, y: number) => ground(x, y, low), { width_x: W, depth_y: D } = l.building;
   // les couches posées au sol sont presque au même niveau : ce décalage évite qu'elles clignotent de loin
@@ -263,8 +267,16 @@ export function surroundings(l: Layout): Surroundings {
   // rien entre 40 et 130 : la caméra « Road » se trouve là
   for (let x = -330; x < 430; x += 34) if (x < 40 || x > 130) lamps.push({ x, y: low + ROAD.public - ROAD.width / 2 - 1, z: YARD, turn: Math.PI / 2 });
   many(own(lamp()), solid, lamps);
-  const one = own(car()), PAINT = ["#e8eaeb", "#e8eaeb", "#b3b8bd", "#8a9097", "#2b2f35", "#1f2226", "#8f2a2c", "#2c4f80", "#d7d2c4"];
-  many(one, solid, cars.map((c, i) => ({ ...c, c: pick(PAINT, i * 3.3), turn: (c.turn ?? 0) + (rnd(i) < 0.5 ? Math.PI : 0) })));
+  // une série par modèle : la forme et la texture sont celles du fichier, partagées avec la route
+  const kinds = [...new Set(FLEET)].map((name) => { let m: T.Mesh | undefined; models.traffic.getObjectByName(name)?.traverse((o) => { if (o instanceof T.Mesh) m ??= o; }); return { name, m }; }).filter((k): k is { name: string; m: T.Mesh<T.BufferGeometry, T.Material> } => !!k.m);
+  let last = "";
+  const parked = cars.map((c, i) => { let name = pick(FLEET, i * 3.3); if (name === last) name = FLEET[(FLEET.indexOf(name) + 1) % FLEET.length]; last = name; return { ...c, name, turn: (c.turn ?? 0) + (rnd(i) < 0.5 ? Math.PI : 0) }; });
+  for (const { name, m } of kinds) {
+    // une voiture sur quatre garde sa couleur d'origine, les autres prennent des teintes courantes
+    const list = parked.filter((c) => c.name === name).map((c, i) => ({ ...c, i })), plainOnes = list.filter((c) => c.i % 4 === 0), others = list.filter((c) => c.i % 4);
+    if (plainOnes.length) many(m.geometry, m.material, plainOnes);
+    if (others.length) many(m.geometry, own(repaint(m.material)), others.map((c) => ({ ...c, c: pick(PAINT, c.i * 2.7 + name.length) })));
+  }
   many(own(join([box(-6.8, 6.8, -1.24, 1.24, 1.05, 3.85, "#ffffff"), box(-6.8, 6.4, -0.5, 0.5, 0.6, 1.05, "#24272c"), ...[-5, -3.7, -2.4].flatMap((x) => [-1, 1].map((y) => tint(new T.CylinderGeometry(0.5, 0.5, 0.35, 10).rotateX(Math.PI / 2).translate(x, 0.5, y), "#131417"))), box(4, 4.2, -0.9, 0.9, 0, 1.1, "#24272c")])), solid, trailers.map((t) => ({ ...t, turn: (t.turn ?? 0) })));
 
   // --- ligne électrique
@@ -300,7 +312,7 @@ export function surroundings(l: Layout): Surroundings {
   });
   const moving = (big: boolean) => flows.flatMap((f) => f.list.filter((c) => c.big === big).map((c) => ({ f, c })));
   const small = moving(false), heavy = moving(true), truck = own(lorry());
-  const movers = [{ list: small, mesh: many(one, solid, small.map((_, i) => ({ x: 0, y: 0, z: 0, c: pick(PAINT, i * 5.1) }))) }, { list: heavy, mesh: many(truck, solid, heavy.map((_, i) => ({ x: 0, y: 0, z: 0, c: pick(["#eceded", "#cdd2d6", "#c9b48a", "#7f95ad"], i * 2.1) }))) }];
+  const movers = [...kinds.map(({ m }, k) => { const list = small.filter((_, i) => i % kinds.length === k); return { list, mesh: many(m.geometry, m.material, list.map(() => ({ x: 0, y: 0, z: 0 }))) }; }), { list: heavy, mesh: many(truck, solid, heavy.map((_, i) => ({ x: 0, y: 0, z: 0, c: pick(["#eceded", "#cdd2d6", "#c9b48a", "#7f95ad"], i * 2.1) }))) }];
   for (const q of movers) { q.mesh.frustumCulled = false; q.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage); }
   const o = new T.Object3D();
   const update = (t: number) => {
