@@ -8,8 +8,8 @@ import { DEPTS, route, SAMPLES, SIZE, type Route } from "./geo";
 import { key, tone, VOID } from "./scale";
 
 type Row = Data["network"][number];
-/** Hauteurs, en unités de carte (la France fait environ 600 unités). Au-dessus du socle, la hauteur suit la population. */
-const FLOOR = 4, TALLEST = 46;
+/** Hauteurs, en unités de carte (la France fait environ 600 unités). La même pour tous les départements atteints : seule la couleur porte une donnée. */
+const FLOOR = 4, RAISED = 18;
 const WAITING = "#2b3266";
 /** Heures de route par seconde d'écran, pour les camions qui tournent en continu, et durée d'un cycle. */
 export const PACE = 0.65, CYCLE = 24;
@@ -32,7 +32,7 @@ function truckShape() {
 export interface Pose { hours: number; ambient: number | null; focus: string | null; /** Le trajet suivi repart en boucle, à partir de `since`. */ picked: string | null; since: number; rise: number; still: boolean }
 
 export function relief(rows: Row[]) {
-  const group = new Group(), data = new Map(rows.map((r) => [key(r.department), r])), top = Math.max(...rows.map((r) => r.population));
+  const group = new Group(), data = new Map(rows.map((r) => [key(r.department), r]));
   const trash: { dispose(): void }[] = [], keep = <T extends { dispose(): void }>(x: T) => { trash.push(x); return x; };
 
   const edge = keep(new LineBasicMaterial({ color: "#0a0b1c" })), lit = keep(new LineBasicMaterial({ color: "#ffffff" }));
@@ -43,7 +43,7 @@ export function relief(rows: Row[]) {
     mesh.rotation.x = -Math.PI / 2; mesh.castShadow = mesh.receiveShadow = true; mesh.userData.key = d.key;
     const lines = d.rings.map((r) => { const l = new LineLoop(keep(new BufferGeometry().setFromPoints(r.map(([x, y]) => new Vector3(x, -y, 1)))), edge); l.renderOrder = 1; mesh.add(l); return l; });
     group.add(mesh);
-    return { d, row, mesh, mat, lines, color, full: row ? FLOOR + 3 + (row.population / top) * TALLEST : FLOOR, h: 0.5, glow: 0 };
+    return { d, row, mesh, mat, lines, color, full: row ? RAISED : FLOOR, h: 0.5, glow: 0 };
   });
   const index = new Map(blocks.map((b, i) => [b.d.key, i])), site = blocks.find((b) => b.row?.hours === 0);
   const waiting = new Color(WAITING), white = new Color("#ffffff"), tint = new Color();

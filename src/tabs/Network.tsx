@@ -52,7 +52,7 @@ export function Network({ data: d }: { data: Data }) {
             {cur ? <><b>{cur.department}</b>: {cur.hours === 0 ? "warehouse site" : hm(cur.hours)}, {num(cur.population)} inhabitants</>
               : curName ? <><b>{curName}</b>: not among the {d.network.length} departments in the model</> : "Point at a department to read its driving time, select it to follow its trip, drag to turn the map."}
           </p>
-          <p className="note">Colour shows the driving time, height shows the population. The curves link each department to the site: they are not the real roads.</p>
+          <p className="note">Colour shows the driving time. The curves link each department to the site: they are not the real roads.</p>
         </Tile>
         <div className="stack" style={{ "--span": 4 } as CSSProperties}>
           <Tile title="Coverage" source="Driving Times French Department">

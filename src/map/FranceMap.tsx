@@ -120,7 +120,7 @@ export default function FranceMap({ data: d, onFocus }: { data: Data; onFocus: (
   const tag = (name: string, h: number, strong = false) => <span key={name} data-key={key(name)} data-on={strong ? "1" : undefined} className={h === 0 ? "dock" : undefined}>{name}{h > 0 && <small>{hm(h)}</small>}</span>;
   return (
     <div className="france">
-      <div className="scene-view france-view" ref={frame} role="group" aria-label={`3D map of France. Colour shows the driving time from ${site?.department}, height shows the population. The table below gives the same figures.`}
+      <div className="scene-view france-view" ref={frame} role="group" aria-label={`3D map of France. Colour shows the driving time from ${site?.department}. The table below gives the same figures.`}
         onPointerDown={() => setActive(true)} onPointerLeave={() => setActive(false)}>
         <Canvas flat shadows="percentage" frameloop="demand" dpr={[1, 1.75]} camera={{ fov: FOV, near: 20, far: 4000 }} gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}>
           <Scene data={d} max={max} play={play} clock={clock} onHours={setHours} onEnd={() => setRun(false)} hover={hover} setHover={setHover} picked={picked} setPicked={setPicked} tags={tags} active={active} home={home} />
