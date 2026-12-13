@@ -1,5 +1,5 @@
 import * as T from "three";
-import type { Conveyors, Layout } from "../data";
+import type { Layout, Telescopic } from "../data";
 import { cans, cartons, cartonSide, instances } from "./build";
 import { DECK, YARD, type PalletSize } from "./model";
 import { crew, piece, type Models, type Person, type Stance } from "./models";
@@ -69,7 +69,7 @@ const CABS = ["#2f4a7a", "#e4e7ec", "#8e1f2c", "#3d4a52", "#d9dde3", "#1f5a4c", 
 
 export interface Actors { group: T.Group; doors: (act: ActId, t: number) => number[]; update: (act: ActId, t: number) => void; dispose: () => void }
 
-export function actors(l: Layout, size: PalletSize, models: Models, option: Conveyors | null = null): Actors {
+export function actors(l: Layout, size: PalletSize, models: Models, option: Telescopic | null = null): Actors {
   const group = new T.Group(), g = shapes(), acts = plan(l, size, option), made: T.BufferGeometry[] = [];
   const paint = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.08 });
   // les ombres du bâtiment sont calculées une fois : les engins ont une ombre simple, posée au sol
@@ -126,7 +126,7 @@ export function actors(l: Layout, size: PalletSize, models: Models, option: Conv
   }
   const stages: Record<ActId, ReturnType<typeof stage>> = { morning: stage(acts.morning), afternoon: stage(acts.afternoon) };
 
-  const belts = option && conveyors(option, l, acts, { paint, cartons: loads.box, worker }); if (belts) group.add(belts.group);
+  const belts = conveyors(option, l, acts, { paint, cartons: loads.box, worker }); group.add(belts.group);
 
   const put = (o: T.Object3D, x: number, y: number, h: number) => { o.position.set(x, 0, -y); o.rotation.y = h; };
   const stride = (w: Person, k: Track, t: number, p: Pose) => {
@@ -137,7 +137,7 @@ export function actors(l: Layout, size: PalletSize, models: Models, option: Conv
   const ease = (x: number) => { const v = Math.min(1, Math.max(0, x)); return v * v * (3 - 2 * v); };
 
   function update(id: ActId, t: number) {
-    road.update(t); belts?.update(id, t);
+    road.update(t); belts.update(id, t);
     for (const key of Object.keys(stages) as ActId[]) stages[key].root.visible = key === id;
     const s = stages[id];
     for (const { t: k, cab, van, leaves } of s.trucks) {
@@ -179,7 +179,7 @@ export function actors(l: Layout, size: PalletSize, models: Models, option: Conv
   /** Ouverture de chaque porte de quai, de 0 à 1 : ouverte seulement quand un camion est à quai. */
   const doors = (id: ActId, t: number) => l.dock_doors.map((_, i) => Math.max(0, ...stages[id].a.trucks.filter((k) => k.dock === i).map((k) => Math.min(ease((t - k.docked) / 1.6), ease((k.leaves - 0.3 - t) / 1.6)))));
   const dispose = () => {
-    people.forEach((p) => p.dispose()); belts?.dispose();
+    people.forEach((p) => p.dispose()); belts.dispose();
     [...made, flat, ...Object.values(g).filter((x): x is T.BufferGeometry => x instanceof T.BufferGeometry)].forEach((x) => x.dispose());
     for (const s of Object.values(stages)) { s.deck.dispose(); s.kinds.forEach((k) => k.m.dispose()); }
     for (const m of [...Object.values(loads), ...Object.values(tops), paint, shade] as T.MeshStandardMaterial[]) { m.map?.dispose(); m.dispose(); }

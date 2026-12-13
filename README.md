@@ -24,14 +24,14 @@ npm run export
 
 Puis recharger la page. Pour mettre à jour le site en ligne, envoyer les changements sur la branche `main` : GitHub reconstruit le site tout seul.
 
-Pour exporter une autre version du classeur :
+Le classeur lu par défaut est `Warehouse_Project_Master_Copy_Day4.xlsm` (`WORKBOOK` dans `scripts/export_data.py`). Pour exporter une autre version :
 
 ```bash
 npm run export -- "/chemin/vers/autre-classeur.xlsm"
 ```
 
-L'export cherche les valeurs par leur libellé. Une valeur introuvable s'affiche « absent du classeur ».
-Pour afficher le prix et la marge : ajouter une ligne « Price » ou « Margin » dans la feuille Total Cost.
+L'export cherche les valeurs par leur libellé. Une valeur introuvable s'affiche « not in the workbook ».
+Le prix, les frais généraux et la marge (EBIT) viennent de la feuille Pricing. Les intérimaires viennent de Personnel Costs.
 
 ## Première installation
 
@@ -42,25 +42,28 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && npm instal
 ## Ce qui ne vient pas du classeur
 
 - `config/kpi.json` : liste des KPI, cibles et valeurs de démonstration, reprises de l'exhibit 5.
-- `config/activities.json` : activité des dix tâches que la feuille Key Task Info ne classe pas.
-- Plan de l'entrepôt : `Exhibits/exhibit_3_layout/warehouse_layout_v2.json`.
-- Option convoyeurs : `Conveyor option/`. Voir plus bas.
+- `config/activities.json` : activité de secours, si la colonne Activity de Chosen Tasks est vide.
+- Plan de l'entrepôt : `Exhibits/exhibit_3_layout/warehouse_layout_v4.json`.
+- Option télescopique : `Conveyor option/`. Voir plus bas.
 
-## Option convoyeurs
+## Tapis et convoyeurs
 
-Elle reste à part : aucun chiffre du cas de base ne change.
+Les trois tapis de picking font partie de l'offre de base. Leur coût est dans Equipment & Inventory Costs, leur position dans le plan v4.
 
-- L'export lit l'effectif et le coût du matériel dans `warehouse_layout_v3.json`, puis les multiplie par les salaires du classeur. L'économie est donc recalculée à chaque export.
-- Les seuils de rentabilité viennent de la feuille Sensitivity de `Conveyor_corrections_1225h.xlsx`. Ils sont calculés sur les salaires bruts, sans les cotisations.
-- L'encadré est dans l'onglet Costs and price (`src/tabs/ConveyorPanel.tsx`).
-- En 3D, la case « Conveyor option » est décochée au départ. `src/scene/conveyors.ts` dessine les tapis, `sim.ts` adapte les trajets.
-- Le plan v3 ne donne pas la hauteur des tapis. 0,92 m est notre choix (`TOP`).
+- Le plan ne donne pas la hauteur des tapis. 0,92 m est notre choix (`TOP` dans `src/scene/conveyors.ts`).
 - Au sol, les tapis ferment l'allée principale aux chariots. Dans la scène, aucun engin ne les traverse.
-- Si le dossier `Conveyor option/` est absent, l'encadré et la case disparaissent.
+
+Les trois convoyeurs télescopiques sont une option. Elle reste à part : aucun chiffre du cas de base ne change.
+
+- `telescopic_option` (`scripts/export_data.py`) recalcule l'économie à chaque export, avec les hypothèses de la feuille Bulk Unloading et les salaires chargés de Personnel Costs.
+- La fourchette de prix vient de `Conveyor_common_base.xlsx`, les quais de `warehouse_layout_v3.json`.
+- L'encadré est dans l'onglet Costs and price (`src/tabs/ConveyorPanel.tsx`).
+- En 3D, la case « Telescopic conveyor option » est décochée au départ.
+- Si le plan v3 est absent, l'encadré et la case disparaissent.
 
 ## Vue 3D
 
-- `src/scene/model.ts` calcule toute la géométrie à partir de `warehouse_layout_v2.json`. Si le plan change, relancer `npm run export` suffit.
+- `src/scene/model.ts` calcule toute la géométrie à partir de `warehouse_layout_v4.json`. Si le plan change, relancer `npm run export` suffit.
 - `src/scene/build.ts` crée les objets 3D. `src/scene/Warehouse.tsx` gère la caméra et les boutons.
 - `src/scene/sim.ts` calcule les trajets des camions, des chariots et des opérateurs. Un engin attend si son chemin n'est pas libre.
 - `src/scene/models.ts` charge les modèles de `public/models/scene/` (1,8 Mo) et calcule les gestes des opérateurs. Auteurs et licences : `CREDITS.md`.
@@ -72,11 +75,12 @@ Elle reste à part : aucun chiffre du cas de base ne change.
 - Ce décor n'est pas le terrain retenu : notre entrepôt y remplace des bâtiments réels. Les hauteurs, les couleurs, les clôtures et le parking du personnel sont inventés.
 - `src/scene/sky.ts` dessine le ciel, les nuages et le soleil, et donne la direction de la lumière. La position du soleil est choisie pour l'image : elle ne suit ni l'heure ni l'orientation du terrain.
 - Deux camions du matin portent un conteneur (`true` à la fin de `truck(...)` dans `sim.ts`). C'est notre hypothèse : le dossier ne donne pas l'origine des fournisseurs.
-- Deux moments s'enchaînent, 150 secondes chacun : réception le matin (7 quais), expédition l'après-midi (quais 5 à 7).
+- Deux moments s'enchaînent, 150 secondes chacun : réception le matin (6 quais), expédition l'après-midi (quais 4 à 6 dans la scène).
 - Les gestes sont accélérés et le nombre de palettes déplacées est réduit. Ce n'est pas une simulation des temps du classeur.
 - La voie des camions et la route publique sont notre proposition : le JSON ne donne pas d'accès routier. Leurs positions sont dans `ROAD`, dans `model.ts`.
 - `config/structure.json` : poteaux et charpente. C'est notre proposition : le JSON et le classeur n'ont aucun poteau. Ce n'est pas un calcul de structure.
 - Le stock affiché est le besoin au pic (`needs_at_peak`). Les emplacements remplis sont choisis au hasard, toujours les mêmes.
+- Les pieds de la mezzanine sont placés par nous (`LEG_INSET`) : le plan n'en donne pas.
 - La cour est à -1,20 m, pour mettre les remorques à niveau. Cette valeur n'est pas dans le JSON (`yard_level_m`).
 
 ## Crédits

@@ -17,7 +17,7 @@ export const ZONE: Record<string, { name: string; use: string; act: keyof typeof
   entry: { name: "Staff entrance", use: "Pedestrian access and stairs to the offices.", act: "Other" },
   cross_aisle: { name: "Main cross aisle", use: "Traffic between the front area and storage.", act: "Other" },
   rear_aisle: { name: "Rear aisle", use: "No dead-end aisles, escape route.", act: "Other" },
-  reserve: { name: "Reserve", short: "Reserve", use: "Growth, peak overflow or conveyor option.", act: "Other" },
+  reserve: { name: "Reserve", short: "Reserve", use: "Growth or peak overflow.", act: "Other" },
 };
 const MASS = "#2aa7b8", YARD = "#b07a45";
 const tint = (c: string, p: number) => `color-mix(in srgb, ${c} ${p}%, #0b0b0e)`;
@@ -52,7 +52,7 @@ export function Plan({ layout: l }: { layout: Layout }) {
   const ry = { y: Y(l.racks.row_y1), height: l.racks.row_y1 - l.racks.row_y0 };
   const hit = (rows: typeof racks) => <rect x={rows[0].x0} width={rows[rows.length - 1].x1 - rows[0].x0} {...ry} fill="transparent" />;
   const tag = (x: number, y: number, t: string, size = 2.1) => <text x={x} y={y} fontSize={size} textAnchor="middle" className="plan-tag">{t}</text>;
-  const lanes = l.mass_storage.lane_blocks;
+  const lanes = l.mass_storage.lane_blocks, belts = l.conveyors.belt_modules;
   const mid = (rows: { x0: number; x1: number }[]) => (rows[0].x0 + rows[rows.length - 1].x1) / 2;
 
   return (
@@ -96,6 +96,10 @@ export function Plan({ layout: l }: { layout: Layout }) {
             </g>
           ))}
         </g>
+        <g pointerEvents="none" stroke="#ff8a3d" fill="none" strokeWidth={0.8}>
+          {belts.items.map((b) => <line key={b.id} x1={b.x_center} x2={b.x_center} y1={Y(b.y1)} y2={Y(b.y0)} />)}
+          <polyline points={belts.collector.path.map(([x, y]) => `${x},${Y(y)}`).join(" ")} />
+        </g>
         <g className="plan-band">
           {[{ x: mid(racks), t: "Racks" }, { x: mid(pick), t: "Ground picking" }, { x: mid(lanes), t: "Mass, cans" }].map((b) => (
             <g key={b.t}><rect x={b.x - b.t.length * 0.72 - 1} y={21.6} width={b.t.length * 1.44 + 2} height={4.2} rx={2.1} fill="#000" />{tag(b.x, 24.6, b.t, 2.6)}</g>
@@ -110,7 +114,7 @@ export function Plan({ layout: l }: { layout: Layout }) {
         <i style={{ background: cur.color }} />
         <div><strong>{cur.name}{cur.area != null && `, ${num(cur.area)} m²`}</strong><p>{cur.use}</p></div>
       </figcaption>
-      <p className="note">Hover over or select an area. Green squares: fire exits. Bright yellow lines: dock doors. Purple dashes: mezzanine.</p>
+      <p className="note">Hover over or select an area. Green squares: fire exits. Bright yellow lines: dock doors. Orange lines: picking belts. Purple dashes: mezzanine.</p>
     </figure>
   );
 }

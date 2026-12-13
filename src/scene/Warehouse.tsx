@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Vector3 } from "three";
-import type { Conveyors, Layout } from "../data";
+import type { Layout, Telescopic } from "../data";
 import { CREDITS } from "../shared";
 import { Pills } from "../ui";
 import { actors, DURATION } from "./actors";
@@ -13,21 +13,22 @@ import type { ActId } from "./sim";
 import { HORIZON } from "./sky";
 import { surroundings } from "./surroundings";
 
-type View = "above" | "docks" | "road" | "aisle" | "racks" | "mass" | "belts";
+type View = "above" | "docks" | "road" | "aisle" | "racks" | "mass" | "belts" | "arms";
 const VIEWS: { id: View; label: string }[] = [
   { id: "above", label: "From above" }, { id: "docks", label: "Docks" }, { id: "road", label: "Road" }, { id: "aisle", label: "Main aisle" },
-  { id: "racks", label: "Racks" }, { id: "mass", label: "Mass storage" },
+  { id: "racks", label: "Racks" }, { id: "mass", label: "Mass storage" }, { id: "belts", label: "Picking belts" },
 ];
 
 /** Position et cible de la caméra, calculées sur le plan. À l'intérieur, on est à hauteur d'œil. */
-function shots(l: Layout, act: ActId, narrow: boolean): Record<View, [V3, V3]> {
+function shots(l: Layout, narrow: boolean): Record<View, [V3, V3]> {
   const { width_x: W } = l.building, mid = (a: { x0: number; x1: number }) => (a.x0 + a.x1) / 2;
   const cross = l.zones.find((z) => z.id === "cross_aisle") ?? { y0: 14, y1: 18 }, cy = (cross.y0 + cross.y1) / 2;
   const rack = mid(l.racks.aisles[Math.floor(l.racks.aisles.length / 2)] ?? l.racks.aisles[0]), mass = mid(l.mass_storage.access_aisles[1] ?? l.mass_storage.access_aisles[0]);
   // face aux engins qui travaillent à l'entrée des allées, sans être sur leur trajet
   const deep = l.racks.row_y0 + 12.5;
   return {
-    belts: act === "morning" ? [[l.dock_doors[1].x_center + 4.6, 7.4, 2.9], [l.dock_doors[1].x_center - 0.6, 0, 0.7]] : [[W * 0.585, 7.2, 3.4], [W * 0.47, 17.5, 0.6]],
+    belts: [[W * 0.612, 7.2, 3.6], [W * 0.49, 17.5, 0.6]],
+    arms: [[l.dock_doors[1].x_center + 4.6, 5.6, 2.7], [l.dock_doors[1].x_center - 0.6, 0, 0.7]],
     // de trois quarts pour voir le soleil ; de face sur téléphone, sinon les étiquettes se chevauchent
     above: narrow ? [[W * 0.58, -102, 46], [W * 0.49, 14, 8]] : [[W * 1.22, -74, 38], [W * 0.46, 14, 12]],
     docks: [[l.dock_doors[l.dock_doors.length - 1].x_center + 24, -27, 5], [W * 0.46, 0, 2.5]],
@@ -43,14 +44,14 @@ const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function Rig({ layout, view, closed, showStock, size, active, tags, act, playing, onEnd, veil, models, option }: {
   layout: Layout; view: { id: View; n: number }; closed: boolean; showStock: boolean; size: PalletSize; active: boolean; tags: RefObject<HTMLDivElement | null>;
-  act: ActId; playing: boolean; onEnd: () => void; veil: RefObject<HTMLDivElement | null>; models: Models | null; option: Conveyors | null;
+  act: ActId; playing: boolean; onEnd: () => void; veil: RefObject<HTMLDivElement | null>; models: Models | null; option: Telescopic | null;
 }) {
   const { camera, gl, scene, invalidate, size: px } = useThree();
   const built = useMemo(() => build(layout, size), [layout, size]);
   const cast = useMemo(() => models && actors(layout, size, models, option), [layout, size, models, option]);
   const area = useMemo(() => surroundings(layout, models), [layout, models]);
   const clock = useRef(START), opening = useRef(true), road = useRef(0);
-  const narrow = px.width < 560, cams = useMemo(() => shots(layout, act, narrow), [layout, view.id === "belts" && act, narrow]);
+  const narrow = px.width < 560, cams = useMemo(() => shots(layout, narrow), [layout, narrow]);
   const controls = useRef<OrbitControls | null>(null);
   const trip = useRef<{ t: number; p: Vector3; q: Vector3; P: Vector3; Q: Vector3 } | null>(null);
   const first = useRef(true);
@@ -127,9 +128,9 @@ function Rig({ layout, view, closed, showStock, size, active, tags, act, playing
   return null;
 }
 
-export default function Warehouse({ layout: l, size, conveyors = null }: { layout: Layout; size: PalletSize; conveyors?: Conveyors | null }) {
+export default function Warehouse({ layout: l, size, telescopic = null }: { layout: Layout; size: PalletSize; telescopic?: Telescopic | null }) {
   const [view, setView] = useState<{ id: View; n: number }>({ id: "above", n: 0 });
-  const [closed, setClosed] = useState(false), [showStock, setStock] = useState(true), [active, setActive] = useState(false), [belts, setBelts] = useState(false);
+  const [closed, setClosed] = useState(false), [showStock, setStock] = useState(true), [active, setActive] = useState(false), [option, setOption] = useState(false);
   const [act, setAct] = useState<ActId>("morning"), [playing, setPlaying] = useState(() => !still()), [seen, setSeen] = useState(true);
   const [models, setModels] = useState<Models | null>(null), [failed, setFailed] = useState(false);
   useEffect(() => { let on = true; loadModels().then((m) => on && setModels(m), () => on && setFailed(true)); return () => { on = false; }; }, []);
@@ -147,10 +148,8 @@ export default function Warehouse({ layout: l, size, conveyors = null }: { layou
     ...zone("transfer", "Transfer"), ...zone("ship", "Shipping"), ...zone("noncomp", "Non-compliant"), ...zone("facil", "Staff rooms", 3.2),
     { name: "Offices above reception", at: [(m.x0 + m.x1) / 2, (m.y0 + m.y1) / 2, m.z + 3] },
     { name: "Pallet yard", at: [(yard.x0 + yard.x1) / 2, (yard.y0 + yard.y1) / 2, 5] },
-    ...(belts && conveyors ? [
-      { name: "Telescopic conveyors", at: [conveyors.telescopic.items[1]?.x_center ?? 0, -20.5, 0] },
-      { name: "Picking belts", at: [conveyors.belt_modules.items[1]?.x_center ?? 0, 22, 7.5] },
-    ] : []),
+    { name: "Picking belts", at: [l.conveyors.belt_modules.items[1]?.x_center ?? 0, 22, 7.5] },
+    ...(option && telescopic ? [{ name: "Telescopic conveyors", at: [telescopic.items[1]?.x_center ?? 0, -20.5, 0] }] : []),
     ...l.dock_doors.map((d) => ({ name: d.id, at: [d.x_center, -3, 0] })),
   ];
   const acts: { id: ActId; label: string }[] = [{ id: "morning", label: `Receiving, ${l.operations.reception_window}` }, { id: "afternoon", label: `Shipping, ${l.operations.shipping_window}` }];
@@ -158,13 +157,13 @@ export default function Warehouse({ layout: l, size, conveyors = null }: { layou
   return (
     <div className="scene">
       <div className="scene-bar">
-        <Pills label="Choose a view" value={view.id} options={belts ? [...VIEWS, { id: "belts" as const, label: "Conveyors" }] : VIEWS} onChange={go} />
+        <Pills label="Choose a view" value={view.id} options={option ? [...VIEWS, { id: "arms" as const, label: "Telescopic conveyors" }] : VIEWS} onChange={go} />
         <Pills label="Choose a time of day" value={act} options={acts} onChange={setAct} />
         <div className="scene-toggles">
           <label><input type="checkbox" checked={playing} onChange={(e) => setPlaying(e.target.checked)} />Movement</label>
           <label><input type="checkbox" checked={closed} onChange={(e) => setClosed(e.target.checked)} />Walls and roof</label>
           <label><input type="checkbox" checked={showStock} onChange={(e) => setStock(e.target.checked)} />Stock</label>
-          {conveyors && <label><input type="checkbox" checked={belts} onChange={(e) => { setBelts(e.target.checked); if (!e.target.checked && view.id === "belts") go("above"); }} />Conveyor option</label>}
+          {telescopic && <label><input type="checkbox" checked={option} onChange={(e) => { setOption(e.target.checked); if (!e.target.checked && view.id === "arms") go("above"); }} />Telescopic conveyor option</label>}
         </div>
       </div>
       <div className="scene-view" ref={frame} tabIndex={0} role="group" aria-label={`3D model of the warehouse, ${b.width_x} by ${b.depth_y} metres. Arrow keys move the view.`}
@@ -173,14 +172,15 @@ export default function Warehouse({ layout: l, size, conveyors = null }: { layou
           <color attach="background" args={[HORIZON]} />
           <fog attach="fog" args={[HORIZON, 180, 900]} />
           <hemisphereLight args={["#f4f7ff", "#4a4d55", 1.5]} />
-          <Rig models={models} option={belts ? conveyors : null} layout={l} view={view} closed={closed} showStock={showStock} size={size} active={active} tags={tags}
+          <Rig models={models} option={option ? telescopic : null} layout={l} view={view} closed={closed} showStock={showStock} size={size} active={active} tags={tags}
             act={act} playing={playing && seen} onEnd={() => setAct((a) => (a === "morning" ? "afternoon" : "morning"))} veil={veil} />
         </Canvas>
         {!models && <p className="scene-wait" role="status">{failed ? "The 3D models could not be loaded. Reload the page to try again." : "Loading the trucks and the team"}</p>}
         <div className="scene-veil" ref={veil} aria-hidden="true" />
         <div className="scene-tags" ref={tags} aria-hidden="true">{labels.map((t) => <span key={t.name} data-at={t.at.join(",")} className={/^D\d/.test(t.name) ? "dock" : undefined}>{t.name}</span>)}</div>
       </div>
-      {belts && <p className="scene-option"><strong>Conveyor option, not part of the base offer.</strong> Positions come from layout v3. Belt height is our assumption. At floor level the belts close the main aisle, so reach trucks stay on each side and pallets from the racks reach shipping along the docks. <a href="#costs">See the figures</a></p>}
+      <p className="note">The three picking belts are part of the base offer. Their positions come from the layout, their height is our assumption. At floor level they close the main aisle, so reach trucks stay on each side and pallets from the west racks reach shipping along the docks.</p>
+      {option && <p className="scene-option"><strong>Telescopic conveyor option, not part of the base offer.</strong> Three conveyors unload the bulk boxes at docks 1 to 3. Their positions come from layout v3. <a href="#costs">See the figures</a></p>}
       <p className="note">Drag to turn, use the arrow keys or right-drag to move. Click the scene first to zoom with the wheel. Movements are sped up, so the pace is not the one in the workbook.</p>
       <p className="note">The surroundings copy the street plan of the Bois Chaland business park in Lisses, Essonne (<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>). They are scenery, not the chosen site: heights and colours are ours. The road, its traffic and the two container trucks are our assumptions. 3D models, lightened for this page: container truck by Alien1974555, white trucks by ULS Freight, hand pallet truck by ROY, worker by LasquetiSpice (all Sketchfab, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Road traffic: pack shared by ModelzRipper on Sketchfab (CC BY-NC 4.0). <a href={CREDITS}>Links and changes made</a></p>
     </div>

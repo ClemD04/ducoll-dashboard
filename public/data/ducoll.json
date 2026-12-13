@@ -1,9 +1,10 @@
 {
  "meta": {
-  "exportedAt": "2026-12-13T20:23:09+01:00",
-  "workbook": "Warehouse Project Master Copy.xlsm",
-  "workbookModified": "2026-12-13T13:36:51",
-  "workbookSha256": "86184d25271af9248189b2edf3168a12bd6aa806eefdd0956f7d60b010457e81",
+  "exportedAt": "2026-12-13T23:17:14+01:00",
+  "workbook": "Warehouse_Project_Master_Copy_Day4.xlsm",
+  "workbookModified": "2026-12-13T13:51:22",
+  "workbookSha256": "c978f71a2bd78769afa0f6ae32e4b88ecb9a5aff0a6f471a3585b40ec8f60e39",
+  "layout": "warehouse_layout_v4.json",
   "missing": []
  },
  "inputs": {
@@ -106,6 +107,10 @@
   "bulk_boxes_per_truck": {
    "value": 877,
    "source": "Inputs!B60"
+  },
+  "freed_pallets": {
+   "value": 13350,
+   "source": "Inputs!B39"
   },
   "kpi_dashboards": {
    "value": 12,
@@ -561,7 +566,7 @@
    "units": 216000,
    "seconds": 145,
    "hours": 8700.0,
-   "cost": 213891.21969384744,
+   "cost": 209971.0824915789,
    "roles": {
     "picker": 0.8,
     "supervisor": 0.2
@@ -574,43 +579,43 @@
    "units": 10800,
    "seconds": 15,
    "hours": 45.0,
-   "cost": 1027.6259722766245,
+   "cost": 1002.2802576067849,
    "roles": {
     "picker": 1
    }
   },
   {
-   "name": "Box picking <10 kg with trolley and one pallet",
+   "name": "Box picking <10 kg – belt conveyor, picking per order",
    "activity": "Preparation",
    "unit": "box prepared",
    "units": 36075.88868518335,
-   "seconds": 25,
-   "hours": 250.5270047582177,
-   "cost": 5721.067929915867,
+   "seconds": 15,
+   "hours": 150.31620285493062,
+   "cost": 3347.976944886969,
    "roles": {
     "picker": 1
    }
   },
   {
-   "name": "Box picking 10–20 kg with trolley and one pallet",
+   "name": "Box picking 10–20 kg – belt conveyor, picking per order",
    "activity": "Preparation",
    "unit": "box prepared",
    "units": 418250.2741918299,
-   "seconds": 28,
-   "hours": 3253.057688158677,
-   "cost": 74287.25710368909,
+   "seconds": 20,
+   "hours": 2323.612634399055,
+   "cost": 51753.57932853033,
    "roles": {
     "picker": 1
    }
   },
   {
-   "name": "Box picking >20 kg with trolley and one pallet",
+   "name": "Box picking >20 kg – belt conveyor, picking per order",
    "activity": "Preparation",
    "unit": "box prepared",
    "units": 85673.83712298676,
-   "seconds": 90,
-   "hours": 2141.8459280746692,
-   "cost": 48911.47787343247,
+   "seconds": 50,
+   "hours": 1189.9144044859272,
+   "cost": 26502.83813018176,
    "roles": {
     "picker": 1
    }
@@ -622,7 +627,7 @@
    "units": 540000,
    "seconds": 5,
    "hours": 750.0,
-   "cost": 17127.09953794374,
+   "cost": 16704.670960113082,
    "roles": {
     "picker": 1
    }
@@ -634,14 +639,14 @@
    "units": 10800,
    "seconds": 70,
    "hours": 210.0,
-   "cost": 4795.587870624247,
+   "cost": 4677.307868831663,
    "roles": {
     "picker": 1
    }
   },
   {
    "name": "Barcode scanning control of homogeneous pallet preparations",
-   "activity": "Shipping",
+   "activity": "Preparation",
    "unit": "homogenous pallet sent",
    "units": 37150,
    "seconds": 15,
@@ -666,7 +671,7 @@
   },
   {
    "name": "Pallet wrapping",
-   "activity": "Shipping",
+   "activity": "Preparation",
    "unit": "pallet sent",
    "units": 10800,
    "seconds": 160,
@@ -753,7 +758,7 @@
   },
   {
    "name": "Processing picking instructions",
-   "activity": "Administration",
+   "activity": "Preparation",
    "unit": "order",
    "units": 14400,
    "seconds": 30,
@@ -792,7 +797,7 @@
   },
   {
    "name": "Perpetual inventory",
-   "activity": "Administration",
+   "activity": "Storage",
    "unit": "pallets location (ground and rack)",
    "units": 4500,
    "seconds": 55,
@@ -807,7 +812,7 @@
   },
   {
    "name": "Cross-checked / disputed inventories",
-   "activity": "Administration",
+   "activity": "Storage",
    "unit": "pallets location (ground and rack)",
    "units": 18000,
    "seconds": 120,
@@ -822,7 +827,7 @@
   },
   {
    "name": "Generating packing lists",
-   "activity": "Administration",
+   "activity": "Shipping",
    "unit": "shipment",
    "units": 16460.916319072334,
    "seconds": 200,
@@ -922,7 +927,7 @@
   },
   {
    "name": "Stacking and loading excess 100x120 pallets for resale",
-   "activity": "Receiving",
+   "activity": "Shipping",
    "unit": "freed pallet 100x120",
    "units": 13350,
    "seconds": 15,
@@ -1028,10 +1033,10 @@
   {
    "id": "picker",
    "label": "Order pickers",
-   "hours": 13610.430620991565,
-   "employees": 12,
+   "hours": 11628.843241739913,
+   "employees": 10,
    "salary": 25900.8,
-   "cost": 310809.6
+   "cost": 259008
   },
   {
    "id": "admin",
@@ -1050,8 +1055,8 @@
    "cost": 149952
   }
  ],
- "staffTotal": 44,
- "staffHours": 50165.14817490845,
+ "staffTotal": 42,
+ "staffHours": 48183.5607956568,
  "opening": {
   "days": {
    "value": 246,
@@ -1062,67 +1067,64 @@
    "source": "Opening Hours!B3"
   },
   "people_avg": {
-   "value": 9,
+   "value": 14,
    "source": "Opening Hours!B8"
   },
   "people_peak": {
-   "value": 12,
+   "value": 16,
    "source": "Opening Hours!B9"
   },
-  "fte": {
-   "value": 22.8,
+  "staff": {
+   "value": 42,
    "source": "Opening Hours!B11"
   },
   "work_hours": {
-   "value": 27929,
+   "value": 48183.5607956568,
    "source": "Opening Hours!B7"
   },
   "forklifts": {
    "value": 2,
    "source": "Opening Hours!B10"
+  }
+ },
+ "temps": {
+  "hours": {
+   "value": 895.5815008899078,
+   "source": "Personnel Costs!B30"
   },
-  "monthly_hours": [
-   2566,
-   1571,
-   2596,
-   2638,
-   2639,
-   2234,
-   2461,
-   2518,
-   2636,
-   2022,
-   2054,
-   1993
+  "cost": {
+   "value": 19661.552801117577,
+   "source": "Personnel Costs!B31"
+  },
+  "monthly_needed": [
+   2349.206241373041,
+   1722.7512436735635,
+   1973.3332427533549,
+   2114.2856172357374,
+   2239.5766167756324,
+   1754.0739935585377,
+   1675.767118846103,
+   1722.7512436735635,
+   2286.5607416030934,
+   2004.6559926383286,
+   2114.2856172357374,
+   1957.6718678108678
   ],
-  "monthly_people": [
-   10,
-   6,
-   9,
-   9,
-   12,
-   8,
-   9,
-   9,
-   9,
-   7,
-   8,
-   7
+  "monthly_temps": [
+   307.5395747063742,
+   0,
+   0,
+   72.61895056907065,
+   197.90995010896563,
+   0,
+   0,
+   0,
+   244.8940749364267,
+   0,
+   72.61895056907065,
+   0
   ],
-  "monthly_days": [
-   20,
-   20,
-   22,
-   21,
-   16,
-   22,
-   21,
-   21,
-   22,
-   22,
-   20,
-   21
-  ]
+  "source": "Personnel Costs"
  },
  "timetable": [
   {
@@ -1195,7 +1197,7 @@
  "equipment": [
   {
    "name": "Pallet Jack/Order Picker",
-   "hours": 21543.08683642227,
+   "hours": 19561.499457170616,
    "units": 12,
    "price": 451.5,
    "life": 5,
@@ -1264,6 +1266,15 @@
    "life": 5,
    "maintenance": 0.05,
    "cost": 7500
+  },
+  {
+   "name": "Belt conveyor – picking per order",
+   "hours": null,
+   "units": 3,
+   "price": 12000,
+   "life": 5,
+   "maintenance": 0.05,
+   "cost": 9000
   }
  ],
  "inventory": [
@@ -1318,15 +1329,15 @@
  ],
  "costs": {
   "personnel": {
-   "value": 1199445.6,
+   "value": 1147644,
    "source": "Task Costs!B4"
   },
   "consumables": {
-   "value": 298412.6248928572,
+   "value": 307412.6248928572,
    "source": "Equipment & Inventory Costs!B18"
   },
   "equipment_inventory": {
-   "value": 298412.6248928572,
+   "value": 307412.6248928572,
    "source": "Task Costs!B2"
   },
   "forklifts": {
@@ -1342,40 +1353,64 @@
    "source": "Total Cost!B3"
   },
   "total": {
-   "value": 2048377.9898928574,
+   "value": 1978512.9426939748,
    "source": "Total Cost!B4"
   },
-  "price": {
-   "value": null,
-   "source": "not in the workbook"
+  "temps": {
+   "value": 19661.552801117577,
+   "source": "Task Costs!B6"
   },
-  "margin": {
-   "value": null,
-   "source": "not in the workbook"
+  "resale": {
+   "value": -46725,
+   "source": "Task Costs!B7"
+  },
+  "price": {
+   "value": 2235607.8448519493,
+   "source": "Pricing!B7"
+  },
+  "overhead": {
+   "value": 156492.54913963645,
+   "source": "Pricing!B8"
+  },
+  "ebit": {
+   "value": 100602.35301833772,
+   "source": "Pricing!B9"
+  },
+  "overhead_share": {
+   "value": 0.07,
+   "source": "Pricing!B3"
+  },
+  "ebit_share": {
+   "value": 0.045,
+   "source": "Pricing!B4"
+  },
+  "markup": {
+   "value": 0.129943502824859,
+   "source": "Pricing!B12"
   },
   "per_outbound_pallet": {
-   "value": 42.7190404565768,
+   "value": 41.262000890385295,
    "source": "calculation: total cost ÷ pallets shipped"
   }
  },
  "footprint": {
   "standard": {
-   "quay": 361.6767000000001,
+   "quay": 269.6166,
    "storage": 13671.000000000002,
-   "specific": 876,
+   "specific": 978,
    "admin": 200,
    "sections": 3,
    "rent": 756000,
-   "total": 15108.676700000002
+   "total": 15118.616600000001
   },
   "tall": {
-   "quay": 361.6767000000001,
-   "storage": 3504.53033627451,
-   "specific": 876,
+   "quay": 269.6166,
+   "storage": 3511.8142857142857,
+   "specific": 978,
    "admin": 200,
    "sections": 1,
    "rent": 252000,
-   "total": 4942.20703627451
+   "total": 4959.430885714286
   },
   "selected": "Tall Forklift",
   "rent_per_m2": {
@@ -1386,74 +1421,46 @@
  },
  "quays": {
   "needed": {
-   "value": 7,
-   "source": "calculation: the larger of inbound and outbound docks (Quay Size Calculator)"
-  },
-  "inbound": {
-   "value": 7,
-   "source": "Quay Size Calculator!B14"
-  },
-  "outbound": {
-   "value": 3,
-   "source": "Quay Size Calculator!B23"
-  },
-  "trucks_peak_day": {
-   "value": 7.5,
-   "source": "Quay Size Calculator!B6"
+   "value": 6,
+   "source": "Quay Size Calculator!B15"
   },
   "trucks_design_day": {
-   "value": 13.5,
-   "source": "Quay Size Calculator!B9"
+   "value": 10.238612787525831,
+   "source": "Quay Size Calculator!B10"
   },
   "reception_hours": {
-   "value": 7,
-   "source": "Quay Size Calculator!B21"
-  },
-  "truck_hours": {
-   "value": 6.87,
+   "value": 6,
    "source": "Quay Size Calculator!B11"
-  },
-  "unloaders": {
-   "value": 2,
-   "source": "Quay Size Calculator!B12"
   },
   "dock_hours": {
    "value": 3.435,
-   "source": "Quay Size Calculator!B13"
+   "source": "Quay Size Calculator!B20"
   },
   "area": {
-   "value": 361.6767000000001,
-   "source": "Quay Size Calculator!B28"
+   "value": 269.6166,
+   "source": "Quay Size Calculator!B22"
   }
  },
  "storage": {
   "pallet_width": {
    "value": 0.8,
-   "source": "Pallet Dimensions!B1"
+   "source": "warehouse_layout_v4.json"
   },
   "pallet_length": {
    "value": 1.2,
-   "source": "Pallet Dimensions!B2"
+   "source": "warehouse_layout_v4.json"
   },
   "pallet_height": {
    "value": 1.6,
-   "source": "Pallet Dimensions!B3"
-  },
-  "lane_depth": {
-   "value": 3,
-   "source": "Storage or Picking Calc!B22"
-  },
-  "lane_height": {
-   "value": 3,
-   "source": "Storage or Picking Calc!B23"
-  },
-  "lane_fill": {
-   "value": 0.85,
-   "source": "Storage or Picking Calc!B24"
+   "source": "warehouse_layout_v4.json"
   },
   "mass_pallets": {
-   "value": 1929,
-   "source": "Storage or Picking Calc!B26"
+   "value": 1928.5714285714284,
+   "source": "Storage or Picking Calc!B24"
+  },
+  "mass_area": {
+   "value": 0.6,
+   "source": "Storage or Picking Calc!B25"
   }
  },
  "network": [
@@ -1776,11 +1783,11 @@
     "name": "Picking productivity",
     "definition": "Boxes picked per picker-hour",
     "op": "≥",
-    "target": 40,
+    "target": 46,
     "unit": "boxes/h",
     "basis": "Model (picker hours)",
     "baseline": {
-     "value": 39.67545296966212,
+     "value": 46.43626100846854,
      "source": "calculation: boxes picked ÷ order picker hours (Personnel Costs)"
     }
    },
@@ -1815,11 +1822,11 @@
     "name": "Trucks per quay per day",
     "definition": "Inbound and outbound trucks ÷ quays ÷ opening days",
     "op": "≈",
-    "target": 1.8,
+    "target": 2.1,
     "unit": "trucks",
     "basis": "Model volume",
     "baseline": {
-     "value": 1.7926829268292683,
+     "value": 2.091463414634146,
      "source": "calculation: (inbound + outbound trucks) ÷ opening days ÷ quays"
     }
    }
@@ -1832,7 +1839,7 @@
     "order_accuracy": 99.7,
     "stock_accuracy": 98.6,
     "dock_to_stock": 3.2,
-    "picking": 40,
+    "picking": 47,
     "ean": 3.8,
     "destroyed": 17
    },
@@ -1852,18 +1859,18 @@
      98.1
     ],
     "picking": [
-     39.7,
-     40.0,
-     39.4,
-     38.6,
-     39.1,
-     38.5,
-     39.8,
-     41.3,
-     39.1,
-     38.9,
-     40.3,
-     40.1
+     46.0,
+     46.4,
+     45.6,
+     44.8,
+     45.4,
+     44.6,
+     46.1,
+     47.9,
+     45.3,
+     45.1,
+     46.7,
+     46.5
     ]
    }
   }
@@ -1871,29 +1878,8 @@
  "checks": [
   {
    "tab": "costs",
-   "level": "manque",
-   "title": "No price in the workbook",
-   "detail": "The workbook gives the cost, but no proposed price and no margin. As soon as a “price” or “margin” row exists in the Total Cost sheet, the export picks it up.",
-   "source": "Total Cost"
-  },
-  {
-   "tab": "resources",
    "level": "ecart",
-   "title": "Headcount: 44 employees or 22.8 full-time equivalents",
-   "detail": "Personnel Costs counts 50,165 h per year, Opening Hours 27,929 h (typed in by hand). The cost is based on the first one.",
-   "source": "Personnel Costs / Opening Hours"
-  },
-  {
-   "tab": "overview",
-   "level": "ecart",
-   "title": "Docks: 7 or 8",
-   "detail": "The dock calculation uses 7 reception hours per day, the Timetable gives 6. With 6 hours, the same formula gives 8 docks.",
-   "source": "Quay Size Calculator / Timetable"
-  },
-  {
-   "tab": "costs",
-   "level": "ecart",
-   "title": "Picker briefing: €213,891 per year",
+   "title": "Picker briefing: €209,971 per year",
    "detail": "145 s counted for every order line (216,000), which is 8,700 h and 18% of staff cost. Counted per order, there would be 14,400 briefings.",
    "source": "Chosen Tasks"
   },
@@ -1919,11 +1905,11 @@
    "source": "References_SKU Calculator / Inputs"
   },
   {
-   "tab": "costs",
+   "tab": "overview",
    "level": "ecart",
-   "title": "Conveyor option: the belts close the main aisle",
-   "detail": "In layout v3, belts B1, B2, B3 cross the main aisle and no height is given. At floor level, reach trucks can no longer drive from the west racks to shipping.",
-   "source": "warehouse_layout_v3.json"
+   "title": "The picking belts close the main aisle",
+   "detail": "In the layout, belts B1, B2, B3 cross the main aisle and no height is given. At floor level, reach trucks can only go from the west racks to the east side by the rear aisle. They also need 2.94 m and do not fit beside a belt, so they cannot refill these 3 picking aisles.",
+   "source": "warehouse_layout_v4.json"
   }
  ],
  "exhibits": {
@@ -1964,159 +1950,76 @@
    "date": "2026-12-13"
   }
  },
- "conveyors": {
+ "telescopic": {
   "scene": {
-   "telescopic": {
-    "count": 3,
-    "doors": [
-     "D1",
-     "D2",
-     "D3"
-    ],
-    "items": [
-     {
-      "id": "T1",
-      "door": "D1",
-      "x_center": 18.79,
-      "y_trailer_end": -15.5,
-      "y_head": 1.2,
-      "width": 1.1,
-      "handlers": 3,
-      "note": "telescopic conveyor into the trailer; 2 handlers unload, 1 builds pallets at the dock end"
-     },
-     {
-      "id": "T2",
-      "door": "D2",
-      "x_center": 27.79,
-      "y_trailer_end": -15.5,
-      "y_head": 1.2,
-      "width": 1.1,
-      "handlers": 3,
-      "note": "telescopic conveyor into the trailer; 2 handlers unload, 1 builds pallets at the dock end"
-     },
-     {
-      "id": "T3",
-      "door": "D3",
-      "x_center": 36.79,
-      "y_trailer_end": -15.5,
-      "y_head": 1.2,
-      "width": 1.1,
-      "handlers": 3,
-      "note": "telescopic conveyor into the trailer; 2 handlers unload, 1 builds pallets at the dock end"
-     }
-    ],
-    "price_eur": 60000,
-    "annual_cost_eur": 15000,
-    "time_saved": 0.3,
-    "rule": "bulk-box trucks dock at D1 to D3; 3 handlers per conveyor"
-   },
-   "belt_modules": {
-    "count": 3,
-    "items": [
-     {
-      "id": "B1",
-      "x_center": 41.58,
-      "y0": 15.3,
-      "y1": 53.1,
-      "width": 0.8,
-      "pickers": 1,
-      "note": "belt module along one picking aisle, one picker per module, boxes picked per order"
-     },
-     {
-      "id": "B2",
-      "x_center": 47.09,
-      "y0": 15.3,
-      "y1": 53.1,
-      "width": 0.8,
-      "pickers": 1,
-      "note": "belt module along one picking aisle, one picker per module, boxes picked per order"
-     },
-     {
-      "id": "B3",
-      "x_center": 52.61,
-      "y0": 15.3,
-      "y1": 53.1,
-      "width": 0.8,
-      "pickers": 1,
-      "note": "belt module along one picking aisle, one picker per module, boxes picked per order"
-     }
-    ],
-    "collector": {
-     "path": [
-      [
-       41.58,
-       15.3
-      ],
-      [
-       53.0,
-       15.3
-      ],
-      [
-       53.0,
-       9.0
-      ]
-     ],
-     "width": 0.8,
-     "end_station": {
-      "x": 53.0,
-      "y": 7.6,
-      "note": "order pallets built here, then wrapped and staged for shipping"
-     }
+   "count": 3,
+   "doors": [
+    "D1",
+    "D2",
+    "D3"
+   ],
+   "items": [
+    {
+     "id": "T1",
+     "door": "D1",
+     "x_center": 18.79,
+     "y_trailer_end": -15.5,
+     "y_head": 1.2,
+     "width": 1.1,
+     "handlers": 3,
+     "note": "telescopic conveyor into the trailer; 2 handlers unload, 1 builds pallets at the dock end"
     },
-    "price_eur": 12000,
-    "annual_cost_eur": 3000,
-    "rule": "one picker per module, picking per order, order pallets built at the end of the belt"
-   }
+    {
+     "id": "T2",
+     "door": "D2",
+     "x_center": 27.79,
+     "y_trailer_end": -15.5,
+     "y_head": 1.2,
+     "width": 1.1,
+     "handlers": 3,
+     "note": "telescopic conveyor into the trailer; 2 handlers unload, 1 builds pallets at the dock end"
+    },
+    {
+     "id": "T3",
+     "door": "D3",
+     "x_center": 36.79,
+     "y_trailer_end": -15.5,
+     "y_head": 1.2,
+     "width": 1.1,
+     "handlers": 3,
+     "note": "telescopic conveyor into the trailer; 2 handlers unload, 1 builds pallets at the dock end"
+    }
+   ],
+   "price_eur": 60000,
+   "annual_cost_eur": 15000,
+   "time_saved": 0.3,
+   "rule": "bulk-box trucks dock at D1 to D3; 3 handlers per conveyor"
   },
-  "roles": [
-   {
-    "id": "handler",
-    "label": "Handlers",
-    "base": 20,
-    "option": 17
-   },
-   {
-    "id": "driver",
-    "label": "Forklift drivers",
-    "base": 5,
-    "option": 5
-   },
-   {
-    "id": "picker",
-    "label": "Order pickers",
-    "base": 12,
-    "option": 10
-   },
-   {
-    "id": "admin",
-    "label": "Admin and control",
-    "base": 3,
-    "option": 3
-   },
-   {
-    "id": "supervisor",
-    "label": "Supervisors",
-    "base": 4,
-    "option": 4
-   }
-  ],
-  "staff": 39,
-  "personnel": 1072497.6,
-  "equipment": 54000,
-  "saving": 72948.0,
-  "total": 1975429.9898928574,
+  "count": 3,
   "price": 60000,
   "time_saved": 0.3,
-  "limits": {
-   "time": 0.22,
-   "price": 81000.0
-  },
-  "cuts_aisle": [
-   "B1",
-   "B2",
-   "B3"
+  "bulk_boxes": 1337700,
+  "equipment": 45000.0,
+  "saving": 41507.602527938114,
+  "range": [
+   {
+    "price": 30000,
+    "saving": 64007.602527938114
+   },
+   {
+    "price": 120000,
+    "saving": -3492.397472061886
+   }
   ],
-  "bulk_boxes": 1337700.0,
-  "source": "warehouse_layout_v3.json for staff and equipment, Personnel Costs for salaries, Conveyor_corrections_1225h.xlsx for the limits"
+  "handlers": {
+   "base": 20,
+   "option": 17
+  },
+  "limits": {
+   "price": 115343.47003725082,
+   "time": 0.209
+  },
+  "belts_saving": 33849.17093267032,
+  "source": "Bulk Unloading, Personnel Costs (wages with employer charges), Conveyor_common_base.xlsx for the price range"
  }
 }

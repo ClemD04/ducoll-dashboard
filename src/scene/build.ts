@@ -3,7 +3,7 @@ import { ACCENT, ACTIVITIES, type Layout } from "../data";
 import { ZONE } from "../Plan";
 import { LIGHT } from "./sky";
 import { plot } from "../../config/surroundings.json";
-import { DECK, frame, rackSteel, ROAD, stock, trusses, TRUSS, walls, YARD, type Bar, type Box, type Pallet, type PalletSize, type Side, type V3 } from "./model";
+import { DECK, frame, LEG_INSET, rackSteel, ROAD, stock, trusses, TRUSS, walls, YARD, type Bar, type Box, type Pallet, type PalletSize, type Side, type V3 } from "./model";
 
 /** Repère du JSON (z vers le haut) vers repère three.js (y vers le haut). */
 export const at = ([x, y, z]: V3) => new T.Vector3(x, z, -y);
@@ -177,7 +177,7 @@ export function build(l: Layout, size: PalletSize): Built {
 
   // bureaux en mezzanine
   const m = l.mezzanine, violet = ACTIVITIES.Administration.color, top = m.z + 2.7;
-  const legs = [m.x0 + 0.2, (2 * m.x0 + m.x1) / 3, (m.x0 + 2 * m.x1) / 3, m.x1 - 0.2].flatMap((x) => [m.y0 + 0.2, m.y1 - 0.2].map((y): Box => [x - 0.1, x + 0.1, y - 0.1, y + 0.1, 0, m.z - 0.2]));
+  const legs = [m.x0 + 0.2, (2 * m.x0 + m.x1) / 3, (m.x0 + 2 * m.x1) / 3, m.x1 - 0.2].flatMap((x) => [m.y0 + LEG_INSET, m.y1 - 0.2].map((y): Box => [x - 0.1, x + 0.1, y - 0.1, y + 0.1, 0, m.z - 0.2]));
   add(boxes([[m.x0, m.x1, m.y0, m.y1, m.z - 0.2, m.z]], mat("#c4c7ce")), boxes(legs, steel));
   const edge = (z0: number, z1: number, t: number): Box[] => [[m.x0, m.x1, m.y0, m.y0 + t, z0, z1], [m.x0, m.x1, m.y1 - t, m.y1, z0, z1], [m.x0, m.x0 + t, m.y0, m.y1, z0, z1], [m.x1 - t, m.x1, m.y0, m.y1, z0, z1]];
   add(boxes([...edge(m.z, m.z + 0.9, 0.1), ...edge(top - 0.15, top, 0.1)], mat(violet)));

@@ -1,15 +1,16 @@
-import { clear, eur, FIRST, MIX, MONTHS, num, pct, sum, type Data } from "../data";
+import { clear, eur, MIX, MONTHS_LONG, num, PAIR, pct, sum, type Data } from "../data";
 import { Crew, DotNumber, Monthly } from "../charts";
 import { fact, Facts, Table, TabChecks, Tile } from "../ui";
 
 export function Resources({ data: d }: { data: Data }) {
   const o = d.opening, f = d.forklift;
-  const peak = o.monthly_people.reduce<number>((k, v, i, a) => ((v ?? 0) > (a[k] ?? 0) ? i : k), 0);
+  const t = d.temps, peak = t.monthly_needed.reduce<number>((k, v, i, a) => ((v ?? 0) > (a[k] ?? 0) ? i : k), 0);
+  const own = t.monthly_needed.map((v, i) => (v == null ? null : v - (t.monthly_temps[i] ?? 0)));
   return (
     <>
-      <h1>{num(d.staffTotal)} employees, {num(f.count)} forklifts and {num(sum(d.equipment.map((e) => e.units)))} pieces of equipment to run the site</h1>
+      <h1>{num(d.staffTotal)} permanent employees, {num(f.count)} forklifts and {num(sum(d.equipment.map((e) => e.units)))} pieces of equipment to run the site</h1>
       <div className="bento">
-        <Tile title="Employees by role" span={7} hue="violet" source="Personnel Costs. Headcount rounded to whole people.">
+        <Tile title="Permanent employees by role" span={7} hue="violet" source="Personnel Costs. Headcount rounded to whole people.">
           <div className="hero-line"><DotNumber text={num(d.staffTotal)} /><p className="note">One line per person,<br />one group per role</p></div>
           <Crew staff={d.staff} tall />
           <Table rows={d.staff} cols={[
@@ -17,12 +18,12 @@ export function Resources({ data: d }: { data: Data }) {
             { head: "Cost per employee", num: true, cell: (s) => eur(s.salary) }, { head: "Cost per year", num: true, cell: (s) => eur(s.cost) },
           ]} total={["Total", num(d.staffTotal), num(d.staffHours), "", eur(d.costs.personnel.value)]} />
         </Tile>
-        <Tile title="People per shift" span={5} source="Opening Hours"
-          note={`Peak in ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][peak]}. Peaks are planned with temporary staff.`}>
-          <Monthly kind="stack" unit="people" height={230} peak={peak} series={[{ name: "People per shift", color: FIRST, values: o.monthly_people }]} />
+        <Tile title="Temporary staff in peak months" span={5} source="Personnel Costs, Opening Hours"
+          note={`Handler hours per month. Temporary staff cover what the ${num(d.staff.find((s) => s.id === "handler")?.employees)} permanent handlers cannot. The busiest month is ${MONTHS_LONG[peak]}.`}>
+          <Monthly kind="stack" unit="hours" height={230} series={[{ name: "Permanent handlers", color: PAIR[0], values: own }, { name: "Temporary staff", color: PAIR[1], values: t.monthly_temps }]} />
           <Facts items={[
-            fact("Average per shift", o.people_avg, num), fact("Peak per shift", o.people_peak, num),
-            { label: "Working days in the peak month", value: num(o.monthly_days[peak]), detail: MONTHS[peak], source: "Opening Hours" },
+            fact("Temporary hours per year", t.hours, (v) => (v == null ? num(v) : `about ${num(v)} h`)), fact("Temporary staff cost per year", t.cost, eur),
+            fact("People per shift, average day", o.people_avg, num, "permanent staff"), fact("People per shift, busiest day", o.people_peak, num, "temporary staff included"),
           ]} />
         </Tile>
         <Tile title="Reach trucks" source={f.source} span={12} hue="blue"
@@ -38,7 +39,7 @@ export function Resources({ data: d }: { data: Data }) {
             { head: "Item", cell: (e) => clear(e.name) }, { head: "Quantity", num: true, cell: (e) => num(e.units) },
             { head: "Unit price", num: true, cell: (e) => eur(e.price) }, { head: "Service life", num: true, cell: (e) => `${num(e.life)} years` },
             { head: "Maintenance", num: true, cell: (e) => (e.maintenance ? pct(e.maintenance) : "not counted") },
-            { head: "Hours per year", num: true, cell: (e) => num(e.hours) }, { head: "Cost per year", num: true, cell: (e) => eur(e.cost) },
+            { head: "Hours per year", num: true, cell: (e) => (e.hours == null ? "not counted" : num(e.hours)) }, { head: "Cost per year", num: true, cell: (e) => eur(e.cost) },
           ]} total={["Total", num(sum(d.equipment.map((e) => e.units))), "", "", "", "", eur(sum(d.equipment.map((e) => e.cost)))]} />
         </Tile>
         <TabChecks checks={d.checks} tab="resources" />

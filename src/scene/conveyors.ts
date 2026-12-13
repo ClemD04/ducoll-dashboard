@@ -1,13 +1,13 @@
 import * as T from "three";
-import type { Conveyors, Layout } from "../data";
+import type { Layout, Telescopic } from "../data";
 import { cartonSide } from "./build";
 import type { Person, Stance } from "./models";
 import { box, C, join, pair, rod, wheel } from "./parts";
 import { builderAt, type Act, type ActId, type Truck } from "./sim";
 
 /**
- * Option convoyeurs, dessinée à partir du bloc `conveyors` du plan v3 : trois tapis télescopiques aux quais 1 à 3,
- * trois tapis dans les allées de picking et un tapis collecteur. Le plan ne donne aucune hauteur : `TOP` est notre choix.
+ * Les tapis. Ceux de picking, dans trois allées avec un collecteur, font partie de l'offre et du plan. Les trois tapis
+ * télescopiques des quais 1 à 3 sont une option, absente au départ. Le plan ne donne aucune hauteur : `TOP` est notre choix.
  * Comme le reste de la scène, chaque position est une fonction du temps `t`.
  */
 const TOP = 0.92, LOW = 0.78, BOX = { l: 0.36, w: 0.3, h: 0.28 };
@@ -20,15 +20,15 @@ const swing = (u: number) => (u < 0.5 ? ease((u - 0.14) / 0.32) : 1 - ease((u - 
 const holding = (u: number) => u > 0.1 && u < 0.5;
 const SOUTH = -Math.PI / 2, NORTH = Math.PI / 2;
 
-export interface Belts { group: T.Group; update: (id: ActId, t: number) => void; dispose: () => void }
+export interface Moving { group: T.Group; update: (id: ActId, t: number) => void; dispose: () => void }
 interface Hand { p: Person; load: T.Mesh }
 
-export function conveyors(c: Conveyors, l: Layout, acts: Record<ActId, Act>, o: {
+export function conveyors(telescopic: Telescopic | null, l: Layout, acts: Record<ActId, Act>, o: {
   paint: T.Material; cartons: T.Material; worker: (into: T.Object3D, stance: Stance) => Person;
-}): Belts {
+}): Moving {
   const group = new T.Group(), made: T.BufferGeometry[] = [], own = <G extends T.BufferGeometry>(g: G) => { made.push(g); return g; };
   const mesh = (g: T.BufferGeometry, into: T.Object3D) => { const m = new T.Mesh(g, o.paint); m.receiveShadow = true; into.add(m); return m; };
-  const carton = own(cartonSide(0.5, 0.2)), { telescopic, belt_modules: { items, collector } } = c, end = collector.end_station;
+  const carton = own(cartonSide(0.5, 0.2)), { items, collector } = l.conveyors.belt_modules, end = collector.end_station;
   const hand = (into: T.Object3D): Hand => {
     const p = o.worker(into, "push"), load = new T.Mesh(carton, o.cartons); load.scale.set(BOX.w, BOX.h, BOX.l); load.position.set(0.5, 1.16, 0); p.body.add(load); return { p, load };
   };
@@ -42,7 +42,7 @@ export function conveyors(c: Conveyors, l: Layout, acts: Record<ActId, Act>, o: 
 
   // --- tapis télescopiques : des sections emboîtées qui sortent dans la remorque
   const day = new T.Group(); group.add(day);
-  const arms = telescopic.items.map((it, i) => {
+  const arms = (telescopic?.items ?? []).map((it, i) => {
     const L = (it.y_head - it.y_trailer_end) / SECTIONS + 0.25, at = new T.Group(), w = it.width / 2; group.add(at); at.position.x = it.x_center; at.rotation.y = SOUTH;
     const sections = Array.from({ length: SECTIONS }, (_, k) => {
       const h = w - k * 0.055, z = TOP - k * 0.012;
@@ -54,7 +54,7 @@ export function conveyors(c: Conveyors, l: Layout, acts: Record<ActId, Act>, o: 
     const van = new T.Mesh(own(cartonSide(3, 1.7)), o.cartons); day.add(van); van.receiveShadow = true;
     return { it, L, at, sections, truck, b, van, crew: [hand(day), hand(day)], builder: hand(day) };
   });
-  const unloaded = stream(day, arms.length * 14);
+  const unloaded = stream(day, Math.max(1, arms.length * 14));
   /** Le front des colis dans la remorque recule pendant la matinée, et le tapis le suit. */
   const face = (i: number, k: Truck, t: number) => k.track.at(0).y + 6.2 - i * 0.9 - (t / 150) * 3.4;
 

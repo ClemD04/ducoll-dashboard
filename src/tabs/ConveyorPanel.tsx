@@ -1,28 +1,32 @@
-import { clear, eur, num, pct, type ConveyorOption, type Data } from "../data";
+import { eur, num, pct, type TelescopicOption } from "../data";
 import { Facts, Table, Tile } from "../ui";
 
-/** L'option convoyeurs, présentée à part : elle n'entre dans aucun chiffre du reste du site. */
-export function ConveyorPanel({ data: d, option: o }: { data: Data; option: ConveyorOption }) {
-  // l'équipe annonce un ordre de grandeur, pas un montant à l'euro près
-  const about = (v: number | null) => (v == null ? eur(v) : `about ${eur(Math.round(v / 100) * 100)}`);
-  const changed = o.roles.filter((r) => r.base !== r.option), t = o.scene.telescopic, b = o.scene.belt_modules;
+/** L'équipe annonce un ordre de grandeur, pas un montant à l'euro près. */
+const round = (v: number, step: number) => Math.round(v / step) * step;
+const about = (v: number) => (v < 0 ? `a loss of about ${eur(round(-v, 500))}` : `a gain of about ${eur(round(v, 500))}`);
+
+/** Les convoyeurs télescopiques, présentés à part : ils n'entrent dans aucun chiffre du reste du site. */
+export function ConveyorPanel({ option: o }: { option: TelescopicOption }) {
+  const cases = [...o.range, { price: o.price, saving: o.saving }].sort((a, b) => a.price - b.price), best = cases[0], worst = cases[cases.length - 1];
+  const fewer = o.handlers.base == null ? null : o.handlers.base - o.handlers.option;
   return (
-    <Tile title="Conveyor option (not in the base offer)" span={12} className="option" source={o.source}
+    <Tile title="Telescopic conveyor option (not in the base offer)" span={12} className="option" source={o.source}
       action={<a className="link" href="#3d">See it in the 3D view</a>}
-      note={`${t.count} telescopic conveyors would unload the ${num(o.bulk_boxes)} bulk boxes that arrive each year, at docks ${t.items.map((i) => i.door).join(", ")}. ${b.count} belt modules in the picking aisles would carry the ${num(d.inputs.boxes_picked.value)} boxes picked each year to shipping.`}>
+      note={`${o.count} telescopic conveyors would unload the ${num(o.bulk_boxes)} bulk boxes that arrive each year, at docks ${o.scene.items.map((i) => i.door).join(", ")}. The result depends on their price, which no supplier publishes.`}>
       <div className="duo">
         <Facts items={[
-          { label: "Potential saving per year", value: about(o.saving), detail: `total cost of ${about(o.total)} instead of ${eur(d.costs.total.value)}` },
-          { label: "People", value: `${num(d.staffTotal - o.staff)} fewer`, detail: `${num(d.staffTotal)} to ${num(o.staff)}` },
-          { label: "Equipment per year", value: eur(o.equipment), detail: "already taken off the saving" },
+          { label: "Potential result per year", value: `${eur(round(worst.saving, 500))} to ${eur(round(best.saving, 500))}`, detail: `from ${about(worst.saving)} to ${about(best.saving)}` },
+          { label: "People", value: fewer == null ? num(null) : `${num(fewer)} fewer handlers`, detail: `${num(o.handlers.base)} to ${num(o.handlers.option)}` },
+          { label: "Equipment per year", value: eur(o.equipment), detail: `at ${eur(o.price)} per conveyor, already taken off the result` },
         ]} />
-        <Table rows={changed} cols={[
-          { head: "Role", cell: (r) => clear(r.label) }, { head: "Base offer", num: true, cell: (r) => num(r.base) }, { head: "With conveyors", num: true, cell: (r) => num(r.option) },
+        <Table rows={cases} cols={[
+          { head: "Price per conveyor", cell: (r) => <>{eur(r.price)}{r.price === o.price && <small> (our placeholder)</small>}</> }, { head: "Result per year", num: true, cell: (r) => eur(round(r.saving, 500)) },
         ]} />
       </div>
-      <p className="option-warning"><strong>Based on our own assumptions: price, time saved, layout.</strong> We count {eur(o.price)} per telescopic conveyor and {pct(o.time_saved)} less unloading time, and neither has a solid source.
-        {o.limits.time != null && o.limits.price != null && <> On gross salaries, the telescopic conveyors stop paying off below {pct(o.limits.time)} of time saved, or above about {eur(o.limits.price)} each.</>}
+      <p className="option-warning"><strong>Based on our own assumptions: price, time saved, layout.</strong> We count {pct(o.time_saved)} less unloading time, which is the seller’s claim.
+        {" "}The conveyors stop paying off above about {eur(round(o.limits.price, 5000))} each{o.limits.time != null && <>, or below about {pct(round(o.limits.time, 0.05))} of time saved</>}.
         {" "}A quote from a custom conveyor manufacturer is needed before we rely on it.</p>
+      {o.belts_saving != null && <p className="note">The picking belts are another matter: they are already in the base offer and save about {eur(round(o.belts_saving, 100))} a year once paid for.</p>}
     </Tile>
   );
 }

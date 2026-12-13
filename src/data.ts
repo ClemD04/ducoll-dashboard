@@ -6,7 +6,7 @@ export interface Task {
   hours: number; cost: Num; roles: Record<string, number>;
 }
 export interface Staff { id: string; label: string; hours: Num; employees: Num; salary: Num; cost: Num }
-export interface Equipment { name: string; hours: number; units: number; price: number; life: number; maintenance: number; cost: number }
+export interface Equipment { name: string; hours: Num; units: number; price: number; life: number; maintenance: number; cost: number }
 export interface Surface { quay: Num; storage: Num; specific: Num; admin: Num; sections: Num; rent: Num; total: Num }
 export interface Check { tab: TabId; level: "manque" | "ecart"; title: string; detail: string; source: string }
 export interface Kpi {
@@ -16,42 +16,42 @@ export interface Kpi {
 export type TabId = "cover" | "overview" | "flows" | "operations" | "resources" | "costs" | "network" | "kpi" | "3d";
 
 export interface Data {
-  meta: { exportedAt: string; workbook: string; workbookModified: string | null; missing: string[] };
+  meta: { exportedAt: string; workbook: string; layout: string; workbookModified: string | null; missing: string[] };
   inputs: Record<string, Fact>;
   flows: Record<"trucks_in" | "trucks_out" | "pallets_in" | "bulk_boxes_in" | "homogeneous_out" | "picked_boxes_out", Num[]> & { source: string };
   tasks: Task[]; staff: Staff[]; staffTotal: number; staffHours: number;
-  opening: Record<"days" | "hours_per_day" | "people_avg" | "people_peak" | "fte" | "work_hours" | "forklifts", Fact>
-    & Record<"monthly_hours" | "monthly_people" | "monthly_days", Num[]>;
+  opening: Record<"days" | "hours_per_day" | "people_avg" | "people_peak" | "staff" | "work_hours" | "forklifts", Fact>;
+  /** Intérimaires des mois de pointe, en plus de l'équipe permanente. */
+  temps: { hours: Fact; cost: Fact; monthly_needed: Num[]; monthly_temps: Num[]; source: string };
   timetable: { activity: string; start: number; end: number; hours: Num }[];
   promise: { days: number; kind: string; share: number }[];
   equipment: Equipment[];
   inventory: { name: string; quantity: number; price: number; cost: number }[];
   forklift: { model: string; price: number; hours: number; count: number; yearly_price: Num; onboard: Num; battery: Num; maintenance: Num; per_unit: Num; cost: Num; source: string };
   systems: { name: string; cost: number; counted: boolean }[];
-  costs: Record<"personnel" | "equipment_inventory" | "forklifts" | "systems" | "rent" | "total" | "price" | "margin" | "per_outbound_pallet", Fact>;
+  costs: Record<"personnel" | "equipment_inventory" | "forklifts" | "systems" | "rent" | "temps" | "resale" | "total" | "price" | "overhead" | "ebit" | "overhead_share" | "ebit_share" | "markup" | "per_outbound_pallet", Fact>;
   footprint: { standard: Surface; tall: Surface; selected: string | null; rent_per_m2: Fact; source: string };
-  quays: Record<"needed" | "inbound" | "outbound" | "trucks_peak_day" | "trucks_design_day" | "reception_hours" | "truck_hours" | "unloaders" | "dock_hours" | "area", Fact>;
-  storage: Record<"pallet_width" | "pallet_length" | "pallet_height" | "lane_depth" | "lane_height" | "lane_fill" | "mass_pallets", Fact>;
+  quays: Record<"needed" | "trucks_design_day" | "reception_hours" | "dock_hours" | "area", Fact>;
+  storage: Record<"pallet_width" | "pallet_length" | "pallet_height" | "mass_pallets" | "mass_area", Fact>;
   network: { department: string; hours: number; population: number }[];
   networkStats: { mean_hours: number; population: number; farthest: { department: string; hours: number }; source: string };
   kpi: { list: Kpi[]; demo: { month: string; values: Record<string, number>; series: Record<string, number[]> } };
   checks: Check[];
   exhibits: Record<string, { file: string; date: string }>;
-  conveyors: ConveyorOption | null;
+  telescopic: TelescopicOption | null;
 }
 
-/** Le bloc `conveyors` du plan v3, tel quel. */
-export interface Conveyors {
-  telescopic: { count: number; items: { id: string; door: string; x_center: number; y_trailer_end: number; y_head: number; width: number }[] };
-  belt_modules: {
-    count: number; items: { id: string; x_center: number; y0: number; y1: number; width: number }[];
-    collector: { path: [number, number][]; width: number; end_station: { x: number; y: number } };
-  };
+/** Les tapis de picking du plan : ils font partie de l'offre de base. */
+export interface Belts {
+  count: number; items: { id: string; x_center: number; y0: number; y1: number; width: number }[];
+  collector: { path: [number, number][]; width: number; end_station: { x: number; y: number } };
 }
+/** Les convoyeurs télescopiques du plan v3 : une option, masquée au départ. */
+export interface Telescopic { count: number; items: { id: string; door: string; x_center: number; y_trailer_end: number; y_head: number; width: number }[] }
 /** Une idée à étudier, hors de l'offre : ses chiffres ne se mélangent jamais à ceux du cas de base. */
-export interface ConveyorOption {
-  scene: Conveyors; roles: { id: string; label: string; base: Num; option: number }[]; staff: number; personnel: Num; equipment: number;
-  saving: Num; total: Num; price: number; time_saved: number; limits: { time: Num; price: Num }; cuts_aisle: string[]; bulk_boxes: number; source: string;
+export interface TelescopicOption {
+  scene: Telescopic; count: number; price: number; time_saved: number; bulk_boxes: number; equipment: number; saving: number;
+  range: { price: number; saving: number }[]; handlers: { base: Num; option: number }; limits: { time: Num; price: number }; belts_saving: Num; source: string;
 }
 
 interface Rect { x0: number; y0: number; x1: number; y1: number }
@@ -66,6 +66,7 @@ export interface Layout {
     bays_per_row: number; bay_width: number; pallets_per_bay_per_level: number; beam_heights: number[]; levels: number; aisle_width: number; capacity_positions: number;
   };
   mass_storage: { lane_blocks: (Rect & { lanes: number; access_from: string })[]; access_aisles: { x0: number; x1: number }[]; capacity_positions: number; lane_depth_pallets: number; stack_height: number };
+  conveyors: { belt_modules: Belts };
   operations: { pallets_per_inbound_truck: number; reception_window: string; shipping_window: string };
   outside: { truck_apron: Rect; pallet_yard: Rect & { area_m2: number } };
   needs_at_peak: { rack_storage: number; cans_mass: number; picking_slots: number };
@@ -81,6 +82,7 @@ export async function load(): Promise<{ data: Data; layout: Layout }> {
   return { data, layout };
 }
 
+export const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** Teintes de tuile, voir `.tile[data-hue]` dans styles.css. */
@@ -107,7 +109,7 @@ export const MIX = [ACCENT, "#ff5c9a", "#35c4f0", "#ff8a3d", "#a67bff"] as const
 const nf = (d: number) => new Intl.NumberFormat("en-GB", { maximumFractionDigits: d, minimumFractionDigits: d });
 export const ABSENT = "not in the workbook";
 export const num = (v: Num | undefined, d = 0) => (v == null ? ABSENT : nf(d).format(v));
-export const eur = (v: Num | undefined, d = 0) => (v == null ? ABSENT : `€${nf(d).format(v)}`);
+export const eur = (v: Num | undefined, d = 0) => (v == null ? ABSENT : `${v < 0 ? "−" : ""}€${nf(d).format(Math.abs(v))}`);
 export const pct = (v: number, d = 0) => `${nf(d).format(v * 100)}%`;
 export const compact = (v: number) =>
   Math.abs(v) >= 1e6 ? `${nf(1).format(v / 1e6)}M` : Math.abs(v) >= 1e4 ? `${nf(0).format(v / 1e3)}k` : nf(0).format(v);
@@ -133,6 +135,7 @@ const CLEAR: Record<string, string> = {
   "Nacelle": "Aerial work platform",
   "Mop Machine": "Floor scrubber",
   "Pallet Swapper": "Pallet swapper",
+  "Belt conveyor – picking per order": "Picking belt",
   "Pallets": "New EUR pallets",
   "Stretch Wrap": "Stretch wrap",
   "Barcode syst/month": "Barcode system",
@@ -169,9 +172,9 @@ const CLEAR: Record<string, string> = {
   "Destocking of standard pallets in mass zone to expedition area": "Moving standard pallets from mass storage to shipping",
   "Picker briefing at fixed workstation": "Picker briefing at the fixed terminal",
   "Loading picking trolley with one pallet": "Loading the picking trolley with one pallet",
-  "Box picking <10 kg with trolley and one pallet": "Box picking under 10 kg, trolley and one pallet",
-  "Box picking 10–20 kg with trolley and one pallet": "Box picking 10 to 20 kg, trolley and one pallet",
-  "Box picking >20 kg with trolley and one pallet": "Box picking over 20 kg, trolley and one pallet",
+  "Box picking <10 kg – belt conveyor, picking per order": "Box picking under 10 kg, onto the belt",
+  "Box picking 10–20 kg – belt conveyor, picking per order": "Box picking 10 to 20 kg, onto the belt",
+  "Box picking >20 kg – belt conveyor, picking per order": "Box picking over 20 kg, onto the belt",
   "Moving picked orders to shipping dock areas": "Moving picked orders to the shipping docks",
   "Barcode scanning control of homogeneous pallet preparations": "Barcode check of homogeneous pallets",
   "Printing Bill of Lading": "Printing the bill of lading",

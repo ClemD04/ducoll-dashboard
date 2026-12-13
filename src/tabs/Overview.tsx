@@ -3,14 +3,14 @@ import { eur, MIX, num, pct, sum, type Data, type Layout } from "../data";
 import { Crew, DotNumber, Gauge, Legend, Mirror, Ticks } from "../charts";
 import { Plan } from "../Plan";
 import { Checks, fact, Facts, Tile } from "../ui";
-import { costParts, inbound, outbound } from "../shared";
+import { costParts, inbound, offer, outbound } from "../shared";
 
 export function Overview({ data: d, layout }: { data: Data; layout: Layout }) {
   const c = d.costs, o = d.opening, i = d.inputs, need = d.footprint.tall.total ?? 0, area = layout.building.area_m2;
   const up = inbound(d), down = outbound(d), parts = costParts(d), total = c.total.value ?? 0;
   return (
     <>
-      <h1>A {num(area)} m² warehouse, {num(d.quays.needed.value)} docks and {num(d.staffTotal)} employees to ship {num(i.outbound_pallets.value)} pallets a year</h1>
+      <h1>A {num(area)} m² warehouse, {num(d.quays.needed.value)} docks and {num(d.staffTotal)} permanent employees to ship {num(i.outbound_pallets.value)} pallets a year</h1>
       <div className="bento">
         <Tile title="Pallets shipped per year" span={8} hue="blue" action={<Legend series={[{ name: "Received on pallets, homogeneous", color: up[0].color }, { name: "Palletized bulk, mixed", color: up[1].color }]} />} source={`Inputs for the totals, ${d.flows.source} for the months`}>
           <div className="hero-line">
@@ -35,26 +35,22 @@ export function Overview({ data: d, layout }: { data: Data; layout: Layout }) {
           <p className="note">{pct(need / area)} of a {num(area)} m² cell</p>
           <Ticks share={need / area} />
         </Tile>
-        <Tile title="Employees" span={3} className="kpi">
+        <Tile title="Permanent employees" span={3} className="kpi">
           <p className="big">{num(d.staffTotal)}</p>
-          <p className="note">One line per person, by role</p>
+          <p className="note">One line per person, by role. Temporary staff add about {num(d.temps.hours.value)} h per year.</p>
           <Crew staff={d.staff} />
           <Legend series={d.staff.map((s, i) => ({ name: s.label, color: MIX[i % MIX.length] }))} />
         </Tile>
         <Tile title="Docks" span={3} className="kpi">
           <p className="big">{num(d.quays.needed.value)}</p>
-          <p className="note">{num(sum([i.inbound_trucks.value, i.outbound_trucks.value]))} trucks per year. {num(d.quays.inbound.value)} docks needed at the reception peak, {num(d.quays.outbound.value)} for shipping.</p>
+          <p className="note">{num(sum([i.inbound_trucks.value, i.outbound_trucks.value]))} trucks per year. All docks are shared: reception in the morning, shipping in the afternoon.</p>
           <div className="doors" aria-hidden="true">{layout.dock_doors.map((x) => <i key={x.id} />)}</div>
         </Tile>
 
         <Tile title="Warehouse layout" span={8}><Plan layout={layout} /></Tile>
         <div className="stack" style={{ "--span": 4 } as CSSProperties}>
           <Tile title="The offer" hue="pink">
-            <Facts items={[
-              fact("Proposed price", c.price, eur),
-              fact("Margin", c.margin, (v) => (v != null && Math.abs(v) < 1 ? pct(v, 1) : eur(v))),
-              fact("Total cost", c.total, eur),
-            ]} />
+            <Facts items={offer(d)} />
           </Tile>
           <Tile title="The site">
             <Facts items={[

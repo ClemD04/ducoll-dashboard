@@ -1,6 +1,6 @@
 {
   "meta": {
-    "name": "Ducoll warehouse, Essonne – layout v2 (proposal, not yet validated by the group), updated for the workbook of 13 Dec",
+    "name": "Ducoll warehouse, Essonne – layout v4, Day 4 base (6 docks, picking belts; proposal, not yet validated by the group)",
     "units": "metres",
     "origin": "front-left inside corner of the building",
     "axes": {
@@ -8,7 +8,7 @@
       "y": "north, into the building",
       "z": "up"
     },
-    "sources": "Warehouse Project Master Copy.xlsm: Inputs, Storage or Picking Calc, Quay Size Calculator, Admin & Spec Areas Calc, Forklift Selector, Equipment & Inventory Costs, Timetable"
+    "sources": "Warehouse_Project_Master_Copy_Day4.xlsm: Inputs, Storage or Picking Calc, Quay Size Calculator, Admin & Spec Areas Calc, Forklift Selector, Equipment & Inventory Costs, Timetable"
   },
   "building": {
     "width_x": 100.0,
@@ -24,56 +24,48 @@
       "x_center": 18.79,
       "y": 0,
       "height": 4.5,
-      "width": 3.3770000000000007,
-      "default_use": "reception (all doors receive at morning peak)"
+      "width": 2.9370000000000003,
+      "default_use": "shared: reception 06:00-12:00, shipping 14:00-21:00"
     },
     {
       "id": "D2",
       "x_center": 27.79,
       "y": 0,
       "height": 4.5,
-      "width": 3.3770000000000007,
-      "default_use": "reception (all doors receive at morning peak)"
+      "width": 2.9370000000000003,
+      "default_use": "shared: reception 06:00-12:00, shipping 14:00-21:00"
     },
     {
       "id": "D3",
       "x_center": 36.79,
       "y": 0,
       "height": 4.5,
-      "width": 3.3770000000000007,
-      "default_use": "reception (all doors receive at morning peak)"
+      "width": 2.9370000000000003,
+      "default_use": "shared: reception 06:00-12:00, shipping 14:00-21:00"
     },
     {
       "id": "D4",
       "x_center": 45.79,
       "y": 0,
       "height": 4.5,
-      "width": 3.3770000000000007,
-      "default_use": "reception (all doors receive at morning peak)"
+      "width": 2.9370000000000003,
+      "default_use": "shared: reception 06:00-12:00, shipping 14:00-21:00"
     },
     {
       "id": "D5",
       "x_center": 54.79,
       "y": 0,
       "height": 4.5,
-      "width": 3.3770000000000007,
-      "default_use": "shipping (3 doors needed); also reception at morning peak"
+      "width": 2.9370000000000003,
+      "default_use": "shared: reception 06:00-12:00, shipping 14:00-21:00"
     },
     {
       "id": "D6",
       "x_center": 63.79,
       "y": 0,
       "height": 4.5,
-      "width": 3.3770000000000007,
-      "default_use": "shipping (3 doors needed); also reception at morning peak"
-    },
-    {
-      "id": "D7",
-      "x_center": 72.79,
-      "y": 0,
-      "height": 4.5,
-      "width": 3.3770000000000007,
-      "default_use": "shipping (3 doors needed); also reception at morning peak"
+      "width": 2.9370000000000003,
+      "default_use": "shared: reception 06:00-12:00, shipping 14:00-21:00"
     }
   ],
   "fire_exits": [
@@ -86,7 +78,7 @@
       "y": 0
     },
     {
-      "x": 87.5,
+      "x": 86.62,
       "y": 0
     },
     {
@@ -139,47 +131,47 @@
     },
     {
       "id": "quays",
-      "name": "Dock strip, 7 doors (shared)",
+      "name": "Dock strip, 6 doors (shared)",
       "x0": 14.29,
       "y0": 0,
-      "x1": 77.29,
-      "y1": 5.74,
-      "area_m2": 361.68
+      "x1": 68.29,
+      "y1": 4.99,
+      "area_m2": 269.62
     },
     {
       "id": "recep",
       "name": "Reception staging + EAN 128 check",
       "x0": 14.29,
-      "y0": 5.74,
-      "x1": 46.98,
+      "y0": 4.99,
+      "x1": 50.01,
       "y1": 14.0,
-      "area_m2": 270.0
+      "area_m2": 321.75
     },
     {
       "id": "wrap",
       "name": "Wrapper",
-      "x0": 46.98,
-      "y0": 5.74,
-      "x1": 49.4,
+      "x0": 50.01,
+      "y0": 4.99,
+      "x1": 52.23,
       "y1": 14.0,
       "area_m2": 20.0
     },
     {
       "id": "ship",
       "name": "Shipping staging",
-      "x0": 49.4,
-      "y0": 5.74,
-      "x1": 79.18,
+      "x0": 52.23,
+      "y0": 4.99,
+      "x1": 85.12,
       "y1": 14.0,
-      "area_m2": 246.0
+      "area_m2": 296.25
     },
     {
       "id": "noncomp",
       "name": "Non-compliant / destruction",
-      "x0": 77.29,
+      "x0": 68.29,
       "y0": 0,
-      "x1": 86.0,
-      "y1": 5.74,
+      "x1": 78.3,
+      "y1": 4.99,
       "area_m2": 50.0
     },
     {
@@ -203,20 +195,20 @@
     {
       "id": "entry",
       "name": "Staff entrance, stairs",
-      "x0": 86.0,
+      "x0": 85.12,
       "y0": 0,
       "x1": 93.57,
       "y1": 14.0,
-      "area_m2": 106.07
+      "area_m2": 118.34
     },
     {
       "id": "spare",
       "name": "Spare (tools, cleaning)",
-      "x0": 79.18,
-      "y0": 5.74,
-      "x1": 86.0,
-      "y1": 14.0,
-      "area_m2": 56.26
+      "x0": 78.3,
+      "y0": 0,
+      "x1": 85.12,
+      "y1": 4.99,
+      "area_m2": 34.05
     },
     {
       "id": "cross_aisle",
@@ -246,8 +238,8 @@
   "mezzanine": {
     "name": "Offices (mezzanine, +3.5 m)",
     "x0": 16.29,
-    "y0": 5.74,
-    "x1": 40.5,
+    "y0": 4.99,
+    "x1": 38.49,
     "y1": 14.0,
     "z": 3.5
   },
@@ -472,6 +464,7 @@
     ],
     "capacity_positions": 3168
   },
+  "note_on_aisles": "belts run in the centre of three picking aisles; replenishment and picking do not share an aisle in the same hour",
   "mass_storage": {
     "product": "cans",
     "lane_width": 0.9,
@@ -562,7 +555,7 @@
     "truck_apron": {
       "x0": 8.29,
       "y0": -32,
-      "x1": 83.29,
+      "x1": 74.29,
       "y1": 0
     },
     "pallet_yard": {
@@ -582,18 +575,15 @@
       "capacity_t": 1.4,
       "max_lift_m": 6.26,
       "aisle_needed_m": 2.94,
-      "use": "put-away, destocking, replenishment",
-      "type": "ride-on reach truck (forklift), operator seated, the only driven vehicle"
+      "use": "put-away, destocking, replenishment"
     },
     "manual_pallet_jacks": {
       "count": 12,
-      "use": "picking, staging moves",
-      "type": "manual pallet jack, pushed by hand, no mast, not a vehicle"
+      "use": "picking, staging moves"
     },
     "electric_pallet_jack": {
       "count": 1,
-      "use": "truck loading and unloading",
-      "type": "electric pallet jack, walk-behind, no mast, not a forklift"
+      "use": "truck loading and unloading"
     },
     "stretch_wrapper": {
       "count": 1,
@@ -626,9 +616,8 @@
     "shipping_window": "14:00-21:00",
     "inbound_trucks_year": 1527,
     "inbound_trucks_peak_day": 7.5,
-    "quays_needed_inbound": 7,
-    "quays_needed_outbound": 3,
-    "quay_calculator_reception_hours_per_day": 7,
+    "quays_needed": 6,
+    "quay_calculator_reception_hours_per_day": 6,
     "outbound_trucks_year": 1560,
     "outbound_trucks_peak_day": 6.5,
     "pallets_per_inbound_truck": 18,
@@ -639,8 +628,72 @@
     "empty_pallet_trucks_unload": "in the pallet yard, not at the docks"
   },
   "staff": {
-    "total": 44,
-    "drivers_reach_truck": 5
+    "total": 42,
+    "drivers_reach_truck": 5,
+    "manual_laborers": 20,
+    "packers": 10,
+    "admin": 3,
+    "supervisors": 4
+  },
+  "conveyors": {
+    "belt_modules": {
+      "count": 3,
+      "items": [
+        {
+          "id": "B1",
+          "x_center": 41.58,
+          "y0": 15.3,
+          "y1": 53.1,
+          "width": 0.8,
+          "pickers": 1,
+          "note": "belt module along one picking aisle, one picker per module, boxes picked per order"
+        },
+        {
+          "id": "B2",
+          "x_center": 47.09,
+          "y0": 15.3,
+          "y1": 53.1,
+          "width": 0.8,
+          "pickers": 1,
+          "note": "belt module along one picking aisle, one picker per module, boxes picked per order"
+        },
+        {
+          "id": "B3",
+          "x_center": 52.61,
+          "y0": 15.3,
+          "y1": 53.1,
+          "width": 0.8,
+          "pickers": 1,
+          "note": "belt module along one picking aisle, one picker per module, boxes picked per order"
+        }
+      ],
+      "collector": {
+        "path": [
+          [
+            41.58,
+            15.3
+          ],
+          [
+            55.83,
+            15.3
+          ],
+          [
+            55.83,
+            9.0
+          ]
+        ],
+        "width": 0.8,
+        "end_station": {
+          "x": 55.83,
+          "y": 7.6,
+          "note": "order pallets built here, then wrapped and staged for shipping"
+        }
+      },
+      "price_eur": 12000,
+      "annual_cost_eur": 3000,
+      "note": "in the Day 4 base offer; the telescopic conveyor is only an option (see Conveyor option folder)",
+      "rule": "one picker per module, picking per order, order pallets built at the end of the belt"
+    }
   },
   "needs_at_peak": {
     "rack_storage": 2571,

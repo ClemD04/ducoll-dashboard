@@ -1,5 +1,5 @@
-import type { Conveyors, Layout } from "../data";
-import { frame, ROAD, stock, type Pallet, type PalletSize } from "./model";
+import type { Layout, Telescopic } from "../data";
+import { frame, LEG_INSET, ROAD, stock, type Pallet, type PalletSize } from "./model";
 
 /**
  * Les mouvements de la scène, calculés une fois au chargement. Tout est une fonction du temps `t` en secondes :
@@ -103,11 +103,13 @@ export function touch(a: P2[], b: P2[]) {
 }
 
 /**
- * Option convoyeurs. Un opérateur monte deux palettes à tour de rôle, au bout d'un tapis : la palette n est finie à `(n + 1) * every - ahead`.
+ * Un opérateur monte deux palettes à tour de rôle, au bout d'un tapis : la palette n est finie à `(n + 1) * every - ahead`.
  * Le rythme est celui de la scène, pas celui du classeur.
  */
 export interface Builder { x: number; y: number; every: number; ahead: number }
 export const SIDE = 1.1;
+/** Décalage des palettes du quai 5, dont la place est prise par le collecteur et le poste de montage des commandes. */
+const EAST = 3.71;
 export const builderAt = (b: Builder, t: number) => { const n = Math.floor((t + b.ahead) / b.every); return { n, side: n % 2 ? 1 : -1 }; };
 
 export interface Truck { track: Track; load: "bulk" | "loose" | "none"; tint: number; box: boolean; dock: number; docked: number; leaves: number; opens: number }
@@ -125,7 +127,7 @@ function exitPath(x0: number, road: number, upTo: number) {
   }
 }
 
-export function plan(l: Layout, size: PalletSize, conv: Conveyors | null = null): Record<ActId, Act> {
+export function plan(l: Layout, size: PalletSize, tele: Telescopic | null = null): Record<ActId, Act> {
   const zone = (id: string) => l.zones.find((z) => z.id === id)!, recep = zone("recep"), ship = zone("ship"), wrap = zone("wrap"), cross = zone("cross_aisle"), bulk = zone("pallet");
   const doors = l.dock_doors.map((d) => d.x_center), road = l.outside.truck_apron.y0 + ROAD.access, full = size.h - 0.144, f = frame(l);
   const { free } = stock(l, size, f), rowsY = [4, 3, 2, 1, 0].map((i) => recep.y0 + 1.86 + i * 1.35); // du nord au sud
@@ -134,14 +136,12 @@ export function plan(l: Layout, size: PalletSize, conv: Conveyors | null = null)
   const cargo = (kind: Pallet["kind"], at: Partial<Cargo["moves"][number]>, load = full, tone = 0.5): Cargo => ({ kind, tone, from: -1e9, moves: [{ t: -1e9, on: null, x: 0, y: 0, z: 0, h: NORTH, ...at }], fill: [{ t: -1e9, load }] });
 
   // obstacles fixes au sol : poteaux et pieds de la mezzanine
-  const m = l.mezzanine, legs = [m.x0 + 0.2, (2 * m.x0 + m.x1) / 3, (m.x0 + 2 * m.x1) / 3, m.x1 - 0.2].flatMap((x) => [m.y0 + 0.2, m.y1 - 0.2].map((y): P2 => [x, y]));
+  const m = l.mezzanine, legs = [m.x0 + 0.2, (2 * m.x0 + m.x1) / 3, (m.x0 + 2 * m.x1) / 3, m.x1 - 0.2].flatMap((x) => [m.y0 + LEG_INSET, m.y1 - 0.2].map((y): P2 => [x, y]));
   const fixed = [...f.columns.map((c): P2 => [(c[0] + c[1]) / 2, (c[2] + c[3]) / 2]), ...legs].map(([x, y]) => corners({ x, y }, 0, [0.15, -0.15, 0.15]));
   // au sol, les tapis sont des obstacles : aucun engin ne les traverse
-  if (conv) {
-    const { items, collector: c } = conv.belt_modules;
-    for (const b of items) fixed.push(corners({ x: b.x_center, y: b.y0 }, NORTH, [b.y1 - b.y0, 0, b.width / 2]));
-    c.path.slice(1).forEach(([x, y], i) => { const [a, b] = c.path[i]; fixed.push(corners({ x: a, y: b }, Math.atan2(y - b, x - a), [Math.hypot(x - a, y - b), 0, c.width / 2])); });
-  }
+  const { items: belts, collector } = l.conveyors.belt_modules;
+  for (const b of belts) fixed.push(corners({ x: b.x_center, y: b.y0 }, NORTH, [b.y1 - b.y0, 0, b.width / 2]));
+  collector.path.slice(1).forEach(([x, y], i) => { const [a, b] = collector.path[i]; fixed.push(corners({ x: a, y: b }, Math.atan2(y - b, x - a), [Math.hypot(x - a, y - b), 0, collector.width / 2])); });
 
   const slotsFor = (kind: Pallet["kind"]) => kind === "can" ? free.cans : (() => {
     const order = [5, 4].map((i) => l.racks.aisles[i]).filter(Boolean);
@@ -228,15 +228,16 @@ export function plan(l: Layout, size: PalletSize, conv: Conveyors | null = null)
 
     if (id === "morning") {
       // deux camions portent un conteneur : notre hypothèse, le dossier ne dit pas d'où viennent les fournisseurs
-      // 7 quais en réception. Les quais 5 à 7 reçoivent les canettes, pour le stockage de masse juste derrière.
+      // 6 quais en réception. Les quais 5 et 6 reçoivent les canettes, pour le stockage de masse juste derrière.
       const kindOf = (d: number): Pallet["kind"] => (d >= 4 ? "can" : "box");
-      const belts = new Set(conv?.telescopic.items.map((i) => l.dock_doors.findIndex((d) => d.id === i.door)));
-      // avec les convoyeurs, les quais 1 à 3 gardent toute la matinée une remorque de colis en vrac
-      if (conv) { for (const d of belts) truck(d, null, null, "loose"); truck(3, 24, null, "bulk", true); }
+      const arms = new Set((tele?.items ?? []).map((i) => l.dock_doors.findIndex((d) => d.id === i.door)));
+      // avec l'option, les quais 1 à 3 gardent toute la matinée une remorque de colis en vrac
+      if (tele) { for (const d of arms) truck(d, null, null, "loose"); truck(3, 24, null, "bulk", true); }
       else { truck(0, null, null, "bulk"); truck(1, 24, null, "bulk", true); truck(2, null, 123, "bulk"); truck(3, null, null, "bulk"); }
-      truck(4, 66, null, "bulk"); truck(5, null, null, "bulk", true); truck(6, null, 62, "bulk"); truck(6, 120, null, "bulk");
+      truck(4, null, 62, "bulk"); truck(4, 120, null, "bulk"); truck(5, null, null, "bulk", true);
       const staged: { c: Cargo; x: number; y: number; row: number; dock: number; t: number; gone?: boolean }[] = [];
-      const spots = (d: number) => rowsY.flatMap((y, row) => [-0.62, 0.62].map((o) => ({ x: doors[d] + o, y, row, dock: d })));
+      // le collecteur descend devant le quai 5 : ses palettes attendent plus à l'est, là où un chariot peut les prendre
+      const spots = (d: number) => rowsY.flatMap((y, row) => [-0.62, 0.62].map((o) => ({ x: doors[d] + (d === 4 ? EAST : 0) + o, y, row, dock: d })));
       const hold = new Map<Truck, Cargo[]>(), next = doors.map(() => 0);
       for (const t of trucks) {
         const first = t.docked < 0 ? 2 : 0, list: Cargo[] = [];
@@ -245,8 +246,8 @@ export function plan(l: Layout, size: PalletSize, conv: Conveyors | null = null)
         if (t.load !== "loose") for (let i = first; i < l_pallets(l); i++) list.push(add(cargo(kindOf(t.dock), { on: t.track, ...inside(Math.floor(i / 3), i % 3) }, full, (i * 7) % 10 / 10)));
         hold.set(t, list);
       }
-      const crew = doors.map((x, d) => { const k = new Track("jack", 0, x, belts.has(d) ? 4.9 : strip, SOUTH); movers.push(k); return k; });
-      [...belts].forEach((d, i) => {
+      const crew = doors.map((x, d) => { const k = new Track("jack", 0, x, arms.has(d) ? 4.9 : strip, SOUTH); movers.push(k); return k; });
+      [...arms].forEach((d, i) => {
         const b: Builder = { x: doors[d], y: 2.4, every: 27, ahead: 21 - i * 8 }, k = crew[d], side = legs.some(([x, y]) => y < recep.y0 + 1 && Math.abs(x - doors[d] - 2.9) < 1.2) ? -1 : 1, s = station(b, [doors[d] + side * 2.9, 2.4]); builders.push(b);
         for (let n = 0; s.get(n); n++) {
           const c = s.get(n)!, q = spots(d)[next[d]], [x, y] = s.spot(n); let at = 0; if (!q) break;
@@ -274,7 +275,7 @@ export function plan(l: Layout, size: PalletSize, conv: Conveyors | null = null)
         }
       }
       // les tapis coupent l'allée principale : chaque chariot reste de son côté
-      for (const [x, docks, kind] of [[34, conv ? [2, 1, 0] : [2, 3, 1], "box"], [66, conv ? [5, 6] : [5, 6, 4], "can"]] as [number, number[], Pallet["kind"]][]) {
+      for (const [x, docks, kind] of [[34, [2, 1, 0], "box"], [66, [5, 4], "can"]] as [number, number[], Pallet["kind"]][]) {
         const k = reachTruck(x); let turn = 0;
         for (const s of slotsFor(kind)) {
           // la palette la plus proche de l'allée, en alternant les quais
@@ -285,32 +286,32 @@ export function plan(l: Layout, size: PalletSize, conv: Conveyors | null = null)
           q.gone = true;
         }
       }
-      if (conv) return { id, trucks, movers, cargo: all, people, table: [mid(wrap), wrap.y0 + 4], builders };
+      if (tele) return { id, trucks, movers, cargo: all, people, table: [mid(wrap), wrap.y0 + 4], builders };
       people.push({ x: bulk.x0 + 2.1, y: 5.6, h: 0 }, { x: bulk.x0 + 2.1, y: 9.4, h: 0 });
       [0.45, 0.8].forEach((p, i) => add(cargo("box", { x: bulk.x0 + 3.2, y: 5.6 + i * 3.8 }, full * p)));
       for (let i = 0; i < 4; i++) add(cargo("box", { x: bulk.x0 + 5.4, y: 4.6 + i * 2 }, full, i / 4));
     } else {
-      // 3 quais en expédition
-      const docks = [4, 5, 6], made = [28, 13, 0];
-      const list = [truck(4, null, 78, "none"), truck(5, null, null, "none"), truck(6, 16, null, "none"), truck(4, 128, null, "none")];
+      // les mêmes quais en expédition : on montre les trois plus proches de la zone d'expédition
+      const docks = [4, 5, 3], made = [28, 13, 0], kindOf = (d: number): Pallet["kind"] => (d === 5 ? "can" : "box");
+      const list = [truck(4, null, 78, "none"), truck(5, null, null, "none"), truck(3, 16, null, "none"), truck(4, 128, null, "none")];
       const deep = 10; // rangée la plus au fond : 11 rangées de 3, soit 33 places
-      docks.forEach((_, i) => { for (let n = 0; n < made[i]; n++) add(cargo(i ? "can" : "box", { on: list[i].track, ...inside(deep - Math.floor(n / 3), n % 3) }, full, (n * 3) % 10 / 10)); });
-      // avec les convoyeurs, la place devant le quai 5 sert à monter les commandes : ses palettes attendent plus à l'est
-      const aside = (d: number) => (conv && d === 4 ? 1.9 : 0);
-      const ready = docks.map((d) => [...rowsY].reverse().slice(0, 4).flatMap((y) => [-0.62, 0.62].map((o) => add(cargo(d === 4 ? "box" : "can", { x: doors[d] + aside(d) + o, y })))));
+      docks.forEach((_, i) => { for (let n = 0; n < made[i]; n++) add(cargo(kindOf(docks[i]), { on: list[i].track, ...inside(deep - Math.floor(n / 3), n % 3) }, full, (n * 3) % 10 / 10)); });
+      // la place devant le quai 5 sert à monter les commandes : ses palettes attendent plus à l'est
+      const aside = (d: number) => (d === 4 ? EAST : 0);
+      const ready = docks.map((d) => [...rowsY].reverse().slice(0, 4).flatMap((y) => [-0.62, 0.62].map((o) => add(cargo(kindOf(d), { x: doors[d] + aside(d) + o, y })))));
       // les chariots sortent du stock les palettes rangées le matin
       const relay: { c: Cargo; x: number; y: number; t: number }[] = [];
       const drops = (x: number[]) => x.flatMap((c) => [c - 0.62, c + 0.62]).map((c): P2 => [c, rowsY[0]]);
-      for (const [x, kind, to] of [[conv ? 34 : 40, "box", conv ? [[38.4, rowsY[0]], [37.1, rowsY[0]], [35.8, rowsY[0]], [34.5, rowsY[0]]] : drops([doors[4], doors[4] + 4])], [70, "can", drops([doors[5], doors[6], doors[5] + 4.4])]] as [number, Pallet["kind"], P2[]][]) {
+      for (const [x, kind, to] of [[34, "box", [36.5, 35.2, 33.9, 32.6].map((q): P2 => [q, rowsY[0]])], [70, "can", drops([doors[5], doors[5] + 9, doors[5] + 4.4])]] as [number, Pallet["kind"], P2[]][]) {
         const k = reachTruck(x), from = [...slotsFor(kind)].slice(0, 6);
         const boxes = from.map((s) => add(cargo(kind, { x: s.x, y: s.y, z: s.z, h: s.x > aisleOf(s) ? 0 : Math.PI })));
         // une pile se vide par le haut
         const order = from.map((s, i) => ({ s, c: boxes[i] })).sort((a, b) => (kind === "can" ? a.s.y - b.s.y || b.s.z - a.s.z : 0));
-        order.forEach(({ s, c }, i) => { const p = to[i]; let t = 0; if (p && mission(k, () => { shelf(k, s, false, () => k.grab(c)); floor(k, p[0], p[1]); k.lift(0).drop(c); t = k.end.t; leave(k); enter(k, aisleOf(s), home); }) && conv && kind === "box") relay.push({ c, x: p[0], y: p[1], t }); });
+        order.forEach(({ s, c }, i) => { const p = to[i]; let t = 0; if (p && mission(k, () => { shelf(k, s, false, () => k.grab(c)); floor(k, p[0], p[1]); k.lift(0).drop(c); t = k.end.t; leave(k); enter(k, aisleOf(s), home); }) && kind === "box") relay.push({ c, x: p[0], y: p[1], t }); });
       }
       // un seul transpalette électrique charge les camions à tour de rôle
-      // trois voies parallèles devant les quais avec les convoyeurs : chargement, filmeuse, palettes des racks
-      const near = conv ? 1.9 : strip, middle = 3.5, inner = 5.2;
+      // trois voies parallèles devant les quais : chargement, filmeuse, palettes des racks
+      const near = 1.5, middle = 3.5, inner = 4.5;
       const e = new Track("ejack", 0, doors[4], near, NORTH); movers.push(e);
       const count = [...made], used = [0, 0, 0];
       for (let n = 0; n < 12; n++) {
@@ -326,68 +327,25 @@ export function plan(l: Layout, size: PalletSize, conv: Conveyors | null = null)
         const lay = inside(deep - Math.floor(count[i] / 3), count[i] % 3); c.moves.push({ t: e.end.t - 0.05, on: list[i].track, ...lay });
         used[i]++; count[i]++;
       }
-      // préparation : un préparateur par allée de picking, puis la filmeuse
-      const table: P2 = [mid(wrap), wrap.y0 + 4], queue = [recep.x1 - 5, recep.x1 - 3.7, recep.x1 - 2.4, recep.x1 - 1.1].flatMap((x) => [rowsY[2], rowsY[1], rowsY[0]].map((y) => ({ x, y })));
-      const waiting: { c: Cargo; x: number; y: number; t: number }[] = [], empties: P2 = [ship.x0 + 1.2, rowsY[0]];
-      if (conv) {
-        // les commandes arrivent par le tapis, sont montées sur palette au bout, puis filmées
-        const end = conv.belt_modules.collector.end_station, b: Builder = { ...end, every: 54, ahead: 40 }, s = station(b, [ship.x0 + 0.9, end.y]); builders.push(b);
-        const w = new Track("jack", 0, table[0], middle, NORTH); movers.push(w);
-        const park = [doors[4] + 3.38, doors[4] + 4.62].flatMap((x) => [rowsY[0], rowsY[1], rowsY[2]].map((y): P2 => [x, y]));
-        let on = add(cargo("box", { x: table[0], y: table[1], z: 0.08, spin: true }, full * 0.8)), since = -7;
-        for (let n = 0; n < park.length && s.get(n); n++) {
-          const p = park[n], prev = on, turned = since + 7, c = s.get(n)!, [x, y] = s.spot(n); let t = 0;
-          if (!mission(w, () => { w.until(turned).go([[w.end.x, middle], [table[0], middle], [table[0], table[1] - w.hold]]).grab(prev).go([[table[0], middle]], true); w.go([[p[0], middle], [p[0], p[1] - w.hold]]).drop(prev, { z: 0 }).go([[p[0], middle]], true); })) break;
-          if (!mission(w, () => { w.until(s.ready(n) + 0.5).go([[x, middle], [x, y - w.hold]]).grab(c).go([[x, middle]], true).go([[table[0], middle], [table[0], table[1] - w.hold]]).drop(c, { z: 0.08, spin: true }); t = w.end.t; w.go([[table[0], middle]], true); })) break;
-          on = c; since = t;
-          if (!s.refill(w, n + 2, -1, middle)) break;
-        }
-        // les palettes des racks ne peuvent pas traverser les tapis : elles passent par la bande des quais, au transpalette
-        const h = new Track("jack", 0, 41.4, inner, Math.PI); movers.push(h);
-        relay.sort((a, c) => a.t - c.t).forEach((q, i) => {
-          const x = (doors[5] + doors[6]) / 2 - 2, y = rowsY[i];
-          mission(h, () => { h.until(q.t + 4).go([[q.x, inner], [q.x, q.y - h.hold]]).wait(0.3).grab(q.c).lift(0.06).go([[q.x, inner]], true).go([[x, inner], [x, y - h.hold]]).lift(0).drop(q.c).go([[x, inner]], true).go([[41.4, inner]]); });
-        });
-        return { id, trucks, movers, cargo: all, people, table, builders };
+      const table: P2 = [mid(wrap), wrap.y0 + 4];
+      // les commandes arrivent par le tapis, sont montées sur palette au bout, puis filmées
+      const end = collector.end_station, b: Builder = { ...end, every: 54, ahead: 40 }, s = station(b, [ship.x0 + 0.9, end.y]); builders.push(b);
+      const w = new Track("jack", 0, table[0], middle, NORTH); movers.push(w);
+      const park = [doors[4] + 5.21, doors[4] + 7.11].flatMap((x) => [rowsY[0], rowsY[1], rowsY[2]].map((y): P2 => [x, y]));
+      let on = add(cargo("box", { x: table[0], y: table[1], z: 0.08, spin: true }, full * 0.8)), since = -7;
+      for (let n = 0; n < park.length && s.get(n); n++) {
+        const p = park[n], prev = on, turned = since + 7, c = s.get(n)!, [x, y] = s.spot(n); let t = 0;
+        if (!mission(w, () => { w.until(turned).go([[w.end.x, middle], [table[0], middle], [table[0], table[1] - w.hold]]).grab(prev).go([[table[0], middle]], true); w.go([[p[0], middle], [p[0], p[1] - w.hold]]).drop(prev, { z: 0 }).go([[p[0], middle]], true); })) break;
+        if (!mission(w, () => { w.until(s.ready(n) + 0.5).go([[x, middle], [x, y - w.hold]]).grab(c).go([[x, middle]], true).go([[table[0], middle], [table[0], table[1] - w.hold]]).drop(c, { z: 0.08, spin: true }); t = w.end.t; w.go([[table[0], middle]], true); })) break;
+        on = c; since = t;
+        if (!s.refill(w, n + 2, -1, middle)) break;
       }
-      const lanes = l.racks.aisles.filter((a) => l.racks.rows.filter((r) => r.ground_level.startsWith("picking") && (Math.abs(r.x1 - a.x0) < 0.1 || Math.abs(r.x0 - a.x1) < 0.1)).length === 2).map(mid);
-      const order = [0, 3, 6, 9, 1, 4, 7, 10, 2, 5, 8, 11]; let q = 0;
-      const pickers = lanes.map((x, i) => { const y = l.racks.row_y0 + 1.55 + i * 2 * l.racks.bay_width; const k = new Track("jack", 0, x, y, NORTH); movers.push(k); return k; });
-      const carried = pickers.map((k, i) => add({ ...cargo("box", { on: k }, full * (0.1 + i * 0.12)), moves: [{ t: -1e9, on: k, x: 0, y: 0, z: 0, h: 0 }] }));
-      for (let trip = 0; trip < 3; trip++) pickers.forEach((k, i) => {
-        const x = lanes[i], c = carried[i], start = c.fill[c.fill.length - 1].load, stops = trip ? 5 : 5 - i, s = queue[order[q]]; if (!s) return;
-        const fills: Cargo["fill"] = [], e2: Cargo = cargo("box", {}, 0); let at = 0, got = 0;
-        const picked = mission(k, () => {
-          fills.length = 0;
-          if (trip) k.face(NORTH);
-          for (let n = 1; n <= stops; n++) {
-            k.push(0.7, { step: n % 2 ? 1 : -1 }).wait(0.8); fills.push({ t: k.end.t, load: start + ((full * 0.8 - start) * n) / stops }); k.push(0.7, { step: 0 });
-            if (n < stops) k.go([[x, k.end.y + l.racks.bay_width]]);
-          }
-          k.face(SOUTH).go([[x, home]]);
-        });
-        if (picked) c.fill.push(...fills);
-        const ok = picked && mission(k, () => {
-          floor(k, s.x, s.y); k.drop(c); at = k.end.t; leave(k);
-          // une palette vide pour la tournée suivante
-          floor(k, empties[0], empties[1]); got = k.end.t; k.grab(e2); leave(k); enter(k, x, home);
-        });
-        if (!ok) return;
-        q++; waiting.push({ c, ...s, t: at });
-        e2.from = got; carried[i] = add(e2);
+      // les palettes des racks ne peuvent pas traverser les tapis : elles passent par la bande des quais, au transpalette
+      const h = new Track("jack", 0, 41.4, inner, Math.PI); movers.push(h);
+      relay.sort((a, c) => a.t - c.t).forEach((q, i) => {
+        const x = doors[5] + 2.5, y = rowsY[i];
+        mission(h, () => { h.until(q.t + 4).go([[q.x, inner], [q.x, q.y - h.hold]]).wait(0.3).grab(q.c).lift(0.06).go([[q.x, inner]], true).go([[x, inner], [x, y - h.hold]]).lift(0).drop(q.c).go([[x, inner]], true).go([[41.4, inner]]); });
       });
-      const w = new Track("jack", 0, table[0], strip, NORTH); movers.push(w);
-      const park = [ship.x0 + 2.1, ship.x0 + 3.35].flatMap((x) => [rowsY[2], rowsY[3], rowsY[4]].map((y): P2 => [x, y]));
-      const done = add(cargo("box", { x: table[0], y: table[1], z: 0.08, spin: true }, full * 0.8));
-      let on = done, since = 0;
-      for (const p of park) {
-        const n = [...waiting].sort((a, b) => a.t - b.t)[0], prev = on, turned = since + 7;
-        if (!mission(w, () => { w.until(turned); w.go([[table[0], table[1] - w.hold]]).grab(prev).go([[table[0], strip]], true); w.go([[p[0], strip], [p[0], p[1] - w.hold]]).drop(prev, { z: 0 }).go([[p[0], strip]], true); })) break;
-        if (!n) break;
-        let t = 0;
-        if (!mission(w, () => { w.until(n.t + 1); w.go([[n.x, strip], [n.x, n.y - w.hold]]).grab(n.c).go([[n.x, strip]], true).go([[table[0], strip], [table[0], table[1] - w.hold]]).drop(n.c, { z: 0.08, spin: true }); t = w.end.t; w.go([[table[0], strip]], true); })) break;
-        waiting.splice(waiting.indexOf(n), 1); on = n.c; since = t;
-      }
       return { id, trucks, movers, cargo: all, people, table, builders };
     }
     return { id, trucks, movers, cargo: all, people, table: [mid(wrap), wrap.y0 + 4], builders };

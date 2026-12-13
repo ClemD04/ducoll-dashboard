@@ -10,6 +10,8 @@ export interface Opening { c: number; w: number; h: number }
 export interface PalletSize { w: number; l: number; h: number }
 
 export const DECK = 0.144;
+/** Retrait des pieds de la mezzanine côté quais, pour laisser passer les transpalettes. Le plan ne donne pas de pieds. */
+export const LEG_INSET = 1.6;
 const WALL = 0.12;
 
 /** Nombre stable entre 0 et 1 : le même stock s'affiche à chaque ouverture. */
