@@ -1,6 +1,6 @@
 import * as T from "three";
 import { dice, paint } from "./paint";
-import { type Part } from "./parts";
+import { tint, type Part } from "./parts";
 
 /**
  * Les couleurs des remorques et des conteneurs. Tous les transporteurs sont inventés : nom, couleurs et logo.
@@ -107,15 +107,47 @@ export const body = (p: Part, c: Cell) => pin(p, c.base);
  * L'image garde ses proportions : on en rogne les bords. Le logo se lit dans le bon sens des deux côtés.
  */
 export function shell(x0: number, x1: number, y0: number, y1: number, half: number, c: Cell, rear = false): Part {
-  const p: number[] = [], n: number[] = [], uv: number[] = [], r = (x1 - x0) / (y1 - y0);
-  const cu = Math.min(1, r / c.ratio), cv = Math.min(1, c.ratio / r), U = (t: number) => c.u0 + (c.u1 - c.u0) * (0.5 + (t - 0.5) * cu), V = (t: number) => c.v0 + (c.v1 - c.v0) * (0.5 + (t - 0.5) * cv);
-  const quad = (q: number[][], m: number[], flat: boolean) => [0, 1, 2, 0, 2, 3].forEach((i) => { p.push(...q[i]); n.push(...m); const k = [[0, 0], [1, 0], [1, 1], [0, 1]][i]; uv.push(...(flat ? c.base : [U(k[0]), V(k[1])])); });
-  quad([[x0, y0, half], [x1, y0, half], [x1, y1, half], [x0, y1, half]], [0, 0, 1], false);
-  quad([[x1, y0, -half], [x0, y0, -half], [x0, y1, -half], [x1, y1, -half]], [0, 0, -1], false);
-  quad([[x0, y1, half], [x1, y1, half], [x1, y1, -half], [x0, y1, -half]], [0, 1, 0], true);
-  quad([[x1, y0, half], [x1, y0, -half], [x1, y1, -half], [x1, y1, half]], [1, 0, 0], true);
-  if (rear) quad([[x0, y0, -half], [x0, y0, half], [x0, y1, half], [x0, y1, -half]], [-1, 0, 0], true);
+  const r = (x1 - x0) / (y1 - y0), cu = Math.min(1, r / c.ratio), cv = Math.min(1, c.ratio / r);
+  const u = [0, 1].map((t) => c.u0 + (c.u1 - c.u0) * (0.5 + (t - 0.5) * cu)), v = [0, 1].map((t) => c.v0 + (c.v1 - c.v0) * (0.5 + (t - 0.5) * cv)), side = [u[0], v[0], u[1], v[0], u[1], v[1], u[0], v[1]];
+  return quads([
+    { q: [[x0, y0, half], [x1, y0, half], [x1, y1, half], [x0, y1, half]], uv: side }, { q: [[x1, y0, -half], [x0, y0, -half], [x0, y1, -half], [x1, y1, -half]], uv: side },
+    { q: [[x0, y1, half], [x1, y1, half], [x1, y1, -half], [x0, y1, -half]] }, { q: [[x1, y0, half], [x1, y0, -half], [x1, y1, -half], [x1, y1, half]] },
+    ...(rear ? [{ q: [[x0, y0, -half], [x0, y0, half], [x0, y1, half], [x0, y1, -half]] }] : []),
+  ], c.base);
+}
+
+/**
+ * L'intérieur d'une caisse, vu depuis le quai : parois, plafond et fond, tournés vers l'intérieur, et le bord du cadre arrière.
+ * Aucune face ne longe l'habillage : de loin, deux surfaces trop proches scintillent.
+ */
+export function lining(x0: number, x1: number, y0: number, y1: number, half: number, thick: number, color: string): Part {
+  const h = half - thick, top = y1 - thick, end = x1 - thick;
+  return tint(quads([
+    { q: [[end, y0, h], [x0, y0, h], [x0, top, h], [end, top, h]] }, { q: [[x0, y0, -h], [end, y0, -h], [end, top, -h], [x0, top, -h]] },
+    { q: [[x0, top, -h], [end, top, -h], [end, top, h], [x0, top, h]] }, { q: [[end, y0, -h], [end, y0, h], [end, top, h], [end, top, -h]] },
+    { q: [[x0, y0, h], [x0, y0, half], [x0, y1, half], [x0, y1, h]] }, { q: [[x0, y0, -half], [x0, y0, -h], [x0, y1, -h], [x0, y1, -half]] }, { q: [[x0, top, -h], [x0, top, h], [x0, y1, h], [x0, y1, -h]] },
+  ], WHITE), color);
+}
+
+/** Une caisse : longueur de x0 à x1, hauteur de y0 à y1, demi-largeur. */
+export type Hull = [x0: number, x1: number, y0: number, y1: number, half: number];
+/** Enlève d'un modèle ce que l'habillage recouvre. Les sommets restent partagés, seule la liste des triangles change. */
+export function uncover(g: T.BufferGeometry, place: T.Matrix4, [x0, x1, y0, y1, half]: readonly [...Hull, boolean?]) {
+  const a = g.getAttribute("position"), p = new T.Vector3(), keep: number[] = [], n = g.index?.count ?? a.count, cut = new T.BufferGeometry();
+  const under = Array.from({ length: a.count }, (_, i) => { p.fromBufferAttribute(a, i).applyMatrix4(place); return p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1 && Math.abs(p.z) < half; });
+  for (let i = 0; i < n; i += 3) { const t = [0, 1, 2].map((k) => g.index?.getX(i + k) ?? i + k); if (!t.every((k) => under[k])) keep.push(...t); }
+  for (const k in g.attributes) cut.setAttribute(k, g.attributes[k]);
+  return cut.setIndex(keep);
+}
+
+/** Des rectangles en deux triangles, sommets dans le sens direct vus de face. Sans `uv`, tous les points prennent `flat`. */
+function quads(list: { q: number[][]; uv?: number[] }[], flat: [number, number]): Part {
+  const p: number[] = [], n: number[] = [], uv: number[] = [], a = new T.Vector3(), b = new T.Vector3();
+  for (const { q, uv: map } of list) {
+    a.fromArray(q[1]).sub(b.fromArray(q[0])); const m = a.cross(new T.Vector3().fromArray(q[2]).sub(b)).normalize().toArray();
+    for (const i of [0, 1, 2, 0, 2, 3]) { p.push(...q[i]); n.push(...m); uv.push(...(map ? [map[2 * i], map[2 * i + 1]] : flat)); }
+  }
   const g = new T.BufferGeometry();
-  for (const [k, a, s] of [["position", p, 3], ["normal", n, 3], ["uv", uv, 2], ["color", new Array(p.length).fill(1), 3]] as [string, number[], number][]) g.setAttribute(k, new T.Float32BufferAttribute(a, s));
+  for (const [k, d, s] of [["position", p, 3], ["normal", n, 3], ["uv", uv, 2], ["color", new Array(p.length).fill(1), 3]] as [string, number[], number][]) g.setAttribute(k, new T.Float32BufferAttribute(d, s));
   return g;
 }

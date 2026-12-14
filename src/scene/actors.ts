@@ -3,7 +3,7 @@ import type { Layout, Telescopic } from "../data";
 import { boxSkin, instances } from "./build";
 import { DECK, pile, WIDE, YARD, type Goods } from "./model";
 import { crew, piece, type Models, type Person, type Stance } from "./models";
-import { body, CONTAINERS, liveries, own as plain, shell, VANS, type Cell } from "./livery";
+import { body, CONTAINERS, lining, liveries, own as plain, shell, uncover, VANS, type Cell } from "./livery";
 import { axle, box, C, join, pair, palletWood, rod, tint, wheel } from "./parts";
 import { brandOf, crate, tinSkin } from "./tins";
 import { traffic } from "./traffic";
@@ -24,13 +24,13 @@ function shapes() {
   ]);
   // remorque fourgon de 13,60 m, creuse : on voit l'intérieur depuis le quai
   const trailer = (c: Cell) => join([shell(-REAR, 1.626, 0, 2.806, 1.279, c), ...[
-    box(-REAR, 1.6, -1.27, 1.27, -0.14, 0, C.grey), ...pair(-REAR, 1.6, 1.235, 1.275, 0, 2.72, C.light), box(-REAR, 1.6, -1.275, 1.275, 2.72, 2.8, C.light), box(1.56, 1.62, -1.275, 1.275, 0, 2.8, C.light),
-    ...pair(-REAR, 1.6, 1.275, 1.29, -0.14, 0.02, C.steel), ...pair(-REAR, 1.2, 0.4, 0.52, -0.5, -0.14, C.grey),
+    box(-REAR, 1.6, -1.27, 1.27, -0.14, 0, C.grey), lining(-REAR, 1.626, 0, 2.806, 1.279, 0.05, C.light),
+    ...pair(-REAR, 1.6, 1.275, 1.29, -0.14, 0, C.steel), ...pair(-REAR, 1.2, 0.4, 0.52, -0.5, -0.14, C.grey),
     ...pair(-5.6, -1.6, 1.18, 1.22, G + 0.35, -0.2, C.steel), ...pair(-1.3, -1.15, 0.7, 0.85, G + 0.12, -0.14, C.grey), box(-REAR + 0.02, -REAR + 0.14, -1.2, 1.2, G + 0.45, G + 0.62, C.steel),
     ...pair(-REAR - 0.02, -REAR + 0.04, 0.8, 1.2, G + 0.66, G + 0.82, C.red), ...[-1.31, 0, 1.31].flatMap((d) => axle(-7.7 + d, 1.05, hub, 0.5, 0.36)),
   ].map(plain)]);
   // caisse du conteneur : le châssis vient du modèle, les parois et les portes sont redessinées
-  const container = (c: Cell) => join([shell(-REAR, 1.606, -0.12, 2.746, 1.281, c), ...[...pair(-REAR, 1.6, 1.235, 1.275, -0.12, 2.74, "#8b8f94"), box(-REAR, 1.6, -1.275, 1.275, 2.7, 2.74, "#8b8f94"), box(1.56, 1.6, -1.275, 1.275, -0.12, 2.74, "#8b8f94")].map((p) => body(p, c)), plain(box(-REAR, 1.6, -1.235, 1.235, -0.12, 0, "#6f5334"))]);
+  const container = (c: Cell) => join([shell(-REAR, 1.606, -0.12, 2.746, 1.281, c), body(lining(-REAR, 1.606, -0.12, 2.746, 1.281, 0.045, "#8b8f94"), c), plain(box(-REAR, 1.6, -1.235, 1.235, -0.12, 0, "#6f5334"))]);
   const leaf = (c: Cell, low = 0.02) => join([body(box(-0.05, 0, 0, 1.25, low, 2.74, "#ffffff"), c), ...[0.35, 0.85].flatMap((y) => [box(-0.08, -0.05, y, y + 0.04, low + 0.03, 2.7, C.steel), box(-0.1, -0.05, y - 0.05, y + 0.09, 1.05, 1.1, C.steel)]).map(plain)]);
 
   // chariot à mât rétractable : châssis avec deux longerons, mât qui avance, trois étages, tablier et fourches
@@ -101,7 +101,7 @@ export function actors(l: Layout, size: Goods, models: Models, option: Telescopi
   const shadow = (into: T.Object3D, x0: number, x1: number, w: number, z: number) => { const m = new T.Mesh(flat, shade); m.position.set((x0 + x1) / 2, z, 0); m.scale.set(x1 - x0, 1, w); m.renderOrder = 1; into.add(m); };
   const own = (q: T.BufferGeometry) => { made.push(q); return q; };
   const skin = liveries().paint, cabs = VANS.map(({ cab: c }) => own(fuse([{ g: piece(models.truck, "paint").geometry, tint: c }, { g: piece(models.truck, "rest").geometry }, { g: g.chassis }])));
-  const hulls = VANS.map(({ cell: c }) => ({ box: own(g.trailer(c)), leaf: own(g.leaf(c)) })), crates = CONTAINERS.map(({ cell: c, cab }) => ({ cab: own(repaint(piece(models.container, "tractor").geometry, cab)), box: own(g.container(c)), leaf: own(g.leaf(c, -0.1)) }));
+  const hulls = VANS.map(({ cell: c }) => ({ box: own(g.trailer(c)), leaf: own(g.leaf(c)) })), frame = piece(models.container, "trailer"), base = own(uncover(frame.geometry, frame.matrix, [-REAR - 0.01, 1.61, -0.11, 2.75, 1.281])), crates = CONTAINERS.map(({ cell: c, cab }) => ({ cab: own(repaint(piece(models.container, "tractor").geometry, cab)), box: own(g.container(c)), leaf: own(g.leaf(c, -0.1)) }));
   // le timon du modèle est vertical : on l'incline vers l'opérateur
   const handle = piece(models.jack, "handle").geometry.clone().translate(0.53, -0.3, 0).rotateZ(0.2).translate(-0.53, 0.3, 0);
   const jack = own(fuse([{ g: piece(models.jack, "body").geometry }, { g: handle }])); handle.dispose();
@@ -117,7 +117,7 @@ export function actors(l: Layout, size: Goods, models: Models, option: Telescopi
       const before = a.trucks.slice(0, i).filter((q) => q.box === t.box).length, kind = t.box ? before % CONTAINERS.length : (before * 3 + (a.id === "morning" ? 0 : 2)) % VANS.length, hull = (t.box ? crates : hulls)[kind];
       const cab = new T.Group(), van = new T.Group(); root.add(cab, van);
       const add = (name: string, into: T.Object3D) => { const m = piece(models.container, name).clone(); m.receiveShadow = true; into.add(m); return m; };
-      if (t.box) { add("tractor", cab).geometry = crates[kind].cab; add("trailer", van); }
+      if (t.box) { add("tractor", cab).geometry = crates[kind].cab; add("trailer", van).geometry = base; }
       else mesh(cabs[kind], cab);
       mesh(hull.box, van, skin);
       shadow(cab, -1.3, 4.5, 2.4, YARD + 0.03); shadow(van, -REAR, 1.6, 2.5, YARD + 0.03);

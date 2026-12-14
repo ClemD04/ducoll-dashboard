@@ -52,6 +52,8 @@ function shots(l: Layout, narrow: boolean): Record<View, [V3, V3]> {
 interface Crowd { hall: Record<ActId, number>; offices: Record<ActId, number> }
 /** En pause dès l'ouverture, on montre un moment où il se passe quelque chose. */
 const START = 34;
+/** Au-dessus de cette hauteur, en mètres, la caméra survole le bâtiment et les arbres proches. */
+const TALL = 14;
 /** Recul nécessaire pour garder tout le bâtiment sur un écran étroit. */
 const retreat = (w: number, h: number) => Math.max(1, Math.min((1.5 * h) / w, 2.2));
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -142,6 +144,9 @@ function Rig({ layout, view, closed, showStock, size, active, tags, act, playing
     if (playing) area.update(road.current);
     built.sides.south.visible = all || p.z < 0; built.sides.north.visible = all || -p.z < D;
     built.sides.west.visible = all || p.x > 0; built.sides.east.visible = all || p.x < W;
+    // vu de haut, rien n'est près de l'œil : on éloigne le premier plan, la carte graphique sépare alors bien mieux deux surfaces proches
+    const near = Math.min(6, Math.max(0.2, (p.y - TALL) * 0.2));
+    if (Math.abs(near - camera.near) > 0.02) { camera.near = near; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld(); // sinon les étiquettes ont une image de retard
     // une étiquette qui en couvrirait une autre est cachée : la première de la liste garde sa place
     const placed: [number, number, number, number][] = [];
