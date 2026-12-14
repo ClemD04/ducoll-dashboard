@@ -2,14 +2,13 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Vector3 } from "three";
-import { num, type Layout, type Telescopic } from "../data";
-import { CREDITS } from "../shared";
+import { type Layout, type Telescopic } from "../data";
 import { Pills } from "../ui";
 import { actors, DURATION } from "./actors";
 import { at, build } from "./build";
 import { loadModels, type Models } from "./models";
 import { office } from "./office";
-import { BOX, trolleyAisles, workAisles, yardStacks, type Goods, type V3 } from "./model";
+import { trolleyAisles, workAisles, type Goods, type V3 } from "./model";
 import type { ActId } from "./sim";
 import { HORIZON } from "./sky";
 import { surroundings } from "./surroundings";
@@ -49,7 +48,6 @@ function shots(l: Layout, narrow: boolean): Record<View, [V3, V3]> {
   };
 }
 /** Personnes dessinées dans le hall et dans les bureaux, par équipe. */
-interface Crowd { hall: Record<ActId, number>; offices: Record<ActId, number> }
 /** En pause dès l'ouverture, on montre un moment où il se passe quelque chose. */
 const START = 34;
 /** Au-dessus de cette hauteur, en mètres, la caméra survole le bâtiment et les arbres proches. */
@@ -58,9 +56,9 @@ const TALL = 14;
 const retreat = (w: number, h: number) => Math.max(1, Math.min((1.5 * h) / w, 2.2));
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function Rig({ layout, view, closed, showStock, size, active, tags, act, playing, onEnd, veil, models, option, onPeople }: {
+function Rig({ layout, view, closed, showStock, size, active, tags, act, playing, onEnd, veil, models, option }: {
   layout: Layout; view: { id: View; n: number }; closed: boolean; showStock: boolean; size: Goods; active: boolean; tags: RefObject<HTMLDivElement | null>;
-  act: ActId; playing: boolean; onEnd: () => void; veil: RefObject<HTMLDivElement | null>; models: Models | null; option: Telescopic | null; onPeople: (c: Crowd) => void;
+  act: ActId; playing: boolean; onEnd: () => void; veil: RefObject<HTMLDivElement | null>; models: Models | null; option: Telescopic | null;
 }) {
   const { camera, gl, scene, invalidate, size: px } = useThree();
   const built = useMemo(() => build(layout, size), [layout, size]);
@@ -81,7 +79,6 @@ function Rig({ layout, view, closed, showStock, size, active, tags, act, playing
   useEffect(() => { if (!desks) return; scene.add(desks.group); gl.shadowMap.needsUpdate = true; return () => { scene.remove(desks.group); desks.dispose(); }; }, [desks, gl, scene]);
   useEffect(() => { scene.add(area.land, area.town); return () => { scene.remove(area.land, area.town); area.dispose(); }; }, [area, scene]);
   useEffect(() => { clock.current = playing ? 0 : START; opening.current = !cast; invalidate(); }, [act, invalidate]); // eslint-disable-line
-  useEffect(() => { if (cast && desks) onPeople({ hall: cast.hands, offices: desks.hands }); }, [cast, desks, onPeople]);
   useEffect(() => { invalidate(); }, [playing, cast, invalidate]);
   useEffect(() => {
     const c = new OrbitControls(camera, gl.domElement);
@@ -200,10 +197,10 @@ function useFullScreen() {
   return { ref, big, toggle: () => (big ? close() : void open()) };
 }
 
-export default function Warehouse({ layout: l, size, team, telescopic = null }: { layout: Layout; size: Goods; /** Personnes par équipe, un jour moyen et le jour le plus chargé. */ team: { average: number | null; peak: number | null }; telescopic?: Telescopic | null }) {
+export default function Warehouse({ layout: l, size, telescopic = null }: { layout: Layout; size: Goods; telescopic?: Telescopic | null }) {
   const [view, setView] = useState<{ id: View; n: number }>({ id: "above", n: 0 });
   const [closed, setClosed] = useState(false), [showStock, setStock] = useState(true), [active, setActive] = useState(false), [option, setOption] = useState(false);
-  const [act, setAct] = useState<ActId>("morning"), [seenPeople, setPeople] = useState<Crowd | null>(null), [playing, setPlaying] = useState(() => !still()), [seen, setSeen] = useState(true);
+  const [act, setAct] = useState<ActId>("morning"), [playing, setPlaying] = useState(() => !still()), [seen, setSeen] = useState(true);
   const [models, setModels] = useState<Models | null>(null), [failed, setFailed] = useState(false);
   useEffect(() => { let on = true; loadModels().then((m) => on && setModels(m), () => on && setFailed(true)); return () => { on = false; }; }, []);
   const veil = useRef<HTMLDivElement>(null), frame = useRef<HTMLDivElement>(null);
@@ -212,11 +209,10 @@ export default function Warehouse({ layout: l, size, team, telescopic = null }: 
   const tags = useRef<HTMLDivElement>(null), full = useFullScreen();
   const b = l.building, rows = l.racks.rows, lanes = l.mass_storage.lane_blocks, y = (l.racks.row_y0 + l.racks.row_y1) / 2;
   const pick = rows.filter((r) => r.ground_level.startsWith("picking")), gravity = rows.filter((r) => r.kind === "gravity"), store = rows.filter((r) => !pick.includes(r) && !gravity.includes(r));
-  const { collector: { path, width: beltWidth, gated_crossing: gate } } = l.conveyors.belt_modules;
-  const closedAisles = [...l.racks.aisles, ...l.mass_storage.access_aisles].filter((a) => a.x1 > path[0][0] && a.x0 < path[1][0] + beltWidth / 2).length;
+  const { collector: { gated_crossing: gate } } = l.conveyors.belt_modules;
   const mid = (a: { x0: number; x1: number }[]) => (a[0].x0 + a[a.length - 1].x1) / 2;
   const zone = (id: string, name: string, z = 0.5) => l.zones.filter((q) => q.id === id).map((q) => ({ name, at: [(q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2, z] }));
-  const m = l.mezzanine, E = l.equipment, yard = l.outside.pallet_yard, aisle = l.conveyors.belt_modules.items.map((q) => ({ x0: q.x_center, x1: q.x_center }));
+  const m = l.mezzanine, yard = l.outside.pallet_yard, aisle = l.conveyors.belt_modules.items.map((q) => ({ x0: q.x_center, x1: q.x_center }));
   const labels = [
     { name: "Racks", at: [mid(store), y, 7.5] }, { name: "Ground picking", at: [mid(pick), y + 14, 7.5] }, { name: "Mass storage, cans", at: [mid(lanes), y, 6] },
     ...zone("transfer", "Transfer"), ...zone("wrap", "Wrapper", 3), ...zone("ship", "Shipping"), ...zone("noncomp", "Non-compliant", 4.5), ...zone("facil", "Staff rooms", 3.2), ...zone("charge", "Charging"),
@@ -226,7 +222,6 @@ export default function Warehouse({ layout: l, size, team, telescopic = null }: 
     ...(option && telescopic ? [{ name: "Telescopic conveyors", at: [l.dock_doors.find((q) => q.id === telescopic.items[1]?.door)?.x_center ?? 0, -20.5, 0] }] : []),
     ...l.dock_doors.map((d) => ({ name: d.id, at: [d.x_center, -3, 0] })),
   ];
-  const heaps = useMemo(() => yardStacks(l, size), [l, size]);
   const acts: { id: ActId; label: string }[] = [{ id: "morning", label: `Receiving, ${l.operations.reception_window}` }, { id: "afternoon", label: `Shipping, ${l.operations.shipping_window}` }];
   const go = (id: View) => { setClosed(id === "docks" || id === "road"); setView({ id, n: view.n + 1 }); };
   return (
@@ -248,7 +243,7 @@ export default function Warehouse({ layout: l, size, team, telescopic = null }: 
           <color attach="background" args={[HORIZON]} />
           <fog attach="fog" args={[HORIZON, 180, 900]} />
           <hemisphereLight args={["#f4f7ff", "#4a4d55", 1.5]} />
-          <Rig models={models} onPeople={setPeople} option={option ? telescopic : null} layout={l} view={view} closed={closed} showStock={showStock} size={size} active={active || full.big} tags={tags}
+          <Rig models={models} option={option ? telescopic : null} layout={l} view={view} closed={closed} showStock={showStock} size={size} active={active || full.big} tags={tags}
             act={act} playing={playing && seen} onEnd={() => setAct((a) => (a === "morning" ? "afternoon" : "morning"))} veil={veil} />
         </Canvas>
         {!models && <p className="scene-wait" role="status">{failed ? "The 3D models could not be loaded. Reload the page to try again." : "Loading the trucks and the team"}</p>}
@@ -262,17 +257,6 @@ export default function Warehouse({ layout: l, size, team, telescopic = null }: 
         </button>
       </div>
       </div>
-      <p className="note">The picking belt is part of the base offer and serves tier A references only. It has its own {l.belt_aisles[0].width} m aisle, for walking only, between gravity lanes: an open pallet in front, a full one behind it, refilled from the truck aisle at the rear. The other references are picked with trolleys. The collector belt crosses the main aisle once, at the marked crossing. The gate opens while the belt is stopped, in the morning here, and stays closed while it runs. Belt height and gate design are our assumptions.</p>
-      {closedAisles > 0
-        ? <p className="note">At floor level, the collector belt closes the front of {closedAisles} truck aisles. Trucks can only enter them from the rear aisle, which is tight, so none uses them in this scene.</p>
-        : <p className="note">The crossing is west of every mass storage aisle, so the reach trucks enter all of them from the main cross aisle. The belt ends in the palletizing area, next to the wrapper: the order pallets are built there.</p>}
-      <p className="note">Pallets with stretch film are complete. Open pallets without film are the picking slots, two references side by side. Boxes are drawn at {BOX.l * 100} × {BOX.w * 100} × {BOX.h * 100} cm, our assumption, so that {size.boxes} fit on a pallet. The yard shows {heaps.shown.eur} of {heaps.need.eur} stacks of empty EUR pallets and {heaps.shown.wide} of {heaps.need.wide} stacks of 100×120 pallets for resale, {size.yard.stack} pallets each: the full stock would block the way to the door. In mass storage, each lane holds one lot, so one drink. Cans are drawn as 33 cl in trays of 24, also our assumption. The type of wrapper and pallet changer is our choice.</p>
-      <p className="note">The plan gives the offices a size and a place, not a layout. Furniture and rooms are our proposal, with one desk for each of the {l.staff.admin} admin employees and {l.staff.supervisors} supervisors{(l.staff.admin + l.staff.supervisors) % 2 ? ", plus a spare one" : ""}. They work in two shifts, so each person is drawn once, in the morning or in the afternoon.</p>
-      {seenPeople && <p className="note">People in this scene: {seenPeople.hall.morning} in the hall and {seenPeople.offices.morning} in the offices in the morning, {seenPeople.hall.afternoon} and {seenPeople.offices.afternoon} in the afternoon. The staffing plan has {num(team.average)} people per shift on an average day and {num(team.peak)} on the busiest day.{option ? " With the telescopic conveyors, we drew a larger team at docks D1 to D3: it is not in the staffing plan." : ""}</p>}
-      <p className="note">The scene shows every truck in the workbook: {E.reach_trucks.count} reach trucks, {E.electric_pallet_jack.count} electric and {E.manual_pallet_jacks.count} manual pallet trucks, {E.aerial_platform.count} aerial platform and {E.floor_scrubber.count} floor scrubber. The pallet trucks not in use are parked. The parking spots and the charging room layout are our proposal. The reach truck and the electric pallet truck are redrawn from photos of the models priced in the workbook, the Toyota BT Reflex and the Manutan Expert 1,500 kg.</p>
-      {option && <p className="scene-option"><strong>Telescopic conveyor option, not part of the base offer.</strong> Three conveyors unload the bulk boxes at docks D1 to D3. The base layout does not include them, so their positions are our proposal. <a href="#costs">See the figures</a></p>}
-      <p className="note">Drag to turn, use the arrow keys or right-drag to move. Click the scene first to zoom with the wheel. Movements are sped up, so the pace is not the one in the workbook.</p>
-      <p className="note">The surroundings copy the street plan of the Bois Chaland business park in Lisses, Essonne (<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>). They are scenery, not the chosen site: heights and colours are ours. The road, its traffic and the two container trucks are our assumptions. The carriers on the trucks, the drinks on the cans and all their logos are made up. 3D models, lightened for this page: container truck by Alien1974555, other trucks by ULS Freight, hand pallet truck by ROY, workers by LasquetiSpice and grewe.juergen, office furniture by 78652552anans, office employees by BELAZ and demondeye (all Sketchfab, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Road traffic: pack shared by ModelzRipper on Sketchfab (CC BY-NC 4.0). <a href={CREDITS}>Links and changes made</a></p>
     </div>
   );
 }

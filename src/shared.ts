@@ -27,9 +27,6 @@ export function costParts(d: Data) {
   ];
 }
 
-/** Auteurs, liens et licences des modèles 3D. */
-export const CREDITS = "https://github.com/ClemD04/ducoll-dashboard/blob/main/CREDITS.md";
-
 /** Du coût au prix : les quatre lignes de la feuille Pricing. */
 export const offer = (d: Data) => {
   const c = d.costs, share = (x: Num) => (x == null ? undefined : `${pct(x, 1)} of the price`);

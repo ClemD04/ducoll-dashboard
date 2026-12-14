@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { eur, MIX, num, pct, sum, type Data, type Layout } from "../data";
 import { Crew, DotNumber, Gauge, Legend, Mirror, Ticks } from "../charts";
 import { Plan } from "../Plan";
-import { Checks, fact, Facts, Tile } from "../ui";
+import { fact, Facts, Tile } from "../ui";
 import { costParts, inbound, offer, outbound } from "../shared";
 
 export function Overview({ data: d, layout }: { data: Data; layout: Layout }) {
@@ -63,9 +63,6 @@ export function Overview({ data: d, layout }: { data: Data; layout: Layout }) {
           </Tile>
         </div>
 
-        <Tile title="To check with the team" span={12} note={`${d.checks.length} points found automatically in the workbook at export time.`}>
-          <Checks checks={d.checks} />
-        </Tile>
       </div>
     </>
   );

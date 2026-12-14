@@ -65,7 +65,7 @@ Un seul tapis de picking fait partie de l'offre de base. Il sert les référence
 - Le plan ne donne pas la hauteur du tapis. 0,92 m est notre choix (`TOP` dans `src/scene/conveyors.ts`).
 - Le tapis a son allée de 2 m, réservée aux piétons, entre deux rangées de racks à gravité (`belt_aisles`, et `kind: gravity` dans `racks.rows`). `gravityLanes` (`model.ts`) place les 36 couloirs depuis l'avant, 18 de chaque côté : une palette entamée devant, une pleine derrière. Les rails couvrent les 27,9 m du plan (`lane_section_m`). Les 36 références n'en prennent qu'environ 19 m : les couloirs de réserve portent des palettes de stock. Le préparateur sert les deux côtés et contourne le bout nord du tapis.
 - Le collecteur longe les racks puis traverse l'allée principale une seule fois, au passage marqué (`gated_crossing`, x = 53,97 m). Ce passage est à l'ouest de toutes les allées du stockage de masse : les chariots y entrent par l'allée principale. Le tapis finit dans la zone de palettisation, à côté de la filmeuse (`end_station`). Dans la scène, le passage est ouvert le matin, quand le tapis est à l'arrêt, et fermé l'après-midi. La forme du passage (tronçons relevables et barrières) est notre choix.
-- Si un plan futur fait passer le collecteur devant des allées de chariots, l'export le signale et une note apparaît sous la scène.
+- Si un plan futur fait passer le collecteur devant des allées de chariots, l'export le signale.
 
 Les trois convoyeurs télescopiques sont une option. Elle reste à part : aucun chiffre du cas de base ne change.
 

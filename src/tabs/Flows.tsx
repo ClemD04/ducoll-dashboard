@@ -1,7 +1,7 @@
 import { ACTIVITIES, num, type Data, type Num } from "../data";
 import { Legend, Mirror, Monthly } from "../charts";
 import { inbound, outbound } from "../shared";
-import { Exhibit, Facts, TabChecks, Tile } from "../ui";
+import { Exhibit, Facts, Tile } from "../ui";
 
 export function Flows({ data: d }: { data: Data }) {
   const i = d.inputs, f = d.flows;
@@ -43,7 +43,6 @@ export function Flows({ data: d }: { data: Data }) {
         <Tile title="Annual flow diagram" span={12} note="Exhibit 1 of the report.">
           <Exhibit {...d.exhibits["1"]} alt="Diagram of annual pallet and box flows, from suppliers to carriers" />
         </Tile>
-        <TabChecks checks={d.checks} tab="flows" />
       </div>
     </>
   );

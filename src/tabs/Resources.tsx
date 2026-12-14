@@ -1,6 +1,6 @@
 import { clear, eur, MIX, MONTHS_LONG, num, PAIR, pct, sum, type Data } from "../data";
 import { Crew, DotNumber, Monthly } from "../charts";
-import { Exhibit, fact, Facts, Table, TabChecks, Tile } from "../ui";
+import { Exhibit, fact, Facts, Table, Tile } from "../ui";
 
 export function Resources({ data: d }: { data: Data }) {
   const o = d.opening, f = d.forklift;
@@ -45,7 +45,6 @@ export function Resources({ data: d }: { data: Data }) {
             { head: "Hours per year", num: true, cell: (e) => (e.hours == null ? "not counted" : num(e.hours)) }, { head: "Cost per year", num: true, cell: (e) => eur(e.cost) },
           ]} total={["Total", num(sum(d.equipment.map((e) => e.units))), "", "", "", "", eur(sum(d.equipment.map((e) => e.cost)))]} />
         </Tile>
-        <TabChecks checks={d.checks} tab="resources" />
       </div>
     </>
   );

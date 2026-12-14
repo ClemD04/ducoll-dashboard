@@ -169,7 +169,7 @@ function outfits(base: T.MeshStandardMaterial) {
   });
 }
 
-export interface Office { group: T.Group; update: (act: ActId, t: number) => void; dispose: () => void; /** Personnes présentes, par équipe. */ hands: Record<ActId, number> }
+export interface Office { group: T.Group; update: (act: ActId, t: number) => void; dispose: () => void }
 
 export function office(l: Layout, models: Models): Office {
   const m = l.mezzanine, U = m.x1 - m.x0, V = m.y1 - m.y0, group = new T.Group(), desks = deskPlan(l), f = fittings(U, V, desks), images = screens();
@@ -215,9 +215,8 @@ export function office(l: Layout, models: Models): Office {
   const tv = new T.PlaneGeometry(1.62, 0.92); { const uv = tv.getAttribute("uv"); for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); }
   const wall = add(tv, lit[1], false); wall.position.set(f.tv.x, 1.52, -f.tv.y); wall.rotation.y = Math.PI / 2;
 
-  const hands = (act: ActId) => people.filter((w) => w.act === act).length;
   return {
-    group, hands: { morning: hands("morning"), afternoon: hands("afternoon") },
+    group,
     update: (act, t) => {
       for (const w of people) {
         w.p.body.visible = w.act === act; if (!w.p.body.visible) continue;

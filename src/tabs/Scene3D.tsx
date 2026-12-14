@@ -26,12 +26,11 @@ export function Scene3D({ data: d, layout: l }: { data: Data; layout: Layout }) 
       <h1>The warehouse to scale, with its stock at peak</h1>
       <div className="bento">
       <Tile span={12} className="scene-tile">
-        {size ? <Fallback><Suspense fallback={<div className="scene-view" />}><Warehouse layout={l} size={size} team={{ average: d.opening.people_avg.value, peak: d.opening.people_peak.value }} telescopic={d.telescopic?.scene} /></Suspense></Fallback>
+        {size ? <Fallback><Suspense fallback={<div className="scene-view" />}><Warehouse layout={l} size={size} telescopic={d.telescopic?.scene} /></Suspense></Fallback>
           : <p className="note">The pallet figures are missing from the workbook, so the scene cannot be drawn.</p>}
       </Tile>
       {st && <Tile title="Columns, our proposal" span={12}
-        note="The layout file has no columns, and a building this deep needs some inside. These lines run between back-to-back rows and between can lanes, and keep every door, aisle and fire exit clear. One line stops at the racks, where a beam takes over above the dock doors. They are yellow in the scene and are not a structural calculation."
-        source={`config/structure.json and ${d.meta.layout}. Frame inspired by “Warehouse #7” by iliayurchenkov, CC BY 4.0.`}>
+        note="The layout file has no columns, and a building this deep needs some inside. These lines run between back-to-back rows and between can lanes, and keep every door, aisle and fire exit clear. One line stops at the racks, where a beam takes over above the dock doors. They are yellow in the scene and are not a structural calculation.">
         <Facts cols items={[
           { label: "Inside columns", value: num(st.count), detail: `${st.lines.length} lines, at x = ${st.lines.map((x) => num(x, 1)).join(", ")} m` },
           { label: "Roof spans", value: `${num(Math.min(...st.spans), 1)} to ${num(Math.max(...st.spans), 1)} m` },
@@ -41,7 +40,7 @@ export function Scene3D({ data: d, layout: l }: { data: Data; layout: Layout }) 
           { label: "Mass storage positions lost", value: num(st.lost.mass), detail: `${num(st.left.mass)} left for a peak need of ${num(need.cans_mass)}` },
         ]} />
       </Tile>}
-      <Tile title="Dimensions" span={12} source={`${d.meta.layout}, Forklift Cost Calculator for the trucks`}>
+      <Tile title="Dimensions" span={12}>
         <Facts cols items={[
           { label: "Building", value: `${num(b.width_x)} × ${num(b.depth_y)} m`, detail: `${num(b.clear_height_m)} m clear height` },
           { label: "Dock doors", value: num(l.dock_doors.length), detail: `one every ${num(l.dock_doors[1].x_center - l.dock_doors[0].x_center, 1)} m, shared by reception and shipping` },

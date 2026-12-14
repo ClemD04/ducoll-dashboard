@@ -75,7 +75,6 @@ export function Network({ data: d }: { data: Data }) {
             { head: "Population", num: true, cell: (r) => num(r.population) },
           ]} />
         </DataDetails>
-        <p className="source">Base map: @svg-maps/france.departments, CC BY 4.0 licence.</p>
       </Tile>
       </div>
     </>

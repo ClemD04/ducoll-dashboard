@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { FIRST, MONTHS_LONG, num, withUnit, type Data, type Kpi } from "../data";
 import { DotNumber, Monthly } from "../charts";
-import { TabChecks, Tile } from "../ui";
+import { Tile } from "../ui";
 import { KpiRoute, target } from "./KpiRoute";
 
 const dec = (v: number) => (Number.isInteger(v) ? 0 : 1);
@@ -60,7 +60,6 @@ export function Kpis({ data: d }: { data: Data }) {
               series={[{ name: "Boxes per hour", color: FIRST, values: demo.series.picking }]} /></div>
         </div>
       </Tile>
-      <TabChecks checks={d.checks} tab="kpi" />
       </div>
     </>
   );

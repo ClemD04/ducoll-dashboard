@@ -3,7 +3,7 @@ import { ConveyorPanel } from "./ConveyorPanel";
 import { ACCENT, ACTIVITIES, clear, eur, MIX, num, pct, sum, type Activity, type Data, type Num } from "../data";
 import { Bars, DotNumber } from "../charts";
 import { costParts, offer } from "../shared";
-import { Facts, Table, TabChecks, Tile } from "../ui";
+import { Facts, Table, Tile } from "../ui";
 
 export function Costs({ data: d }: { data: Data }) {
   const [all, setAll] = useState(false);
@@ -86,7 +86,6 @@ export function Costs({ data: d }: { data: Data }) {
           ]} total={["Total", "", "", "", "", eur(r.cost.value)]} />
         </Tile>
         {d.telescopic && <ConveyorPanel option={d.telescopic} />}
-        <TabChecks checks={d.checks} tab="costs" />
       </div>
     </>
   );

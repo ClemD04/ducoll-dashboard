@@ -130,7 +130,6 @@ export const compact = (v: number) =>
 /** Valeur suivie de son unité : le signe % est collé, les autres unités sont séparées. */
 export const withUnit = (v: string, unit: string) => (unit === "%" ? `${v}%` : `${v} ${unit}`);
 export const hour = (h: number) => `${String(h).padStart(2, "0")}:00`;
-export const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 export const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 export const sum = (a: Num[]) => a.reduce<number>((s, v) => s + (v ?? 0), 0);
 

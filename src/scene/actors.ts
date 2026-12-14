@@ -73,7 +73,7 @@ function repaint(g: T.BufferGeometry, color: string) {
   return n.setIndex(keep).setAttribute("color", new T.BufferAttribute(to, 3));
 }
 
-export interface Actors { group: T.Group; doors: (act: ActId, t: number) => number[]; update: (act: ActId, t: number) => void; dispose: () => void; hands: Record<ActId, number> }
+export interface Actors { group: T.Group; doors: (act: ActId, t: number) => number[]; update: (act: ActId, t: number) => void; dispose: () => void }
 
 export function actors(l: Layout, size: Goods, models: Models, option: Telescopic | null = null): Actors {
   const group = new T.Group(), g = shapes(), acts = plan(l, size, option), made: T.BufferGeometry[] = [];
@@ -213,8 +213,6 @@ export function actors(l: Layout, size: Goods, models: Models, option: Telescopi
     for (const s of Object.values(stages)) Object.values(s.sets).forEach((k) => k.m.dispose());
     for (const m of [...new Set([...skins.film, ...skins.bare]), paint, shade] as T.MeshStandardMaterial[]) { m.map?.dispose(); m.dispose(); }
   };
-  /** Personnes au travail dans le hall, par équipe. */
-  const hands = (id: ActId) => acts[id].movers.length + acts[id].people.length + belts.hands[id];
-  return { group, doors, update, dispose, hands: { morning: hands("morning"), afternoon: hands("afternoon") } as Record<ActId, number> };
+  return { group, doors, update, dispose };
 }
 export { DURATION };

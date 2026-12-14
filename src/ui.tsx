@@ -1,5 +1,5 @@
 import { type CSSProperties, type ReactNode, useState } from "react";
-import { ABSENT, day, type Check, type Fact, type Hue } from "./data";
+import { ABSENT, day, type Fact, type Hue } from "./data";
 import { Diagram } from "./Diagram";
 
 /** Une tuile du bento. `span` : largeur sur 12 colonnes. `hue` : dégradé de couleur, sinon verre sombre. */
@@ -66,28 +66,6 @@ export function Pills<T extends string | number>({ value, options, onChange, lab
       {options.map((o) => <button key={o.id} type="button" aria-pressed={value === o.id} onClick={() => onChange(o.id)}>{o.label}</button>)}
     </div>
   );
-}
-
-export function Checks({ checks }: { checks: Check[] }) {
-  if (!checks.length) return null;
-  return (
-    <ul className="checks">
-      {checks.map((c) => (
-        <li key={c.title}>
-          <span className={`chip ${c.level}`}>{c.level === "manque" ? "Missing data" : "Mismatch"}</span>
-          <strong>{c.title}</strong>
-          <p>{c.detail}</p>
-          <p className="source">Source: {c.source}</p>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export function TabChecks({ checks, tab }: { checks: Check[]; tab: string }) {
-  const own = checks.filter((c) => c.tab === tab);
-  if (!own.length) return null;
-  return <Tile title="To check with the team" span={12}><Checks checks={own} /></Tile>;
 }
 
 /** Un schéma du rapport. Le visionneur est dans `Diagram.tsx`. */

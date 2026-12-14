@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ACCENT, ACTIVITIES, clear, eur, hour, MIX, num, pct, type Activity, type Data, type Layout } from "../data";
-import { DataDetails, Exhibit, fact, Facts, Pills, Table, TabChecks, Tile } from "../ui";
+import { DataDetails, Exhibit, fact, Facts, Pills, Table, Tile } from "../ui";
 
 const LANES: { id: string; act: Activity; label: string }[] = [
   { id: "2a", act: "Receiving", label: "Reception" }, { id: "2b", act: "Storage", label: "Storage" },
@@ -87,7 +87,6 @@ export function Operations({ data: d, layout: l }: { data: Data; layout: Layout 
           ]} />
         </div>
       </Tile>
-      <TabChecks checks={d.checks} tab="operations" />
       </div>
     </>
   );
