@@ -3,15 +3,18 @@ import { ACCENT, ACTIVITIES, type Layout } from "../data";
 import { ZONE } from "../Plan";
 import { LIGHT } from "./sky";
 import { plot } from "../../config/surroundings.json";
-import { BOX, DECK, frame, gravityLanes, LEG_INSET, pile, rackSteel, ROAD, stock, trusses, TRUSS, walls, WIDE, YARD, yardStacks, type Bar, type Box, type Goods, type Pallet, type Side, type Slab, type V3 } from "./model";
+import { BOX, DECK, frame, gravityLanes, LEG_INSET, pile, rackSteel, ROAD, stock, trusses, TRUSS, WALL, walls, WIDE, YARD, yardStacks, type Bar, type Box, type Goods, type Pallet, type Side, type Slab, type V3 } from "./model";
 import { dice, paint } from "./paint";
 import { palletWood } from "./parts";
+import { sign } from "./sign";
 import { BRANDS, brandOf, crate, label, laneNumbers, tinSkin } from "./tins";
 
 /** Repère du JSON (z vers le haut) vers repère three.js (y vers le haut). */
 export const at = ([x, y, z]: V3) => new T.Vector3(x, z, -y);
 
 const UNIT = new T.BoxGeometry(1, 1, 1);
+/** L'enseigne : hauteur du D et hauteur de la ligne de base au-dessus du sol, en mètres. C'est notre proposition. */
+const NAME = { cap: 4, z: 3.9 };
 const mat = (color: string, o: T.MeshStandardMaterialParameters = {}) => new T.MeshStandardMaterial({ color, roughness: 0.78, metalness: 0.05, ...o });
 
 export function instances(matrices: T.Matrix4[], material: T.Material | T.Material[], shadow = true, shape: T.BufferGeometry = UNIT) {
@@ -195,6 +198,12 @@ export function build(l: Layout, size: Goods): Built {
     add(boxes(s.base, low)); if (s.exits.length) add(boxes(s.exits, green));
     sides[s.side] = g; group.add(g);
   }
+  // le nom de l'entreprise, sur les deux façades que la vue d'ensemble montre : côté quais, à droite des portes, et côté est
+  const name = new T.Mesh(sign(NAME.cap, 0.22), mat("#15171b", { roughness: 0.45 })), span = Math.max(...l.dock_doors.map((d) => d.x_center + d.width / 2)), out = 0.15 + WALL;
+  const second = name.clone(); second.rotation.y = Math.PI / 2;
+  name.position.copy(at([(span + W) / 2, -out, NAME.z])); second.position.copy(at([W + out, D / 2, NAME.z]));
+  for (const q of [name, second]) { q.castShadow = q.receiveShadow = true; }
+  sides.south.add(name); sides.east.add(second);
   const doors = l.dock_doors, post = 0.15, half = (d: (typeof doors)[number]) => d.width / 2 - post; // dans le plan les portes se touchent : un poteau de 30 cm les sépare
   // porte sectionnelle : les panneaux montent et disparaissent derrière le linteau. Le pont de quai se baisse dans la remorque.
   const leaf = (d: (typeof doors)[number], up: number) => Array.from({ length: 9 }, (_, i): Box => {
@@ -273,10 +282,10 @@ export function build(l: Layout, size: Goods): Built {
   add(sun, sun.target, front);
 
   const dispose = () => group.traverse((o) => {
-    if (!(o instanceof T.InstancedMesh)) return;
+    if (!(o instanceof T.Mesh)) return;
     for (const x of [o.material].flat() as T.MeshStandardMaterial[]) { x.map?.dispose(); x.dispose(); }
     if (o.geometry !== UNIT) o.geometry.dispose();
-    o.dispose();
+    if (o instanceof T.InstancedMesh) o.dispose();
   });
   return { group, stock: goods, roof, sides, doors: setDoors, dispose };
 }

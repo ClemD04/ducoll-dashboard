@@ -89,6 +89,7 @@ Les trois convoyeurs télescopiques sont une option. Elle reste à part : aucun 
 - `src/scene/parts.ts` contient les formes de base des engins dessinés en code.
 - `src/scene/livery.ts` dessine les couleurs et les logos des remorques et des conteneurs. Tous les transporteurs sont inventés. Pour en ajouter un, compléter la liste `LONG`.
 - `src/scene/tins.ts` dessine les palettes de canettes, leurs marques inventées, les étiquettes et les numéros de couloir. Canettes de 33 cl en barquettes de 24 : c'est notre hypothèse, le classeur ne donne pas le format.
+- `src/scene/sign.ts` contient les lettres de l'enseigne « Ducoll ». Taille et hauteur : `NAME` dans `build.ts`. Elle est sur la façade des quais et sur la façade est, et se voit avec « Walls and roof ». C'est notre proposition, le plan n'en parle pas.
 - `src/scene/traffic.ts` fait rouler les véhicules de la route publique. C'est un décor.
 - `src/scene/surroundings.ts` dessine la zone d'activités autour du bâtiment. Le plan des rues et des bâtiments vient d'OpenStreetMap (parc du Bois Chaland, à Lisses). `scripts/export_surroundings.py` le prépare dans `config/surroundings.json`.
 - Ce décor n'est pas le terrain retenu : notre entrepôt y remplace des bâtiments réels. Les hauteurs, les couleurs, les clôtures et le parking du personnel sont inventés.

@@ -20,7 +20,7 @@ export const BOX = { l: 0.4, w: 0.3, h: 0.16 };
 export const WIDE = 1;
 /** Retrait des pieds de la mezzanine côté quais, pour laisser passer les transpalettes. Le plan ne donne pas de pieds. */
 export const LEG_INSET = 1.6;
-const WALL = 0.12;
+export const WALL = 0.12;
 
 /** Nombre stable entre 0 et 1 : le même stock s'affiche à chaque ouverture. */
 const rnd = (n: number) => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
