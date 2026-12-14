@@ -107,7 +107,7 @@ Les trois convoyeurs télescopiques sont une option. Elle reste à part : aucun 
 - `config/structure.json` : poteaux et charpente. C'est notre proposition : le JSON et le classeur n'ont aucun poteau. Ils font 18 cm, pour tenir entre deux rangées dos à dos sans perdre de place : le plan n'a que 8 places de rack de marge. Ce n'est pas un calcul de structure.
 - Le stock affiché est le besoin au pic (`needs_at_peak`). Les emplacements remplis sont choisis au hasard, toujours les mêmes.
 - Les pieds de la mezzanine sont placés par nous (`LEG_INSET`) : le plan n'en donne pas.
-- `src/scene/office.ts` meuble la mezzanine : postes de travail, salle de réunion, coin café, rangements. Le plan ne donne que la surface, donc la disposition est notre proposition. Le nombre de postes suit `staff` dans le JSON (administratifs et superviseurs), arrondi au nombre pair.
+- `src/scene/office.ts` meuble la mezzanine : postes de travail, salle de réunion, coin café, rangements. Le plan ne donne que la surface, donc la disposition est notre proposition. Le nombre de postes suit `staff` dans le JSON (administratifs et superviseurs), arrondi au nombre pair. L'après-midi, un des deux superviseurs est dans le hall, au poste des commandes : casque bleu et gilet jaune.
 - Le plan met l'escalier dans la zone « Staff entrance, stairs » (x = 86,6 à 94,1 m), loin de la mezzanine (x = 7 à 21 m). Aucun escalier n'est donc dessiné.
 - La cour est à -1,20 m, pour mettre les remorques à niveau. Cette valeur n'est pas dans le JSON (`yard_level_m`).
 

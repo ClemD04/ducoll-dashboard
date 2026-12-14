@@ -32,7 +32,7 @@ function hull(points: P2[]): P2[] {
 }
 
 /** Niveau du sol : la route devant les quais est plus basse que la zone, avec un talus entre les deux. */
-const ground = (x: number, y: number, low: number) => {
+export const ground = (x: number, y: number, low: number) => {
   const high = -0.02; if (x > PX0 && x < PX1) return y < low ? YARD : high;
   const t = Math.min(1, Math.max(0, (y - low) / 20)); return YARD + (high - YARD) * t * t * (3 - 2 * t);
 };

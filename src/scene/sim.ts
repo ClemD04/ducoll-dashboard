@@ -125,7 +125,7 @@ export const SIDE = 1.1;
 export const builderAt = (b: Builder, t: number) => { const n = Math.floor((t + b.ahead) / b.every); return { n, side: n % 2 ? 1 : -1 }; };
 
 export interface Truck { track: Track; load: "bulk" | "loose" | "none"; box: boolean; dock: number; docked: number; leaves: number; opens: number }
-export interface Act { id: ActId; trucks: Truck[]; movers: Track[]; cargo: Cargo[]; people: { x: number; y: number; h: number }[]; table: P2; builders: Builder[]; changer: Changer }
+export interface Act { id: ActId; trucks: Truck[]; movers: Track[]; cargo: Cargo[]; people: { x: number; y: number; h: number; /** Superviseur : autre gilet, autre casque. */ boss?: boolean }[]; table: P2; builders: Builder[]; changer: Changer }
 /** Le changeur de palettes : sa place, et pour chaque charge les moments où il serre, lève, redescend et lâche. */
 export interface Changer { at: P2; grips: { close: number; rise: number; fall: number; open: number }[] }
 export const RISE = 0.3;
@@ -424,6 +424,8 @@ export function plan(l: Layout, size: Goods, tele: Telescopic | null = null): Re
       const park = [6.6, 8].map((q) => ship.x0 + q).flatMap((x) => [rowsY[0], rowsY[1], rowsY[2]].map((y): P2 => [x, y]));
       // deux personnes contrôlent et étiquettent les palettes prêtes à partir, hors du passage des engins
       people.push({ x: ship.x0 + 5.3, y: rowsY[1], h: 0 }, { x: doors[6] + 1.55, y: rowsY[2], h: Math.PI });
+      // un superviseur suit les préparateurs : le briefing au poste fixe est sa première tâche dans le classeur. Il est au nord du poste, hors du passage des engins
+      people.push({ x: end.x + 1.5, y: end.y + 2.4, h: -1.8, boss: true });
       let on = add({ ...cargo("box", { x: table[0], y: table[1], z: 0.08, spin: true }, size.mixed), film: 0 }), since = 0;
       for (let n = 0; n < park.length && s.get(n); n++) {
         const p = park[n], prev = on, turned = since + 7, c = s.get(n)!, [x, y] = s.spot(n); let t = 0;

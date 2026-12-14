@@ -75,6 +75,21 @@ function repaint(g: T.BufferGeometry, color: string) {
 
 export interface Actors { group: T.Group; doors: (act: ActId, t: number) => number[]; update: (act: ActId, t: number) => void; dispose: () => void }
 
+/** Tenue du superviseur : gilet jaune à bandes grises et casque bleu, au lieu du gilet orange et du casque blanc. Seules ces deux zones de l'image changent. */
+function chiefSkin(base: T.MeshStandardMaterial) {
+  const src = base.map!.image as CanvasImageSource & { width: number }, n = src.width, e = document.createElement("canvas"); e.width = e.height = n;
+  const c = e.getContext("2d", { willReadFrequently: true })!; c.drawImage(src, 0, 0);
+  const tint = (x: number, y: number, w: number, h: number, dye: (r: number, g: number, b: number) => [number, number, number] | null) => {
+    const im = c.getImageData(x * n, y * n, w * n, h * n), d = im.data;
+    for (let i = 0; i < d.length; i += 4) { const k = dye(d[i], d[i + 1], d[i + 2]); if (k) [d[i], d[i + 1], d[i + 2]] = k; }
+    c.putImageData(im, x * n, y * n);
+  };
+  tint(0, 0, 0.46, 0.34, (r, g, b) => (r - b < 90 ? null : g > r * 0.75 ? [r * 0.95, r * 0.97, r] : [r * 0.86, r * 0.95, r * 0.1]));
+  tint(0.238, 0.518, 0.322, 0.218, (r, g, b) => (Math.min(r, g, b) < 95 || Math.max(r, g, b) - Math.min(r, g, b) > 26 ? null : [r * 0.1, g * 0.38, b * 0.86]));
+  const map = new T.CanvasTexture(e); map.flipY = false; map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4;
+  const m = base.clone(); m.map = map; return m;
+}
+
 export function actors(l: Layout, size: Goods, models: Models, option: Telescopic | null = null): Actors {
   const group = new T.Group(), g = shapes(), acts = plan(l, size, option), made: T.BufferGeometry[] = [];
   const paint = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.08 });
@@ -89,8 +104,12 @@ export function actors(l: Layout, size: Goods, models: Models, option: Telescopi
   // le timon du modèle est vertical : on l'incline vers l'opérateur
   const handle = piece(models.jack, "handle").geometry.clone().translate(0.53, -0.3, 0).rotateZ(0.2).translate(-0.53, 0.3, 0);
   const jack = own(fuse([{ g: piece(models.jack, "body").geometry }, { g: handle }])), rest = own(fuse([{ g: piece(models.jack, "body").geometry }, { g: piece(models.jack, "handle").geometry }])); handle.dispose();
-  /* une femme, un homme, à tour de rôle, dans l'ordre où la scène les crée */ const team = [crew(models.workerWoman, 1.75), crew(models.worker)], people: Person[] = [], road = traffic(l, models, (...a) => shadow(...a)); group.add(road.group);
+  /* une femme, un homme, à tour de rôle, dans l'ordre où la scène les crée */ const team = [crew(models.workerWoman, 1.75), crew(models.worker)], people: Person[] = [], chiefs: Person[] = [], vest = chiefSkin(piece(models.worker, "body").material), road = traffic(l, models, (...a) => shadow(...a)); group.add(road.group);
   const worker = (into: T.Object3D, stance: Stance) => { const p = team[people.length % 2](stance); people.push(p); if (stance !== "sit") shadow(p.body, -0.22, 0.22, 0.46, 0.016); into.add(p.body); return p; };
+  const boss = (into: T.Object3D) => {
+    const p = team[1]("stand"); chiefs.push(p); shadow(p.body, -0.22, 0.22, 0.46, 0.016); into.add(p.body);
+    p.body.traverse((o) => { const m = o as T.Mesh; if (m.isMesh && m.name === "body") m.material = vest; }); return p;
+  };
   const skins = { film: boxSkin(true), bare: boxSkin(false), can: tinSkin(brandOf(-1)) }, layers = Math.ceil(size.boxes / 8), tall = size.h - DECK;
   const tin = own(crate()), wood = own(palletWood(size.l, size.w, DECK)), broad = own(palletWood(size.l, WIDE, DECK, "#a9a08f", "#7d7568")), shadeOf = new T.Color("#ffffff");
 
@@ -122,7 +141,7 @@ export function actors(l: Layout, size: Goods, models: Models, option: Telescopi
       mesh(k.kind === "ejack" ? g.ejack : jack, at); shadow(at, k.kind === "ejack" ? -0.75 : -0.4, 1, 0.62, 0.016);
       return { k, at, walker: worker(root, "push") };
     });
-    const idle = a.people.map((p) => { const w = worker(root, "stand"); w.body.position.set(p.x, 0, -p.y); w.body.rotation.y = p.h; return w; });
+    const idle = a.people.map((p) => { const w = p.boss ? boss(root) : worker(root, "stand"); w.body.position.set(p.x, 0, -p.y); w.body.rotation.y = p.h; return w; });
     // les palettes et les blocs de boîtes sont replacés à chaque image : `batch` compte ceux qui servent
     const batch = (m: T.InstancedMesh) => ({ m, put: (x: T.Matrix4, tone = 0.5) => { m.setMatrixAt(m.count, x); m.setColorAt(m.count++, shadeOf.setScalar(0.82 + 0.26 * tone)); } });
     const n = a.cargo.length, blocks = (kind: keyof typeof skins, each: number) => batch(instances(Array.from({ length: n * each }, () => new T.Matrix4()), skins[kind], false, kind === "can" ? tin : undefined));
@@ -182,7 +201,7 @@ export function actors(l: Layout, size: Goods, models: Models, option: Telescopi
         if (a > 0.01 && a < 0.99) m.walker.walk(a * 9, 0.9); else stride(m.walker, m.k, t, p);
       }
     }
-    s.idle.forEach((w, i) => { w.body.rotation.y = s.a.people[i].h + Math.sin(t * 0.8 + i * 2) * 0.55; });
+    s.idle.forEach((w, i) => { const p = s.a.people[i]; w.body.rotation.y = p.h + Math.sin(t * 0.8 + i * 2) * (p.boss ? 0.15 : 0.55); if (p.boss) w.live(t); });
     const { eur, wide, film, bare, can } = s.sets, all = [eur, wide, film, bare, can];
     for (const { m } of all) m.count = 0;
     for (const c of s.a.cargo) {
@@ -208,10 +227,10 @@ export function actors(l: Layout, size: Goods, models: Models, option: Telescopi
   /** Ouverture de chaque porte de quai, de 0 à 1 : ouverte seulement quand un camion est à quai. */
   const doors = (id: ActId, t: number) => l.dock_doors.map((_, i) => Math.max(0, ...stages[id].a.trucks.filter((k) => k.dock === i).map((k) => Math.min(ease((t - k.docked) / 1.6), ease((k.leaves - 0.3 - t) / 1.6)))));
   const dispose = () => {
-    people.forEach((p) => p.dispose()); belts.dispose(); road.dispose();
+    [...people, ...chiefs].forEach((p) => p.dispose()); belts.dispose(); road.dispose();
     [...made, flat, ...Object.values(g).filter((x): x is T.BufferGeometry => x instanceof T.BufferGeometry)].forEach((x) => x.dispose());
     for (const s of Object.values(stages)) Object.values(s.sets).forEach((k) => k.m.dispose());
-    for (const m of [...new Set([...skins.film, ...skins.bare]), paint, shade] as T.MeshStandardMaterial[]) { m.map?.dispose(); m.dispose(); }
+    for (const m of [...new Set([...skins.film, ...skins.bare]), paint, shade, vest] as T.MeshStandardMaterial[]) { m.map?.dispose(); m.dispose(); }
   };
   return { group, doors, update, dispose };
 }

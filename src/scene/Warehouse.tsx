@@ -11,7 +11,7 @@ import { office } from "./office";
 import { trolleyAisles, workAisles, type Goods, type V3 } from "./model";
 import type { ActId } from "./sim";
 import { HORIZON } from "./sky";
-import { surroundings } from "./surroundings";
+import { ground, surroundings } from "./surroundings";
 
 type View = "above" | "docks" | "road" | "aisle" | "racks" | "mass" | "belts" | "crossing" | "trolley" | "office" | "arms";
 const VIEWS: { id: View; label: string }[] = [
@@ -47,11 +47,12 @@ function shots(l: Layout, narrow: boolean): Record<View, [V3, V3]> {
     mass: [[mass, deep, 1.75], [mass, cross.y0, 2.4]],
   };
 }
-/** Personnes dessinées dans le hall et dans les bureaux, par équipe. */
 /** En pause dès l'ouverture, on montre un moment où il se passe quelque chose. */
 const START = 34;
 /** Au-dessus de cette hauteur, en mètres, la caméra survole le bâtiment et les arbres proches. */
 const TALL = 14;
+/** Distance minimale entre la caméra et le sol, en mètres. Rotation maximale vers le bas, quand le sol ne gêne pas. */
+const CLEAR = 0.6, TILT = Math.PI * 0.62;
 /** Recul nécessaire pour garder tout le bâtiment sur un écran étroit. */
 const retreat = (w: number, h: number) => Math.max(1, Math.min((1.5 * h) / w, 2.2));
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -82,13 +83,26 @@ function Rig({ layout, view, closed, showStock, size, active, tags, act, playing
   useEffect(() => { invalidate(); }, [playing, cast, invalidate]);
   useEffect(() => {
     const c = new OrbitControls(camera, gl.domElement);
-    Object.assign(c, { enableDamping: false, maxPolarAngle: Math.PI * 0.62, minDistance: 0.5, maxDistance: 170, rotateSpeed: 0.6, screenSpacePanning: false });
-    c.addEventListener("change", () => invalidate());
+    Object.assign(c, { enableDamping: false, maxPolarAngle: TILT, minDistance: 0.5, maxDistance: 170, rotateSpeed: 0.6, screenSpacePanning: false });
+    // la caméra ne passe jamais sous le sol : la rotation s'arrête juste au-dessus, au lieu de traverser
+    const floor = (p: Vector3) => { const y = -p.z, { width_x: W, depth_y: D } = layout.building; return (p.x > 0 && p.x < W && y > 0 && y < D ? 0 : ground(p.x, y, layout.outside.truck_apron.y0)) + CLEAR; };
+    const turn = c.update.bind(c);
+    c.update = (dt) => {
+      const d = camera.position.distanceTo(c.target);
+      c.maxPolarAngle = d ? Math.min(TILT, Math.acos(Math.max(-1, Math.min(1, (floor(camera.position) - c.target.y) / d)))) : TILT;
+      return turn(dt);
+    };
+    c.addEventListener("change", () => {
+      // un zoom ou un déplacement peut encore franchir le sol : on remonte
+      const low = floor(camera.position);
+      if (camera.position.y < low) { camera.position.y = low; camera.lookAt(c.target); }
+      invalidate();
+    });
     c.addEventListener("start", () => { trip.current = null; moved.current = true; });
     c.listenToKeyEvents(gl.domElement.parentElement!);
     controls.current = c;
     return () => { c.stopListenToKeyEvents(); c.dispose(); };
-  }, [camera, gl, invalidate]);
+  }, [camera, gl, invalidate, layout]);
   useEffect(() => { if (controls.current) controls.current.enableZoom = active; }, [active]);
   useEffect(() => {
     const c = controls.current!, [p, q] = cams[view.id].map(at), indoors = !["above", "docks", "road"].includes(view.id);

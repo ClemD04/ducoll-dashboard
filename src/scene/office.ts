@@ -191,9 +191,9 @@ export function office(l: Layout, models: Models): Office {
   place("phone", desks.filter((_, i) => i % 3 !== 1)); place("statue", desks.slice(-1));
   images.forEach((_, k) => place("screen", desks.filter((_, i) => (i * 2 + 1) % images.length === k), lit[k]));
 
-  // l'effectif du plan, chaque personne une seule fois : une équipe le matin, l'autre l'après-midi. Un superviseur est à son bureau, l'autre regarde les quais.
+  // l'effectif du plan, chaque personne une seule fois : une équipe le matin, l'autre l'après-midi. Un superviseur est à son bureau. L'autre regarde les quais le matin ; l'après-midi il est dans le hall, avec les préparateurs (`boss` dans sim.ts).
   const admin = desks.filter((d) => d.role === "admin").slice(0, l.staff.admin), boss = desks.filter((d) => d.role === "supervisor"), shift = Math.ceil(l.staff.supervisors / 2);
-  const busy: Record<ActId, Desk[]> = { morning: boss.slice(0, shift), afternoon: boss.slice(shift, l.staff.supervisors) };
+  const busy: Record<ActId, Desk[]> = { morning: boss.slice(0, shift), afternoon: boss.slice(shift, l.staff.supervisors - 1) };
   const men = outfits(piece(models.clerk, "clerk").material), women = blouses(piece(models.clerkWoman, "lady").material), man = crew(models.clerk, 1.76), woman = crew(models.clerkWoman, 1.7), shade = new T.MeshBasicMaterial({ color: "#000000", transparent: true, opacity: 0.28, depthWrite: false }), flat = new T.PlaneGeometry(0.5, 0.5).rotateX(-Math.PI / 2);
   const people: { p: Person; n: number; act: ActId; lady: boolean }[] = [];
   const hire = (stance: Stance, s: Spot, lady: boolean, act: ActId) => {
@@ -205,7 +205,7 @@ export function office(l: Layout, models: Models): Office {
   admin.forEach((d, i) => hire("desk", seat(d), i % 2 === 0, i < Math.ceil(admin.length / 2) ? "morning" : "afternoon"));
   for (const act of ["morning", "afternoon"] as const) busy[act].forEach((d, i) => {
     const lady = (i + (act === "morning" ? 1 : 0)) % 2 === 0;
-    if (i === busy[act].length - 1 && busy[act].length > 1) hire("stand", { x: U - 0.75, y: V * (act === "morning" ? 0.5 : 0.62), h: act === "morning" ? -0.25 : 0.3, z: 0.02 }, lady, act);
+    if (i === busy[act].length - 1 && busy[act].length > 1) hire("stand", { x: U - 0.75, y: V * 0.5, h: -0.25, z: 0.02 }, lady, act);
     else hire("desk", seat(d), lady, act);
   });
   // un siège vide est un peu tourné et reculé. Autour de la table de réunion, six sièges.
