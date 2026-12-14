@@ -4,15 +4,16 @@ import { boxSkin, instances } from "./build";
 import { DECK, pile, WIDE, YARD, type Goods } from "./model";
 import { crew, piece, type Models, type Person, type Stance } from "./models";
 import { body, CONTAINERS, lining, liveries, own as plain, shell, uncover, VANS, type Cell } from "./livery";
-import { axle, box, C, join, pair, palletWood, rod, tint, wheel } from "./parts";
+import { axle, box, C, join, pair, palletWood, tint } from "./parts";
 import { brandOf, crate, tinSkin } from "./tins";
+import { chargingPost, electricJack, platformLift, reachTruck, scrubber } from "./machines";
 import { traffic } from "./traffic";
 import { conveyors } from "./conveyors";
 import { cargoAt, DURATION, ease, filmed, plan, REAR, RISE, WRAP, type Act, type ActId, type Pose, type Track } from "./sim";
 
 /**
  * Les engins et les personnes. Camions, transpalettes manuels et opérateurs viennent des modèles de l'équipe ;
- * la remorque, le chariot à mât rétractable, le transpalette électrique, la filmeuse et le changeur de palettes sont dessinés en code.
+ * la remorque, la filmeuse et le changeur de palettes sont dessinés ici ; chariot, transpalette électrique, nacelle et autolaveuse, dans machines.ts.
  * Repère local : x vers l'avant, y vers la gauche, z vers le haut, en mètres. Chaque pièce mobile est un objet à part.
  */
 function shapes() {
@@ -33,23 +34,6 @@ function shapes() {
   const container = (c: Cell) => join([shell(-REAR, 1.606, -0.12, 2.746, 1.281, c), body(lining(-REAR, 1.606, -0.12, 2.746, 1.281, 0.045, "#8b8f94"), c), plain(box(-REAR, 1.6, -1.235, 1.235, -0.12, 0, "#6f5334"))]);
   const leaf = (c: Cell, low = 0.02) => join([body(box(-0.05, 0, 0, 1.25, low, 2.74, "#ffffff"), c), ...[0.35, 0.85].flatMap((y) => [box(-0.08, -0.05, y, y + 0.04, low + 0.03, 2.7, C.steel), box(-0.1, -0.05, y - 0.05, y + 0.09, 1.05, 1.1, C.steel)]).map(plain)]);
 
-  // chariot à mât rétractable : châssis avec deux longerons, mât qui avance, trois étages, tablier et fourches
-  const reach = join([
-    box(-1.2, -0.26, -0.63, 0.63, 0.14, 0.62, C.dark, 0.05), box(-1.2, -0.62, -0.63, 0.1, 0.6, 1.18, C.orange, 0.08), box(-0.52, -0.26, -0.63, 0.63, 0.6, 1.02, C.orange, 0.06),
-    box(-1.18, -1.06, 0.1, 0.62, 0.6, 1.25, C.dark, 0.04), box(-0.98, -0.6, 0.16, 0.6, 0.62, 0.72, C.grey, 0.03),
-    ...pair(-0.3, 0.55, 0.5, 0.63, 0.07, 0.3, C.orange, 0.03), ...axle(0.38, 0.565, 0.14, 0.14, 0.1), ...wheel(-0.95, 0.35, 0.17, 0.17, 0.12), ...wheel(-0.95, -0.4, 0.14, 0.14, 0.1),
-    ...[[-1.15, 0.58], [-1.15, -0.58], [-0.32, 0.58], [-0.32, -0.58]].map(([x, y]) => rod([x, y, 1], [x, y, 2.12], 0.03, C.dark)),
-    ...[0, 1, 2, 3, 4].map((i) => box(-1.17 + i * 0.205, -1.12 + i * 0.205, -0.6, 0.6, 2.1, 2.14, C.dark)), ...pair(-1.18, -0.28, 0.56, 0.62, 2.09, 2.15, C.dark),
-    rod([-0.42, 0.3, 1], [-0.5, 0.3, 1.16], 0.02, C.steel), tint(new T.TorusGeometry(0.1, 0.015, 6, 16).rotateX(Math.PI / 2).translate(-0.5, 1.17, -0.3), C.dark),
-  ]);
-  const stage = (y: number, z1: number, c: string) => join([...pair(-0.2, -0.08, y, y + 0.05, 0.1, z1, c), box(-0.18, -0.1, -y, y, z1 - 0.12, z1, c), box(-0.18, -0.1, -y, y, 0.14, 0.24, c)]);
-  const carriage = join([box(-0.07, -0.02, -0.42, 0.42, 0.06, 0.16, C.dark), box(-0.07, -0.02, -0.42, 0.42, 0.42, 0.52, C.dark), ...[-0.4, -0.2, 0, 0.2, 0.4].map((y) => box(-0.06, -0.03, y - 0.015, y + 0.015, 0.1, 1.15, C.dark)), box(-0.06, -0.03, -0.42, 0.42, 1.12, 1.16, C.dark),
-    ...pair(-0.02, 0.02, 0.13, 0.24, 0.04, 0.55, C.steel), ...pair(0, 1.14, 0.13, 0.24, 0.04, 0.085, C.steel)]);
-
-  const forks = [...pair(-0.18, 0.98, 0.11, 0.26, 0.05, 0.105, C.orange), ...axle(0.82, 0.185, 0.04, 0.04, 0.07)];
-  const ejack = join([...forks, box(-0.72, -0.18, -0.35, 0.35, 0.08, 0.72, C.orange, 0.06), box(-0.66, -0.24, -0.3, 0.3, 0.7, 0.8, C.dark, 0.04), ...axle(-0.5, 0.2, 0.11, 0.11, 0.08),
-    rod([-0.62, 0, 0.4], [-1.02, 0, 1.1], 0.035, C.dark), box(-1.1, -0.96, -0.2, 0.2, 1.06, 1.16, C.dark, 0.03)]);
-
   const base = join([box(-0.95, 0.95, -0.95, 0.95, 0, 0.05, C.grey), box(1.15, 1.45, -0.28, 0.28, 0, 2.35, C.orange, 0.04), box(0.95, 1.2, -0.12, 0.12, 0, 0.12, C.dark)]);
   const disc = tint(new T.CylinderGeometry(0.86, 0.86, 0.03, 36).translate(0, 0.065, 0), C.steel);
   const film = tint(new T.CylinderGeometry(0.11, 0.11, 0.5, 16).translate(1.04, 0, 0), C.light);
@@ -60,7 +44,7 @@ function shapes() {
     box(0.93, 1.02, -0.85, 0.85, 1.2, 1.26, C.steel), box(0.86, 1.08, -1.4, -1.14, 0.9, 1.4, C.dark, 0.03), box(0.83, 0.87, -1.34, -1.2, 1.22, 1.32, C.lamp), ...pair(-0.75, 0.85, 1.1, 1.15, 0.02, 0.08, C.lamp),
   ]);
   const plate = join([box(-0.6, 0.6, 0, 0.05, 0.22, 1.5, C.steel), box(-0.6, 0.6, 0.05, 0.1, 0.5, 0.62, C.dark), box(-0.6, 0.6, 0.05, 0.1, 1.1, 1.22, C.dark), box(0.6, 0.92, 0.02, 0.1, 0.5, 0.62, C.dark), box(0.6, 0.92, 0.02, 0.1, 1.1, 1.22, C.dark)]);
-  return { press, plate, chassis, trailer, container, leaf, reach, outer: stage(0.4, 2.3, C.grey), middle: stage(0.34, 2.25, C.steel), inner: stage(0.28, 2.2, C.grey), carriage, ejack, base, disc, film };
+  return { press, plate, chassis, trailer, container, leaf, ...reachTruck(), ejack: electricJack(), lift: platformLift(), scrubber: scrubber(), charger: chargingPost(), base, disc, film };
 }
 
 /** Réunit des pièces de modèles et de code : mêmes attributs, sans index, avec une teinte facultative. */
@@ -104,7 +88,7 @@ export function actors(l: Layout, size: Goods, models: Models, option: Telescopi
   const hulls = VANS.map(({ cell: c }) => ({ box: own(g.trailer(c)), leaf: own(g.leaf(c)) })), frame = piece(models.container, "trailer"), base = own(uncover(frame.geometry, frame.matrix, [-REAR - 0.01, 1.61, -0.11, 2.75, 1.281])), crates = CONTAINERS.map(({ cell: c, cab }) => ({ cab: own(repaint(piece(models.container, "tractor").geometry, cab)), box: own(g.container(c)), leaf: own(g.leaf(c, -0.1)) }));
   // le timon du modèle est vertical : on l'incline vers l'opérateur
   const handle = piece(models.jack, "handle").geometry.clone().translate(0.53, -0.3, 0).rotateZ(0.2).translate(-0.53, 0.3, 0);
-  const jack = own(fuse([{ g: piece(models.jack, "body").geometry }, { g: handle }])); handle.dispose();
+  const jack = own(fuse([{ g: piece(models.jack, "body").geometry }, { g: handle }])), rest = own(fuse([{ g: piece(models.jack, "body").geometry }, { g: piece(models.jack, "handle").geometry }])); handle.dispose();
   /* une femme, un homme, à tour de rôle, dans l'ordre où la scène les crée */ const team = [crew(models.workerWoman, 1.75), crew(models.worker)], people: Person[] = [], road = traffic(l, models, (...a) => shadow(...a)); group.add(road.group);
   const worker = (into: T.Object3D, stance: Stance) => { const p = team[people.length % 2](stance); people.push(p); if (stance !== "sit") shadow(p.body, -0.22, 0.22, 0.46, 0.016); into.add(p.body); return p; };
   const skins = { film: boxSkin(true), bare: boxSkin(false), can: tinSkin(brandOf(-1)) }, layers = Math.ceil(size.boxes / 8), tall = size.h - DECK;
@@ -129,10 +113,10 @@ export function actors(l: Layout, size: Goods, models: Models, option: Telescopi
     const movers = a.movers.map((k) => {
       const at = new T.Group(); root.add(at);
       if (k.kind === "reach") {
-        mesh(g.reach, at); shadow(at, -1.25, 0.6, 1.35, 0.016);
+        mesh(g.truck, at); shadow(at, -1.25, 0.6, 1.35, 0.016);
         const mast = new T.Group(); at.add(mast); mesh(g.outer, mast);
         const middle = mesh(g.middle, mast), inner = mesh(g.inner, mast), carriage = mesh(g.carriage, mast);
-        worker(at, "sit").body.position.set(-0.86, 0.82, -0.34);
+        /* assis de côté : le dos à droite, les commandes à gauche */ const driver = worker(at, "sit").body; driver.position.set(-0.74, 0.88, 0.26); driver.rotation.y = Math.PI / 2;
         return { k, at, mast, middle, inner, carriage };
       }
       mesh(k.kind === "ejack" ? g.ejack : jack, at); shadow(at, k.kind === "ejack" ? -0.75 : -0.4, 1, 0.62, 0.016);
@@ -152,9 +136,22 @@ export function actors(l: Layout, size: Goods, models: Models, option: Telescopi
   }
   const stages: Record<ActId, ReturnType<typeof stage>> = { morning: stage(acts.morning), afternoon: stage(acts.afternoon) };
 
+  const put = (o: T.Object3D, x: number, y: number, h: number) => { o.position.set(x, 0, -y); o.rotation.y = h; };
+  // les engins qui ne servent pas sont garés : le compte de chaque engin est celui du classeur. Les places sont notre proposition
+  const E = l.equipment, zone = (id: string) => l.zones.find((z) => z.id === id)!, ship = zone("ship"), charge = zone("charge");
+  const spare = (a: Act) => Math.max(0, E.manual_pallet_jacks.count - a.movers.filter((k) => k.kind === "jack").length);
+  const bays = Math.max(spare(acts.morning), spare(acts.afternoon)), PITCH = 0.9, bay = (i: number) => ship.x0 + 3.6 + i * PITCH;
+  for (const { a, root } of Object.values(stages)) for (let i = 0; i < spare(a); i++) { const p = new T.Group(); put(p, bay(i), 1.4, -Math.PI / 2); mesh(rest, p); shadow(p, -0.6, 1, 0.6, 0.016); root.add(p); }
+  // marquage au sol des places, contre la façade, entre deux sorties de secours
+  mesh(own(join([...Array.from({ length: bays + 1 }, (_, i) => bay(i - 0.5)).map((x) => box(x - 0.025, x + 0.025, 0.3, 2.2, 0, 0.012, "#e8eaee")), box(bay(-0.5) - 0.025, bay(bays - 0.5) + 0.025, 2.2, 2.25, 0, 0.012, "#e8eaee")])), group);
+  // local de charge : un poste et une batterie de rechange par chariot, puis la nacelle et l'autolaveuse
+  const stand = (q: T.BufferGeometry, x: number, y: number, h: number, [a, b, w]: [number, number, number]) => { const p = new T.Group(); put(p, x, y, h); mesh(q, p); shadow(p, a, b, w, 0.016); group.add(p); };
+  for (let i = 0; i < E.reach_trucks.count; i++) stand(g.charger, charge.x0 + 1.5 + i * 2.2, charge.y0 + 0.15, Math.PI / 2, [0, 0.5, 1.8]);
+  for (let i = 0; i < E.aerial_platform.count; i++) stand(g.lift, charge.x1 - 0.8 - i, charge.y1 - 1.2, -Math.PI / 2, [-0.7, 0.7, 0.8]);
+  for (let i = 0; i < E.floor_scrubber.count; i++) stand(g.scrubber, charge.x1 - 2.3 - i, charge.y1 - 1, -Math.PI / 2, [-0.5, 0.45, 0.5]);
+
   const belts = conveyors(option, l, acts, { paint, cartons: skins.bare, worker }); group.add(belts.group);
 
-  const put = (o: T.Object3D, x: number, y: number, h: number) => { o.position.set(x, 0, -y); o.rotation.y = h; };
   const stride = (w: Person, k: Track, t: number, p: Pose) => {
     const v = Math.min(1, Math.abs(k.at(t + 0.06).s - k.at(t - 0.06).s) / 0.15), still = v < 0.02;
     w.walk(p.s * 4.2, still ? 0 : v);

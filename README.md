@@ -85,6 +85,7 @@ Les trois convoyeurs télescopiques sont une option. Elle reste à part : aucun 
 - `src/scene/models.ts` charge les modèles de `public/models/scene/` (2,6 Mo) et calcule les gestes des opérateurs. Auteurs et licences : `CREDITS.md`.
 - Vitesse : `scripts/compress_models.mjs` compresse un nouveau modèle (`node scripts/compress_models.mjs fichier.glb`). `vite.config.ts` fait télécharger la 3D dès l'ouverture de la page, et `src/warm.ts` prépare la vue 3D pendant que le visiteur lit un autre onglet.
 - `src/scene/actors.ts` assemble les engins : modèles pour les camions, les transpalettes manuels et les opérateurs, code pour le reste.
+- `src/scene/machines.ts` dessine le chariot Toyota BT Reflex, le transpalette électrique Manutan Expert, la nacelle, l'autolaveuse et les postes de charge. Leur nombre vient de `equipment` dans le plan. Les transpalettes manuels qui ne servent pas sont garés en zone d'expédition : ces places sont notre proposition.
 - `src/scene/parts.ts` contient les formes de base des engins dessinés en code.
 - `src/scene/livery.ts` dessine les couleurs et les logos des remorques et des conteneurs. Tous les transporteurs sont inventés. Pour en ajouter un, compléter la liste `LONG`.
 - `src/scene/tins.ts` dessine les palettes de canettes, leurs marques inventées, les étiquettes et les numéros de couloir. Canettes de 33 cl en barquettes de 24 : c'est notre hypothèse, le classeur ne donne pas le format.

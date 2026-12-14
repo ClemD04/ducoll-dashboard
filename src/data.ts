@@ -80,6 +80,8 @@ export interface Layout {
   mass_storage: { lane_blocks: (Rect & { lanes: number; access_from: string })[]; access_aisles: { x0: number; x1: number }[]; capacity_positions: number; lane_depth_pallets: number; stack_height: number };
   conveyors: { belt_modules: Belts };
   operations: { pallets_per_inbound_truck: number; reception_window: string; shipping_window: string };
+  /** Les engins du classeur, avec leur nombre. */
+  equipment: Record<"reach_trucks" | "manual_pallet_jacks" | "electric_pallet_jack" | "aerial_platform" | "floor_scrubber", { count: number }>;
   outside: { truck_apron: Rect; pallet_yard: Rect & { area_m2: number } };
   needs_at_peak: { rack_storage: number; cans_mass: number; picking_slots: number };
 }

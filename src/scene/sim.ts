@@ -254,8 +254,9 @@ export function plan(l: Layout, size: Goods, tele: Telescopic | null = null): Re
     // zone de transfert : le changeur, les palettes EUR vides et les palettes 100×120 libérées. Les positions sont notre choix.
     const T = zone("transfer"), changer: Changer = { at: [T.x0 + 3.4, 10.2], grips: [] }, eurs: P2 = [T.x0 + 0.7, 3], wides: P2 = [T.x0 + 0.9, 9.6];
     for (let i = 0; i < size.yard.stack; i++) { add(cargo("box", { x: eurs[0], y: eurs[1] - 1.35, z: i * DECK }, 0)); add(cargo("box", { x: wides[0], y: wides[1] + 1.35, z: i * DECK }, 0, 0.5, "wide")); }
+    // le classeur prévoit le transpalette électrique pour le changement de palettes (Chosen Tasks). Il n'y en a qu'un : l'après-midi, il charge les camions
     const transfer = () => {
-      const aisle = 6.2, M = changer.at, k = new Track("jack", 0, M[0], aisle, SOUTH), spare = [0, 1, 2, 3].map((i) => add(cargo("box", { x: eurs[0], y: eurs[1], z: i * DECK }, 0))); movers.push(k);
+      const aisle = 6.2, M = changer.at, k = new Track("ejack", 0, M[0], aisle, SOUTH), spare = [0, 1, 2, 3].map((i) => add(cargo("box", { x: eurs[0], y: eurs[1], z: i * DECK }, 0))); movers.push(k);
       // des charges reçues sur palettes 100×120 : la palette et la marchandise sont deux objets
       const wait = [3.2, 4.5, 5.8].map((x): P2 => [T.x0 + x, 2.6]), jobs = wait.map(([x, y], i) => ({ x, y, goods: add(cargo("box", { x, y }, full, i / 3, "none")), old: add(cargo("box", { x, y }, 0, 0.5, "wide")) }));
       jobs.forEach(({ x, y, goods, old }, i) => {
