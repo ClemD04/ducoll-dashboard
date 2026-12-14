@@ -34,7 +34,7 @@ ROOT = DASH.parent
 OUT = DASH / "public" / "data"
 EXHIBITS_OUT = DASH / "public" / "exhibits"
 WORKBOOK = ROOT / "Warehouse Project Master Copy.xlsm"
-LAYOUT = ROOT / "Exhibits" / "exhibit_3_layout" / "warehouse_layout_v7.json"
+LAYOUT = ROOT / "Exhibits" / "exhibit_3_layout" / "warehouse_layout_v8.json"
 # option télescopique : les convoyeurs et le texte du rapport, jamais mélangés à l'offre de base
 OPTION_LAYOUT = ROOT / "Conveyor option" / "warehouse_layout_v3.json"
 OPTION_TEXT = ROOT / "Conveyor option" / "Conveyor_option_report_text.md"
@@ -45,7 +45,7 @@ EXHIBITS = {
     "2c": "exhibit_2c_swimlane_preparation/exhibit_2c_swimlane_preparation_long.svg",
     "2d": "exhibit_2d_swimlane_shipping/exhibit_2d_swimlane_shipping_long.svg",
     "2e": "exhibit_2e_swimlane_administration/exhibit_2e_swimlane_administration_long.svg",
-    "3": "exhibit_3_layout/exhibit_3_layout_v7.svg",
+    "3": "exhibit_3_layout/exhibit_3_layout_v8.svg",
     "4": "exhibit_4_map/exhibit_4_map.svg",
     "5": "exhibit_5_kpi_dashboard/exhibit_5_kpi_dashboard.svg",
     "6a": "exhibit_6a_org_chart/exhibit_6a_org_chart.svg",
@@ -588,6 +588,12 @@ def main() -> None:
             continue
         shutil.copyfile(p, EXHIBITS_OUT / f"exhibit_{k}.svg")
         exhibits[k] = {"file": f"exhibits/exhibit_{k}.svg", "date": dt.date.fromtimestamp(p.stat().st_mtime).isoformat()}
+        # les swimlanes existent aussi en parties, plus lisibles à l'écran
+        parts = sorted(p.parent.glob(f"exhibit_{k}[0-9]_*_part[0-9].png"))
+        for i, part in enumerate(parts, 1):
+            shutil.copyfile(part, EXHIBITS_OUT / f"exhibit_{k}_part{i}.png")
+        if parts:
+            exhibits[k]["parts"] = [f"exhibits/exhibit_{k}_part{i}.png" for i in range(1, len(parts) + 1)]
 
     data = {
         "meta": {

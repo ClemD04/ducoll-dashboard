@@ -44,10 +44,11 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && npm instal
 
 ## Ce qui ne vient pas du classeur
 
+- Schémas : copiés depuis `Exhibits/` à chaque export. Les swimlanes s'affichent en parties (`exhibit_2a1_..._part1.png`), avec le schéma entier en dernier choix.
 - `config/kpi.json` : liste des KPI, cibles et valeurs de démonstration, reprises de l'exhibit 5.
 - `src/tabs/KpiRoute.tsx` : les KPI placés sur le trajet d'une palette, et ce que chaque cible veut dire. Les volumes viennent du classeur (moyenne par mois = volume annuel ÷ 12). Un nouveau KPI s'ajoute dans `STAGES`, sinon il va à la dernière étape.
 - `config/activities.json` : activité de secours, si la colonne Activity de Chosen Tasks est vide.
-- Plan de l'entrepôt : `Exhibits/exhibit_3_layout/warehouse_layout_v7.json`.
+- Plan de l'entrepôt : `Exhibits/exhibit_3_layout/warehouse_layout_v8.json`.
 - Option télescopique : `Conveyor option/`. Voir plus bas.
 
 ## Carte de France (onglet Network)
@@ -59,25 +60,25 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && npm instal
 
 ## Tapis et convoyeurs
 
-Un seul tapis de picking fait partie de l'offre de base. Il sert les références de classe A stockées en rack. Les autres se préparent au chariot. Son coût est dans Equipment & Inventory Costs, sa position dans le plan v7, le partage des boîtes dans References_SKU Calculator.
+Un seul tapis de picking fait partie de l'offre de base. Il sert les références de classe A stockées en rack. Les autres se préparent au chariot. Son coût est dans Equipment & Inventory Costs, sa position dans le plan v8, le partage des boîtes dans References_SKU Calculator.
 
 - Le plan ne donne pas la hauteur du tapis. 0,92 m est notre choix (`TOP` dans `src/scene/conveyors.ts`).
 - Le tapis a son allée de 2 m, réservée aux piétons, entre deux rangées de racks à gravité (`belt_aisles`, et `kind: gravity` dans `racks.rows`). `gravityLanes` (`model.ts`) place les 36 couloirs depuis l'avant, 18 de chaque côté : une palette entamée devant, une pleine derrière. Les rails couvrent les 27,9 m du plan (`lane_section_m`). Les 36 références n'en prennent qu'environ 19 m : les couloirs de réserve portent des palettes de stock. Le préparateur sert les deux côtés et contourne le bout nord du tapis.
-- Le collecteur longe les racks puis traverse l'allée principale une seule fois, au passage marqué (`gated_crossing`). Dans la scène, le passage est ouvert le matin, quand le tapis est à l'arrêt, et fermé l'après-midi. La forme du passage (tronçons relevables et barrières) est notre choix.
-- Au sol, le collecteur ferme l'avant de deux allées de chariots (x = 56,8 et 66,9 m). Elles ne s'ouvrent plus que par l'allée du fond, large de 2,70 m pour un besoin de 2,94 m. L'export le signale, et aucun chariot n'y entre dans la scène.
+- Le collecteur longe les racks puis traverse l'allée principale une seule fois, au passage marqué (`gated_crossing`, x = 53,97 m). Ce passage est à l'ouest de toutes les allées du stockage de masse : les chariots y entrent par l'allée principale. Le tapis finit dans la zone de palettisation, à côté de la filmeuse (`end_station`). Dans la scène, le passage est ouvert le matin, quand le tapis est à l'arrêt, et fermé l'après-midi. La forme du passage (tronçons relevables et barrières) est notre choix.
+- Si un plan futur fait passer le collecteur devant des allées de chariots, l'export le signale et une note apparaît sous la scène.
 
 Les trois convoyeurs télescopiques sont une option. Elle reste à part : aucun chiffre du cas de base ne change.
 
 - `telescopic_option` (`scripts/export_data.py`) recalcule l'économie à chaque export, avec les hypothèses de la feuille Bulk Unloading et les salaires chargés de Personnel Costs.
 - Le texte de l'encadré et la fourchette de prix viennent de `Conveyor_option_report_text.md`. Une coquille y est corrigée à l'export (`TEXT_FIXES`), et le gain du tapis de picking est relu dans le classeur.
-- `warehouse_layout_v3.json` donne seulement le nom des quais (D1 à D3) et la largeur des convoyeurs. Ses coordonnées sont ignorées : la scène place les convoyeurs aux portes du plan v7 (`HEAD` et `FAR` dans `conveyors.ts`).
+- `warehouse_layout_v3.json` donne seulement le nom des quais (D1 à D3) et la largeur des convoyeurs. Ses coordonnées sont ignorées : la scène place les convoyeurs aux portes du plan v8 (`HEAD` et `FAR` dans `conveyors.ts`).
 - L'encadré est dans l'onglet Costs and price (`src/tabs/ConveyorPanel.tsx`).
 - En 3D, la case « Telescopic conveyor option » est décochée au départ.
 - Si le plan v3 est absent, l'encadré et la case disparaissent.
 
 ## Vue 3D
 
-- `src/scene/model.ts` calcule toute la géométrie à partir de `warehouse_layout_v7.json`. Si le plan change, relancer `npm run export` suffit.
+- `src/scene/model.ts` calcule toute la géométrie à partir de `warehouse_layout_v8.json`. Si le plan change, relancer `npm run export` suffit.
 - `src/scene/build.ts` crée les objets 3D. `src/scene/Warehouse.tsx` gère la caméra et les boutons.
 - Le bouton « Full screen » met la scène en plein écran (`useFullScreen` dans `Warehouse.tsx`). Si le navigateur refuse, comme sur iPhone, la scène couvre toute la page.
 - `src/scene/sim.ts` calcule les trajets des camions, des chariots et des opérateurs. Un engin attend si son chemin n'est pas libre.
@@ -93,7 +94,7 @@ Les trois convoyeurs télescopiques sont une option. Elle reste à part : aucun 
 - Deux moments s'enchaînent, 150 secondes chacun : réception le matin (7 quais), expédition l'après-midi (quais 5 à 7 dans la scène : le classeur en demande 3).
 - Le matin, les canettes arrivent aux quais 5 à 7 et un chariot les emmène au stockage de masse par le passage du collecteur. L'après-midi, le passage est fermé : les canettes vont aux quais par la bande avant, au transpalette.
 - L'après-midi, un chariot recharge un couloir à gravité par l'arrière (`refill` dans `model.ts`).
-- Dans le plan v7, les portes font 3,70 m de large pour un pas de 3,70 m : elles se touchent. La scène met un poteau de 30 cm entre deux portes (`post` dans `build.ts`).
+- Dans le plan v8, les portes font 3,70 m de large pour un pas de 3,70 m : elles se touchent. La scène met un poteau de 30 cm entre deux portes (`post` dans `build.ts`).
 - Boîtes : 40 × 30 × 16 cm (`BOX` dans `model.ts`). C'est notre hypothèse, pour que les 70 boîtes du classeur tiennent sur une palette de 1,60 m. Le classeur ne donne pas leurs dimensions.
 - Palette filmée = complète. Palette sans film = entamée (picking) ou montée sur place, avant la filmeuse.
 - Cour à palettes : `yardStacks` garde un passage vers la porte ouest et la proportion du classeur entre piles EUR et piles 100×120. Le stock complet (82 et 26 piles) ne tient pas avec ce passage.

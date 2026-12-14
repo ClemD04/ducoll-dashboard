@@ -223,6 +223,9 @@ summary:hover, .link:hover { color: #fff; }
 .exhibit-view:focus-visible { outline-offset: -2px; }
 .exhibit-view img { position: absolute; max-width: none; object-fit: contain; filter: invert(1) hue-rotate(180deg); transition: left .28s var(--ease), top .28s var(--ease), width .28s var(--ease), height .28s var(--ease); }
 .exhibit-view.held img { transition: none; }
+.exhibit > .seg { margin-bottom: 12px; }
+/* une partie de swimlane prend toute la largeur : le texte reste lisible sans zoom */
+.exhibit.in-parts .exhibit-view { max-height: none; }
 .exhibit figcaption { font-size: .8125rem; color: var(--encre-2); margin-top: 10px; }
 
 /* --- Coûts --- */

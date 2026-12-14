@@ -41,7 +41,8 @@ export interface Data {
   networkStats: { mean_hours: number; population: number; farthest: { department: string; hours: number }; source: string };
   kpi: { list: Kpi[]; demo: { month: string; values: Record<string, number>; series: Record<string, number[]> } };
   checks: Check[];
-  exhibits: Record<string, { file: string; date: string }>;
+  /** `parts` : les morceaux d'une swimlane, plus lisibles que le schéma entier. */
+  exhibits: Record<string, { file: string; date: string; parts?: string[] }>;
   telescopic: TelescopicOption | null;
 }
 

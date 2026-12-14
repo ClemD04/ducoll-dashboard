@@ -1,10 +1,10 @@
 {
  "meta": {
-  "exportedAt": "2026-12-14T15:48:58+01:00",
+  "exportedAt": "2026-12-14T16:20:31+01:00",
   "workbook": "Warehouse Project Master Copy.xlsm",
   "workbookModified": "2026-12-14T13:50:39",
   "workbookSha256": "275eded6cc57213ebca067e93601e3b9c1609b6b2c2067c11df19afb2af607a8",
-  "layout": "warehouse_layout_v7.json",
+  "layout": "warehouse_layout_v8.json",
   "recalculated": 142,
   "missing": []
  },
@@ -2052,13 +2052,6 @@
    "title": "SKUs: 745 or 700",
    "detail": "The area calculation uses 745 SKUs, the Inputs sheet 700.",
    "source": "References_SKU Calculator / Inputs"
-  },
-  {
-   "tab": "overview",
-   "level": "ecart",
-   "title": "The collector belt closes the front of 2 truck aisles",
-   "detail": "It runs along the racks at y = 19.7 m and the layout gives no height. At floor level, reach trucks can only enter the aisles at x = 56.8, 66.9 m from the rear aisle, which is 2.7 m wide. The truck needs 2.94 m.",
-   "source": "warehouse_layout_v7.json"
   }
  ],
  "exhibits": {
@@ -2068,23 +2061,44 @@
   },
   "2a": {
    "file": "exhibits/exhibit_2a.svg",
-   "date": "2026-12-14"
+   "date": "2026-12-14",
+   "parts": [
+    "exhibits/exhibit_2a_part1.png",
+    "exhibits/exhibit_2a_part2.png",
+    "exhibits/exhibit_2a_part3.png"
+   ]
   },
   "2b": {
    "file": "exhibits/exhibit_2b.svg",
-   "date": "2026-12-14"
+   "date": "2026-12-14",
+   "parts": [
+    "exhibits/exhibit_2b_part1.png",
+    "exhibits/exhibit_2b_part2.png"
+   ]
   },
   "2c": {
    "file": "exhibits/exhibit_2c.svg",
-   "date": "2026-12-14"
+   "date": "2026-12-14",
+   "parts": [
+    "exhibits/exhibit_2c_part1.png",
+    "exhibits/exhibit_2c_part2.png"
+   ]
   },
   "2d": {
    "file": "exhibits/exhibit_2d.svg",
-   "date": "2026-12-14"
+   "date": "2026-12-14",
+   "parts": [
+    "exhibits/exhibit_2d_part1.png",
+    "exhibits/exhibit_2d_part2.png"
+   ]
   },
   "2e": {
    "file": "exhibits/exhibit_2e.svg",
-   "date": "2026-12-14"
+   "date": "2026-12-14",
+   "parts": [
+    "exhibits/exhibit_2e_part1.png",
+    "exhibits/exhibit_2e_part2.png"
+   ]
   },
   "3": {
    "file": "exhibits/exhibit_3.svg",

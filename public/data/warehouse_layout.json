@@ -1,6 +1,6 @@
 {
   "meta": {
-    "name": "Ducoll warehouse, Essonne – layout v7, workbook of 14 Dec after the one-belt decision (7 docks, 246 rack bays, 1 picking belt in a walking-only aisle; proposal, not yet validated by the group)",
+    "name": "Ducoll warehouse, Essonne – layout v8, workbook of 14 Dec after the one-belt decision (7 docks, 246 rack bays, 1 picking belt in a walking-only aisle; proposal, not yet validated by the group)",
     "units": "metres",
     "origin": "front-left inside corner of the building",
     "axes": {
@@ -229,7 +229,7 @@
     },
     {
       "id": "collector_strip",
-      "name": "Collector belt strip along the front edge of the racks",
+      "name": "Front strip of the racks (collector belt only between the belt aisle and the gated crossing, free elsewhere)",
       "x0": 0,
       "y0": 19.3,
       "x1": 100.0,
@@ -754,25 +754,25 @@
             19.7
           ],
           [
-            67.0,
+            53.97,
             19.7
           ],
           [
-            67.0,
-            8.6
+            53.97,
+            11.5
           ]
         ],
         "width": 0.8,
         "gated_crossing": {
-          "x": 67.0,
+          "x": 53.97,
           "y0": 15.3,
           "y1": 19.3,
-          "note": "the only place where the collector crosses the 4 m main cross aisle"
+          "note": "the only place where the collector crosses the 4 m main cross aisle; it is west of every mass-storage aisle mouth, so reach trucks can turn into all mass aisles"
         },
         "end_station": {
-          "x": 67.0,
-          "y": 7.0,
-          "note": "order pallets built here, then wrapped (wrapper next door) and staged for shipping"
+          "x": 53.97,
+          "y": 11.5,
+          "note": "order pallets built here, in the palletizing zone, then wrapped (wrapper next door, east) and staged for shipping"
         }
       },
       "price_eur": 12000,

@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import { ABSENT, day, type Check, type Fact, type Hue } from "./data";
 import { Diagram } from "./Diagram";
 
@@ -91,11 +91,13 @@ export function TabChecks({ checks, tab }: { checks: Check[]; tab: string }) {
 }
 
 /** Un schéma du rapport. Le visionneur est dans `Diagram.tsx`. */
-export function Exhibit({ file, date, alt }: { file?: string; date?: string; alt: string }) {
+export function Exhibit({ file, date, parts = [], alt }: { file?: string; date?: string; parts?: string[]; alt: string }) {
+  const [part, setPart] = useState(0);
   if (!file) return <p className="note">Diagram not found in the Exhibits folder at export time.</p>;
   return (
-    <figure className="exhibit">
-      <Diagram file={file} alt={alt} />
+    <figure className={parts[part] ? "exhibit in-parts" : "exhibit"}>
+      {parts.length > 0 && <Pills label="Choose a part of the diagram" value={part} onChange={setPart} options={[...parts.map((_, i) => ({ id: i, label: `Part ${i + 1}` })), { id: parts.length, label: "Whole diagram" }]} />}
+      <Diagram key={part} file={parts[part] ?? file} alt={parts[part] ? `${alt}, part ${part + 1} of ${parts.length}` : alt} />
       {date && <figcaption>Diagram of {day(date)}, shown in inverted colours. Its figures are frozen: if they differ, the workbook prevails.</figcaption>}
     </figure>
   );
