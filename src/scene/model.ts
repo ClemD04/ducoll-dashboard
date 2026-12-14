@@ -76,10 +76,13 @@ const along = (row: Row) => row.bays / depth(row);
 /** Le bord de la rangée qui touche une allée de tapis : le côté où l'on prélève. */
 const front = (l: Layout, row: Row) => (l.belt_aisles.some((a) => Math.abs(a.x0 - row.x1) < 0.1) ? row.x1 : row.x0);
 
-/** Les couloirs à gravité au pied des tapis, remplis depuis l'avant : même nombre par rangée, à un près. */
-export function gravityLanes(l: Layout) {
+/**
+ * Les couloirs à gravité au pied du tapis, remplis depuis l'avant : même nombre par rangée, à un près.
+ * `all` : toutes les places de la section du plan (`lane_section_m`), y compris celles de réserve, qui servent au stockage.
+ */
+export function gravityLanes(l: Layout, all = false) {
   const r = l.racks, rows = r.rows.filter((q) => q.kind === "gravity"), n = r.gravity_lanes.references, per = r.pallets_per_bay_per_level;
-  return rows.flatMap((row, i) => Array.from({ length: Math.floor(n / rows.length) + (i < n % rows.length ? 1 : 0) }, (_, k) => {
+  return rows.flatMap((row, i) => Array.from({ length: all ? Math.round(r.gravity_lanes.lane_section_m / r.bay_width) * per : Math.floor(n / rows.length) + (i < n % rows.length ? 1 : 0) }, (_, k) => {
     const bay = Math.floor(k / per), face = front(l, row);
     return { row: row.id, k, face, rear: face === row.x1 ? row.x0 : row.x1, y: row.y0 + (bay + 0.5) * r.bay_width + ((k % per) - (per - 1) / 2) * 0.9 };
   }));
@@ -102,10 +105,11 @@ export function rackSteel(l: Layout) {
   return { posts, beams, braces };
 }
 
-/** Les deux allées où travaille le chariot des racks : celle qui recharge les couloirs à gravité par l'arrière, libre à l'avant, et une autre plus à l'ouest. */
+/** Les deux allées où travaille le chariot des racks : celle qui recharge les couloirs à gravité par l'arrière, libre à l'avant, et la plus proche à l'ouest où personne ne prépare de commandes. */
 export function workAisles(l: Layout) {
   const { aisles, rows } = l.racks, i = aisles.findIndex((a) => rows.some((r) => r.kind === "gravity" && Math.abs(r.x0 - a.x1) < 0.1));
-  return [aisles[i], aisles[i - 2]].filter(Boolean);
+  const picked = trolleyAisles(l);
+  return [aisles[i], aisles.slice(0, i).reverse().find((a) => !picked.includes(a) && Math.abs(a.x1 - aisles[i].x0) > 3)].filter((a) => a != null);
 }
 
 /** Les allées entre deux rangées de picking qui n'ont pas de tapis : on y prépare les commandes au chariot. */

@@ -8,7 +8,7 @@ import { Pills } from "../ui";
 import { actors, DURATION } from "./actors";
 import { at, build } from "./build";
 import { loadModels, type Models } from "./models";
-import { BOX, trolleyAisles, yardStacks, type Goods, type V3 } from "./model";
+import { BOX, trolleyAisles, workAisles, yardStacks, type Goods, type V3 } from "./model";
 import type { ActId } from "./sim";
 import { HORIZON } from "./sky";
 import { surroundings } from "./surroundings";
@@ -16,19 +16,19 @@ import { surroundings } from "./surroundings";
 type View = "above" | "docks" | "road" | "aisle" | "racks" | "mass" | "belts" | "crossing" | "trolley" | "arms";
 const VIEWS: { id: View; label: string }[] = [
   { id: "above", label: "From above" }, { id: "docks", label: "Docks" }, { id: "road", label: "Road" }, { id: "aisle", label: "Main aisle" },
-  { id: "racks", label: "Racks" }, { id: "mass", label: "Mass storage" }, { id: "belts", label: "Picking belts" }, { id: "crossing", label: "Belt crossing" }, { id: "trolley", label: "Picking trolleys" },
+  { id: "racks", label: "Racks" }, { id: "mass", label: "Mass storage" }, { id: "belts", label: "Picking belt" }, { id: "crossing", label: "Belt crossing" }, { id: "trolley", label: "Picking trolleys" },
 ];
 
 /** Position et cible de la caméra, calculées sur le plan. À l'intérieur, on est à hauteur d'œil. */
 function shots(l: Layout, narrow: boolean): Record<View, [V3, V3]> {
   const { width_x: W } = l.building, mid = (a: { x0: number; x1: number }) => (a.x0 + a.x1) / 2;
   const cross = l.zones.find((z) => z.id === "cross_aisle") ?? { y0: 14, y1: 18 }, cy = (cross.y0 + cross.y1) / 2;
-  const rack = mid(l.racks.aisles[Math.floor(l.racks.aisles.length / 2)] ?? l.racks.aisles[0]), mass = mid(l.mass_storage.access_aisles[1] ?? l.mass_storage.access_aisles[0]);
+  const rack = mid(workAisles(l)[1] ?? l.racks.aisles[0]), mass = mid(l.mass_storage.access_aisles[1] ?? l.mass_storage.access_aisles[0]);
   // face aux engins qui travaillent à l'entrée des allées, sans être sur leur trajet
   const deep = l.racks.row_y0 + 12.5, { items, collector: { end_station: end, gated_crossing: gate } } = l.conveyors.belt_modules;
   const trolley = mid(trolleyAisles(l)[0] ?? l.racks.aisles[0]);
   return {
-    // au-dessus du collecteur, dans l'axe de la première allée de tapis
+    // au-dessus du collecteur, dans l'axe de l'allée du tapis
     belts: [[items[0].x_center + 0.5, cross.y0 - 1, 3.6], [items[0].x_center, cross.y1 + 7, 0.5]],
     // depuis la zone d'expédition : le poste des commandes, puis le passage dans l'allée principale
     crossing: [[end.x + 7, end.y + 1, 4.2], [gate.x - 3, gate.y1, 0.4]],
@@ -209,7 +209,7 @@ export default function Warehouse({ layout: l, size, telescopic = null }: { layo
     ...zone("transfer", "Transfer"), ...zone("wrap", "Wrapper", 3), ...zone("ship", "Shipping"), ...zone("noncomp", "Non-compliant", 4.5), ...zone("facil", "Staff rooms", 3.2),
     { name: "Offices above reception", at: [(m.x0 + m.x1) / 2, (m.y0 + m.y1) / 2, m.z + 6] },
     { name: "Pallet yard", at: [(yard.x0 + yard.x1) / 2, (yard.y0 + yard.y1) / 2, 5] },
-    { name: "Picking belts", at: [mid(aisle), 20, 5] }, { name: "Gravity lanes", at: [mid(gravity), y + 14, 7.5] }, { name: "Belt crossing", at: [gate.x, (gate.y0 + gate.y1) / 2, 2.4] },
+    { name: "Picking belt", at: [mid(aisle), 20, 5] }, { name: "Gravity lanes", at: [mid(gravity), y + 14, 7.5] }, { name: "Belt crossing", at: [gate.x, (gate.y0 + gate.y1) / 2, 2.4] },
     ...(option && telescopic ? [{ name: "Telescopic conveyors", at: [l.dock_doors.find((q) => q.id === telescopic.items[1]?.door)?.x_center ?? 0, -20.5, 0] }] : []),
     ...l.dock_doors.map((d) => ({ name: d.id, at: [d.x_center, -3, 0] })),
   ];
@@ -249,7 +249,7 @@ export default function Warehouse({ layout: l, size, telescopic = null }: { layo
         </button>
       </div>
       </div>
-      <p className="note">The {l.conveyors.belt_modules.count} picking belts are part of the base offer and serve tier A references only. Each belt has its own {l.belt_aisles[0].width} m aisle, for walking only, between gravity lanes: an open pallet in front, a full one behind it, refilled from the truck aisle at the rear. The other references are picked with trolleys. The collector belt crosses the main aisle once, at the marked crossing. The gate opens while the belts are stopped, in the morning here, and stays closed while they run. Belt height and gate design are our assumptions.</p>
+      <p className="note">The picking belt is part of the base offer and serves tier A references only. It has its own {l.belt_aisles[0].width} m aisle, for walking only, between gravity lanes: an open pallet in front, a full one behind it, refilled from the truck aisle at the rear. The other references are picked with trolleys. The collector belt crosses the main aisle once, at the marked crossing. The gate opens while the belt is stopped, in the morning here, and stays closed while it runs. Belt height and gate design are our assumptions.</p>
       <p className="note">At floor level, the collector belt closes the front of {closedAisles} truck aisles. Trucks can only enter them from the rear aisle, which is tight, so none uses them in this scene.</p>
       <p className="note">Pallets with stretch film are complete. Open pallets without film are the picking slots, two references side by side. Boxes are drawn at {BOX.l * 100} × {BOX.w * 100} × {BOX.h * 100} cm, our assumption, so that {size.boxes} fit on a pallet. The yard shows {heaps.shown.eur} of {heaps.need.eur} stacks of empty EUR pallets and {heaps.shown.wide} of {heaps.need.wide} stacks of 100×120 pallets for resale, {size.yard.stack} pallets each: the full stock would block the way to the door. The type of wrapper and pallet changer is our choice.</p>
       {option && <p className="scene-option"><strong>Telescopic conveyor option, not part of the base offer.</strong> Three conveyors unload the bulk boxes at docks D1 to D3. The base layout does not include them, so their positions are our proposal. <a href="#costs">See the figures</a></p>}

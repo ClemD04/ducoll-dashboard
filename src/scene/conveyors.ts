@@ -6,7 +6,7 @@ import { box, C, join, pair, rod, wheel } from "./parts";
 import { builderAt, type Act, type ActId, type Truck } from "./sim";
 
 /**
- * Les tapis. Ceux de picking, un par allée avec un collecteur, font partie de l'offre et du plan. Les trois tapis
+ * Les tapis. Celui de picking, dans son allée, et son collecteur font partie de l'offre et du plan. Les trois tapis
  * télescopiques des quais 1 à 3 sont une option, absente au départ. Leur place vient des portes du plan en cours.
  * Le plan ne donne aucune hauteur : `TOP` est notre choix.
  * Comme le reste de la scène, chaque position est une fonction du temps `t`.
@@ -86,11 +86,13 @@ export function conveyors(telescopic: Telescopic | null, l: Layout, acts: Record
     for (const k of [-1, 1]) hang(arm, gate.x + k * 1.1, gate.y0 - 0.02, 1, NORTH);
   }
   const pickers = items.map(() => hand(evening)), packer = hand(evening), picked = stream(evening, items.length * 16), station = acts.afternoon.builders[0];
-  // chaque préparateur reste devant les couloirs à gravité de classe A
+  // chaque préparateur sert les couloirs à gravité des deux côtés de son tapis : il monte d'un côté, contourne le bout du tapis, redescend de l'autre
   const first = l.racks.row_y0 + 2.2, stops = Math.max(1, Math.floor((Math.min(...items.map((b) => b.y1 - 1.5), ...gravityLanes(l).slice(-1).map((q) => q.y)) - first) / STOP));
   const tail = (x: number) => p1[0] - x + (p1[1] - p2[1]);
-  /** Arrêt du préparateur i pendant son bloc b : il remonte l'allée puis redescend. */
-  const stop = (i: number, b: number) => { const n = 2 * stops, k = (((b + i * 3) % n) + n) % n; return first + (k < stops ? k : n - k) * STOP; };
+  /** La tournée : les arrêts côté ouest (`side` -1), un bloc entier pour contourner le bout du tapis (`trip`), puis le côté est. Il revient par le même chemin, car le collecteur ferme l'autre bout. */
+  const bank = (side: number) => Array.from({ length: stops + 1 }, (_, k) => ({ side, y: first + k * STOP, trip: false })), west = bank(-1), east = bank(1), trip = { side: 0, y: 0, trip: true };
+  const tour = [...west, trip, ...[...east].reverse(), ...east.slice(1), trip, ...west.slice(1).reverse()];
+  const stop = (i: number, b: number) => tour[(((b + i * 3) % tour.length) + tour.length) % tour.length];
   // les départs sont réglés pour que les cartons de chaque allée arrivent l'un après l'autre sur le collecteur
   const phase = items.map((b, i) => (i * PICK) / items.length - (first - b.y0 + tail(b.x_center)) / SLOW);
 
@@ -121,15 +123,23 @@ export function conveyors(telescopic: Telescopic | null, l: Layout, acts: Record
     for (const { L, at, sections } of arms) { at.position.z = -(L + 0.05); sections.forEach((m, k) => { m.position.x = -k * 0.004; }); }
     picked.begin(); let last = -9;
     items.forEach((b, i) => {
-      const s = (t - phase[i]) / PICK + 0.5, n = Math.floor(s), u = s - n, block = Math.floor(n / 4), side = i % 2 ? -1 : 1, x = b.x_center + side * (b.width / 2 + 0.3), walking = n - block * 4 === 3;
-      const from = stop(i, block), to = stop(i, block + 1), h = pickers[i];
-      if (walking) {
-        const turn = Math.min(ease(u / 0.14), ease((1 - u) / 0.14)), y = from + (to - from) * ease((u - 0.1) / 0.8);
-        stand(h, x, y, turn * Math.sign(to - from) * NORTH, false); h.p.walk(y * 4.2, u > 0.12 && u < 0.88 ? 0.9 : 0);
+      const s = (t - phase[i]) / PICK + 0.5, n = Math.floor(s), u = s - n, block = Math.floor(n / 4), off = b.width / 2 + 0.3, slot = n - block * 4;
+      const round = stop(i, block).trip, { side, y: from } = stop(i, round ? block - 1 : block), soon = stop(i, block + 1), next = soon.trip ? stop(i, block + 2) : soon, to = next.y, h = pickers[i], x = b.x_center + side * off;
+      if (round || slot === 3) {
+        // un pas entre deux arrêts dure un temps de prise, le tour du tapis en dure cinq
+        const long = next.side === side ? PICK : 5 * PICK, done = (u + (round ? slot + 1 : 0)) * PICK, away = ease(done / 0.84), back = ease((done - long + 0.84) / 0.84), go = ease((done - 0.6) / (long - 1.2)), stride = done > 0.7 && done < long - 0.7 ? 0.9 : 0;
+        if (next.side === side) {
+          const y = from + (to - from) * go, turn = (away - back) * Math.sign(to - from) * NORTH;
+          stand(h, x, y, side > 0 ? turn : Math.PI - turn, false); h.p.walk(y * 4.2, stride);
+        } else {
+          // le tour du bout du tapis : on monte, on traverse, on redescend, avec deux virages arrondis
+          const up = b.y1 + 0.55 - from, d = go * (2 * up + 2 * off), bend = (at: number) => ease((d - at + 0.3) / 0.6), turn = Math.PI - (away + bend(up) + bend(up + 2 * off) - back) * NORTH;
+          stand(h, x - side * Math.min(2 * off, Math.max(0, d - up)), from + Math.min(d, up) - Math.max(0, d - up - 2 * off), side < 0 ? turn : Math.PI - turn, false); h.p.walk(d * 4.2, stride);
+        }
       } else { stand(h, x, from, side > 0 ? Math.PI * swing(u) : Math.PI * (1 - swing(u)), holding(u)); h.p.walk(0, 0); }
       for (let k = n; k > n - 16; k--) {
-        const q = Math.floor(k / 4), t0 = k * PICK + phase[i]; if (k - q * 4 === 3 || t < t0) continue;
-        const down = stop(i, q) - b.y0, d = (t - t0) * SLOW, across = p1[0] - b.x_center, south = p1[1] - p2[1];
+        const q = Math.floor(k / 4), t0 = k * PICK + phase[i]; if (k - q * 4 === 3 || stop(i, q).trip || t < t0) continue;
+        const down = stop(i, q).y - b.y0, d = (t - t0) * SLOW, across = p1[0] - b.x_center, south = p1[1] - p2[1];
         if (d < down) picked.put(b.x_center, b.y0 + down - d, TOP - (TOP - LOW) * ease((d - down + 0.5) / 0.4), NORTH);
         else if (d < down + across) picked.put(b.x_center + d - down, p0[1], LOW, 0);
         else if (d < down + across + south) picked.put(p1[0], p1[1] - (d - down - across), LOW, NORTH);
