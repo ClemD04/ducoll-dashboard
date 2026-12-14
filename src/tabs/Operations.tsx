@@ -77,6 +77,8 @@ export function Operations({ data: d }: { data: Data }) {
             fact("Boxes picked per year", d.inputs.boxes_picked, num),
             fact("On the belts", p.belt_boxes, num, `${pct(p.belt_share.value ?? 0)} of the boxes, ${num(p.belt_references.value)} references, ${num(belts?.units)} belts`),
             { label: "With trolleys", value: num(d.inputs.boxes_picked.value == null || p.belt_boxes.value == null ? null : d.inputs.boxes_picked.value - p.belt_boxes.value), detail: "all other references" },
+            fact("Saved by the belts", p.belt_saving, eur, "per year, after the cost of the belts and of the gravity lanes"),
+            fact("Gravity lanes beside the belts", d.racks.gravity, (v) => `${num(v)} places`, "refilled from the rear by the reach trucks"),
           ]} />
           <Table rows={p.tiers} cols={[
             { head: "Tier", cell: (t) => t.tier }, { head: "References", num: true, cell: (t) => pct(t.references ?? 0) }, { head: "Boxes picked", num: true, cell: (t) => pct(t.boxes ?? 0) },

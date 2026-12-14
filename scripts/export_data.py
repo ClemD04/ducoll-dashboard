@@ -5,6 +5,8 @@ Le classeur est ouvert en lecture seule et n'est jamais enregistré.
 Les valeurs sont cherchées par libellé (pas par adresse de cellule), pour
 résister aux lignes ajoutées ou déplacées. Une valeur introuvable est exportée
 à null et listée dans meta.missing : rien n'est inventé.
+Les résultats enregistrés peuvent être vides ou périmés : recalc.py refait le
+calcul en mémoire, avec les formules du classeur.
 
 Usage : python scripts/export_data.py [chemin/vers/classeur.xlsm]
 """
@@ -23,6 +25,8 @@ from pathlib import Path
 
 import openpyxl
 
+from recalc import Recalc
+
 warnings.filterwarnings("ignore", module="openpyxl")
 
 DASH = Path(__file__).resolve().parents[1]
@@ -30,7 +34,7 @@ ROOT = DASH.parent
 OUT = DASH / "public" / "data"
 EXHIBITS_OUT = DASH / "public" / "exhibits"
 WORKBOOK = ROOT / "Warehouse Project Master Copy.xlsm"
-LAYOUT = ROOT / "Exhibits" / "exhibit_3_layout" / "warehouse_layout_v5.json"
+LAYOUT = ROOT / "Exhibits" / "exhibit_3_layout" / "warehouse_layout_v6.json"
 # option télescopique : les convoyeurs et le texte du rapport, jamais mélangés à l'offre de base
 OPTION_LAYOUT = ROOT / "Conveyor option" / "warehouse_layout_v3.json"
 OPTION_TEXT = ROOT / "Conveyor option" / "Conveyor_option_report_text.md"
@@ -41,7 +45,7 @@ EXHIBITS = {
     "2c": "exhibit_2c_swimlane_preparation/exhibit_2c_swimlane_preparation_long.svg",
     "2d": "exhibit_2d_swimlane_shipping/exhibit_2d_swimlane_shipping_long.svg",
     "2e": "exhibit_2e_swimlane_administration/exhibit_2e_swimlane_administration_long.svg",
-    "3": "exhibit_3_layout/exhibit_3_layout_v5.svg",
+    "3": "exhibit_3_layout/exhibit_3_layout_v6.svg",
     "4": "exhibit_4_map/exhibit_4_map.svg",
     "5": "exhibit_5_kpi_dashboard/exhibit_5_kpi_dashboard.svg",
     "6a": "exhibit_6a_org_chart/exhibit_6a_org_chart.svg",
@@ -67,6 +71,14 @@ class Book:
     def __init__(self, path: Path):
         self.wb = openpyxl.load_workbook(path, data_only=True, keep_vba=False)
         self.missing: list[str] = []
+        # les feuilles « Ardalan's » sont des brouillons : rien n'en vient
+        calc = Recalc(openpyxl.load_workbook(path, keep_vba=False), self.wb)
+        calc.run(skip=[s for s in self.wb.sheetnames if s.startswith("Ardalan")])
+        self.recalculated = len(calc.changed)
+        # une cellule qu'on n'a pas su recalculer est traitée comme absente, jamais lue périmée
+        for ref in calc.unknown:
+            sheet, cell = ref.rsplit("!", 1)
+            self.wb[sheet][cell].value = None
 
     def rows(self, sheet: str):
         if sheet not in self.wb.sheetnames:
@@ -184,23 +196,47 @@ def picking_split(book: Book):
     sheet = "References_SKU Calculator"
     rows = [r for r in book.table(sheet, "Tier", end=lambda r: r[0] not in ("A", "B", "C"))]
     return {"belt_boxes": book.find(sheet, "A", "F"), "belt_references": book.find("Inputs", "References on belts"),
-            "belt_share": book.find("Inputs", "Belt share of picked boxes"),
+            "belt_share": book.find("Inputs", "Belt share of picked boxes"), "belt_saving": book.find("Conveyor Conclusion", "Net saving today (€ / year)"),
             "tiers": [{"tier": r["Tier"], "references": r["Share of references"], "boxes": r["Share of boxes picked"], "method": r["Picking method"]} for r in rows],
-            "source": f"{sheet}, Inputs"}
+            "source": f"{sheet}, Inputs, Conveyor Conclusion"}
 
 
 # coquille du texte source : les deux nombres sont inversés (9 900 h demandent 9 personnes, 14 100 h en demandent 12)
 TEXT_FIXES = {"which is 12 handlers instead of 9": "which is 9 handlers instead of 12"}
 
 
+def racking(book: Book):
+    """Les racks achetés : le tableau sous le titre « Racking » de la feuille du matériel."""
+    sheet = "Equipment & Inventory Costs"
+    rows = [[c.value for c in r] for r in book.rows(sheet)]
+    at = next((i for i, r in enumerate(rows) if norm(r[0] or "").startswith("racking")), None)
+    if at is None:
+        book.missing.append(f"{sheet}: Racking")
+        return []
+    out = []
+    for r in rows[at + 2:]:
+        if r[0] is None or norm(r[0]).startswith("total"):
+            break
+        row = {str(h): v for h, v in zip(rows[at + 1], r) if h is not None}
+        if not is_num(row["Cost/Yr"]):
+            book.missing.append(f"{sheet}: {row['Item']}")
+        out.append({"name": row["Item"], "units": row["Units Needed"], "price": row["Unit Price"], "life": row["Life/Yrs"],
+                    "maintenance": row["Maintenance %"] or 0, "cost": row["Cost/Yr"]})
+    return out
+
+
 def option_text(book: Book):
-    """Le texte écrit par l'équipe : les lignes de l'encadré, et la section du rapport. Il est repris tel quel."""
+    """Le texte écrit par l'équipe : les lignes de l'encadré, et la section du rapport. Il est repris tel quel,
+    sauf les coquilles de TEXT_FIXES et le gain des tapis de picking, relu dans le classeur."""
     if not OPTION_TEXT.exists():
         book.missing.append(OPTION_TEXT.name)
         return None
     raw = OPTION_TEXT.read_text()
     for wrong, right in TEXT_FIXES.items():
         raw = raw.replace(wrong, right)
+    belts = book.find("Conveyor Conclusion", "Net saving today (€ / year)")["value"]
+    if belts is not None:
+        raw = re.sub(r"(net saving is about |already in the base offer, about )[\d,]+( EUR per year)", lambda m: f"{m[1]}{round(belts, -2):,.0f}{m[2]}", raw)
     sections = {norm(t): body.strip() for t, body in re.findall(r"^## (.+)\n([\s\S]*?)(?=^## |\Z)", raw, re.M)}
     panel = next((v for k, v in sections.items() if k.startswith("dashboard panel")), "")
     lines = dict(re.findall(r"^- ([^:\n]+): (.+)$", panel, re.M))
@@ -369,12 +405,13 @@ def main() -> None:
     }
 
     # --- surfaces, quais, stockage
-    fc = lambda l, c: f("Footprint Cost Calculator", l, c)["value"]
+    fc = lambda l, c, **k: f("Footprint Cost Calculator", l, c, **k)["value"]
     sel = next((r[1].value for r in book.rows("Footprint Cost Calculator") if r[0].value == "Selected option"), None)
     surface = lambda col: {"quay": fc("Quay Size", col), "storage": fc("Storage or Picking Size", col),
-                           "specific": fc("Specific Areas", col), "admin": fc("Admin Size", col),
+                           "specific": fc("Specific Areas", col), "admin": fc("Admin Size", col, prefix=True),
                            "sections": fc("Warehouse Sections", col), "rent": fc("Cost/Yr", col)}
     footprint = {"standard": surface("B"), "tall": surface("C"), "selected": sel,
+                 "offices": f("Admin & Spec Areas Calc", "Offices"),
                  "rent_per_m2": f("Warehouse Rent", "Average cost per year per sqm"), "source": "Footprint Cost Calculator"}
     for k in ("standard", "tall"):
         parts = [footprint[k][p] for p in ("quay", "storage", "specific", "admin")]
@@ -388,7 +425,11 @@ def main() -> None:
              "reception_hours": q("Supplier Reception Hours/Day"), "dock_hours": q("Dock time/inbound truck"),
              "area": q("Total Quay Area Needed (M2)")}
 
-    sp = lambda l: f("Storage or Picking Calc", l)
+    sp = lambda l, **k: f("Storage or Picking Calc", l, **k)
+    rack_costs = racking(book)
+    racks = {"bays": sp("Rack bays", prefix=True), "places": sp("Rack pallet places installed", prefix=True), "needed": sp("Rack pallet places needed", prefix=True),
+             "stored": sp("Stored pallets in racks", prefix=True), "picking": sp("Picking places", prefix=True), "gravity": sp("Gravity-lane places", prefix=True),
+             "items": rack_costs, "cost": derived(sum(r["cost"] or 0 for r in rack_costs), "racks + gravity lanes (Equipment & Inventory Costs)")}
     # la feuille appelle « Length » le petit côté de la palette : on prend le petit et le grand
     side = [f("Pallet Dimensions", l) for l in ("Length", "Width")]
     side = sorted(side, key=lambda x: x["value"]) if all(x["value"] is not None for x in side) else side
@@ -479,7 +520,7 @@ def main() -> None:
         check("kpi", "ecart", f"Picking productivity: target {n0(target)}, model {n1(bp)} boxes/h",
               "The exhibit 5 target and the workbook differ by more than 10%. "
               "The model value is boxes picked ÷ order picker hours.", "Personnel Costs / exhibit 5")
-    if not any(re.search(r"\brack", e["name"], re.I) for e in equipment):
+    if not rack_costs:
         check("costs", "manque", "The racks have no cost",
               f"The layout has {n0(layout['racks']['capacity_positions'])} rack positions. "
               "No row of the workbook carries their cost.", "Equipment & Inventory Costs")
@@ -502,6 +543,12 @@ def main() -> None:
         ("employees", layout["staff"]["total"], total_staff, 0.5),
         ("picking belts", layout["conveyors"]["belt_modules"]["count"], sum(e["units"] for e in equipment if re.search("belt conveyor", e["name"], re.I)), 0.5),
         ("can pallets at peak", layout["needs_at_peak"]["cans_mass"], storage["mass_pallets"]["value"], 0.5),
+        ("rack bays", layout["racks"]["total_bays"], racks["bays"]["value"], 0.5),
+        ("rack places", layout["racks"]["capacity_positions"], racks["places"]["value"], 0.5),
+        ("rack places needed at peak", layout["needs_at_peak"]["rack_storage"] + layout["needs_at_peak"]["picking_slots"], racks["needed"]["value"], 0.5),
+        ("gravity lane places", layout["racks"]["gravity_lanes"]["places"], racks["gravity"]["value"], 0.5),
+        ("ground area (m²)", layout["building"]["ground_area_need_m2"], footprint["tall"]["total"], 1),
+        ("belt aisle width (m)", layout["belt_aisles"][0]["width"], inp("Pick aisle width per belt module (m)")["value"], 0.01),
         ("pallet height (m)", mass["stack_height_m"] / mass["stack_height"], storage["pallet_height"]["value"], 0.01),
     ]:
         if xl is not None and abs(plan - xl) > tol:
@@ -512,21 +559,19 @@ def main() -> None:
         check("costs", "ecart", "The cost items do not add up to the total cost",
               f"Sum €{n0(s_cost)}, total €{n0(total['value'])}.", "Task Costs / Total Cost")
 
-    # au sol, un tapis qui traverse l'allée principale la ferme aux chariots
-    belts, aisle = layout["conveyors"]["belt_modules"]["items"], next((z for z in layout["zones"] if z["id"] == "cross_aisle"), None)
-    crossing = [b["id"] for b in belts if aisle and b["y0"] < aisle["y1"] and b["y1"] > aisle["y1"]]
-    room, need = layout["racks"]["aisle_width"] - max(b["width"] for b in belts), eq["reach_trucks"]["aisle_needed_m"]
-    if crossing:
-        check("overview", "ecart", "The picking belts close the main aisle",
-              f"In the layout, belts {', '.join(crossing)} enter the main aisle and no height is given. At floor level, reach trucks go from the west racks "
-              "to the east side by the rear aisle, or around the end of the collector belt."
-              + (f" They also need {need} m and do not fit beside a belt, so they cannot refill these {len(crossing)} picking aisles." if room < need else ""),
-              LAYOUT.name)
-
-    walk = inp("Pick aisle width per belt module (m)")["value"]
-    if walk and abs(walk - layout["racks"]["aisle_width"]) > 0.05:
-        check("overview", "ecart", f"Belt picking aisles: {walk:g} m or {layout['racks']['aisle_width']:g} m",
-              f"The workbook counts {walk:g} m, for pedestrians only. The layout keeps {layout['racks']['aisle_width']:g} m, the reach truck aisle.", f"Inputs / {LAYOUT.name}")
+    # au sol, le collecteur longe les racks : il ferme l'entrée des allées qu'il longe
+    belt = layout["conveyors"]["belt_modules"]["collector"]
+    (xa, ya), (xb, _) = belt["path"][:2]
+    walking = [a["x0"] for a in layout["belt_aisles"]]
+    closed = [a for a in layout["racks"]["aisles"] + layout["mass_storage"]["access_aisles"]
+              if a["x1"] > xa and a["x0"] < xb + belt["width"] / 2 and a["x0"] not in walking]
+    rear = next(z for z in layout["zones"] if z["id"] == "rear_aisle")
+    width, need = rear["y1"] - rear["y0"], eq["reach_trucks"]["aisle_needed_m"]
+    if closed and ya < layout["racks"]["row_y0"]:
+        check("overview", "ecart", f"The collector belt closes the front of {len(closed)} truck aisles",
+              f"It runs along the racks at y = {ya:g} m and the layout gives no height. At floor level, reach trucks can only enter the aisles at "
+              f"x = {', '.join(f'{(a['x0'] + a['x1']) / 2:.1f}' for a in closed)} m from the rear aisle"
+              + (f", which is {width:.1f} m wide. The truck needs {need} m." if width < need else "."), LAYOUT.name)
 
     conveyors = telescopic_option(book, staff, layout)
     shown = f("Conveyor Conclusion", "Net saving today (€ / year)", "C")["value"]
@@ -551,6 +596,7 @@ def main() -> None:
             "workbookModified": book.wb.properties.modified.isoformat() if book.wb.properties.modified else None,
             "workbookSha256": hashlib.sha256(raw).hexdigest(),
             "layout": LAYOUT.name,
+            "recalculated": book.recalculated,
             "missing": book.missing,
         },
         "inputs": inputs,
@@ -561,7 +607,7 @@ def main() -> None:
             "picked_boxes_out": monthly(book, "Nbr of palettized boxes for expedition"), "source": FLOWS,
         },
         "tasks": tasks, "staff": staff, "staffTotal": total_staff, "staffHours": total_hours,
-        "opening": opening, "pool": pool, "picking": picking_split(book), "timetable": planning, "promise": promise(book),
+        "opening": opening, "pool": pool, "racks": racks, "picking": picking_split(book), "timetable": planning, "promise": promise(book),
         "equipment": equipment, "inventory": inventory, "forklift": forklift, "systems": systems,
         "costs": costs, "footprint": footprint, "quays": quays, "storage": storage,
         "network": net, "networkStats": net_stats, "kpi": kpi, "checks": checks, "exhibits": exhibits,
@@ -573,6 +619,7 @@ def main() -> None:
     if hashlib.sha256(src.read_bytes()).hexdigest() != data["meta"]["workbookSha256"]:
         raise SystemExit("Le classeur a changé pendant l'export : relancer le script.")
     print(f"Export terminé : {OUT / 'ducoll.json'}")
+    print(f"  cellules recalculées : {book.recalculated}, prix {costs['price']['value']}, surface {footprint['tall']['total']}")
     print(f"  coût total {total['value']}, effectif {total_staff}, {len(tasks)} tâches, {len(net)} départements")
     print(f"  points à vérifier : {len(checks)}")
     for c in checks:

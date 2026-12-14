@@ -16,7 +16,7 @@ export interface Kpi {
 export type TabId = "cover" | "overview" | "flows" | "operations" | "resources" | "costs" | "network" | "kpi" | "3d";
 
 export interface Data {
-  meta: { exportedAt: string; workbook: string; layout: string; workbookModified: string | null; missing: string[] };
+  meta: { exportedAt: string; workbook: string; layout: string; workbookModified: string | null; recalculated: number; missing: string[] };
   inputs: Record<string, Fact>;
   flows: Record<"trucks_in" | "trucks_out" | "pallets_in" | "bulk_boxes_in" | "homogeneous_out" | "picked_boxes_out", Num[]> & { source: string };
   tasks: Task[]; staff: Staff[]; staffTotal: number; staffHours: number;
@@ -24,15 +24,17 @@ export interface Data {
   /** Mois de pointe : manutentionnaires prêtés par nos autres sites, en plus de l'équipe permanente. */
   pool: { hours: Fact; cost: Fact; monthly_needed: Num[]; monthly_pool: Num[]; source: string };
   /** Les tapis servent les références de classe A. Les chariots servent toutes les autres. */
-  picking: { belt_boxes: Fact; belt_references: Fact; belt_share: Fact; tiers: { tier: string; references: Num; boxes: Num; method: string }[]; source: string };
+  picking: { belt_boxes: Fact; belt_references: Fact; belt_share: Fact; belt_saving: Fact; tiers: { tier: string; references: Num; boxes: Num; method: string }[]; source: string };
   timetable: { activity: string; start: number; end: number; hours: Num }[];
   promise: { days: number; kind: string; share: number }[];
   equipment: Equipment[];
   inventory: { name: string; quantity: number; price: number; cost: number }[];
+  /** Racks achetés : absents du loyer. Les couloirs à gravité servent les références de classe A, au pied des tapis. */
+  racks: Record<"bays" | "places" | "needed" | "stored" | "picking" | "gravity" | "cost", Fact> & { items: { name: string; units: number; price: number; life: number; maintenance: number; cost: number }[] };
   forklift: { model: string; price: number; hours: number; count: number; yearly_price: Num; onboard: Num; battery: Num; maintenance: Num; per_unit: Num; cost: Num; source: string };
   systems: { name: string; cost: number; counted: boolean }[];
   costs: Record<"personnel" | "equipment_inventory" | "forklifts" | "systems" | "rent" | "pool" | "resale" | "total" | "price" | "overhead" | "ebit" | "overhead_share" | "ebit_share" | "markup" | "per_outbound_pallet", Fact>;
-  footprint: { standard: Surface; tall: Surface; selected: string | null; rent_per_m2: Fact; source: string };
+  footprint: { standard: Surface; tall: Surface; selected: string | null; offices: Fact; rent_per_m2: Fact; source: string };
   quays: Record<"needed" | "inbound" | "outbound" | "lane" | "pitch" | "trucks_design_day" | "reception_hours" | "dock_hours" | "area", Fact>;
   storage: Record<"pallet_width" | "pallet_length" | "pallet_height" | "mass_pallets" | "mass_area" | "yard_eur" | "yard_wide" | "yard_per_stack", Fact>;
   network: { department: string; hours: number; population: number }[];
@@ -46,7 +48,7 @@ export interface Data {
 /** Les tapis de picking du plan : ils font partie de l'offre de base. */
 export interface Belts {
   count: number; items: { id: string; x_center: number; y0: number; y1: number; width: number }[];
-  collector: { path: [number, number][]; width: number; end_station: { x: number; y: number } };
+  collector: { path: [number, number][]; width: number; end_station: { x: number; y: number }; gated_crossing: { x: number; y0: number; y1: number } };
 }
 /** Les convoyeurs télescopiques : une option, masquée au départ. Leur place vient de la porte, dans le plan en cours. */
 export interface Telescopic { items: { id: string; door: string; width: number }[] }
@@ -59,15 +61,20 @@ export interface TelescopicOption {
 
 interface Rect { x0: number; y0: number; x1: number; y1: number }
 export interface Layout {
-  building: { width_x: number; depth_y: number; area_m2: number; clear_height_m: number };
+  building: { width_x: number; depth_y: number; area_m2: number; ground_area_need_m2: number; clear_height_m: number };
   dock_doors: { id: string; x_center: number; width: number; height: number; default_use: string }[];
   fire_exits: { x: number; y: number }[];
+  fire_exit_max_gap_m: number;
   zones: (Rect & { id: string; name: string; area_m2?: number })[];
   mezzanine: Rect & { z: number };
   racks: {
-    rows: { id: string; x0: number; x1: number; ground_level: string }[]; aisles: { x0: number; x1: number }[]; row_y0: number; row_y1: number;
+    /** `bays` compte les travées réelles : une rangée à gravité en a deux dans la profondeur. */
+    rows: (Rect & { id: string; ground_level: string; bays: number; kind: "single" | "double" | "gravity" })[]; aisles: { x0: number; x1: number }[]; row_y0: number; row_y1: number;
     bays_per_row: number; bay_width: number; pallets_per_bay_per_level: number; beam_heights: number[]; levels: number; aisle_width: number; capacity_positions: number;
+    total_bays: number; spare_bays_not_built: number; gravity_lanes: { references: number; places: number };
   };
+  /** Allées de tapis, réservées aux piétons. */
+  belt_aisles: { id: string; x0: number; x1: number; width: number }[];
   mass_storage: { lane_blocks: (Rect & { lanes: number; access_from: string })[]; access_aisles: { x0: number; x1: number }[]; capacity_positions: number; lane_depth_pallets: number; stack_height: number };
   conveyors: { belt_modules: Belts };
   operations: { pallets_per_inbound_truck: number; reception_window: string; shipping_window: string };
@@ -143,6 +150,7 @@ const CLEAR: Record<string, string> = {
   "Mop Machine": "Floor scrubber",
   "Pallet Swapper": "Pallet swapper",
   "Belt conveyor – picking per order": "Picking belt",
+  "Gravity lanes for tier-A pick faces (rear refill)": "Gravity lanes for tier A, refilled from the rear",
   "Pallets": "New EUR pallets",
   "Stretch Wrap": "Stretch wrap",
   "Barcode syst/month": "Barcode system",

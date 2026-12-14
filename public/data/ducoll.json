@@ -1,10 +1,11 @@
 {
  "meta": {
-  "exportedAt": "2026-12-14T12:59:27+01:00",
+  "exportedAt": "2026-12-14T14:43:03+01:00",
   "workbook": "Warehouse Project Master Copy.xlsm",
-  "workbookModified": "2026-12-14T11:05:38",
-  "workbookSha256": "4ea6a6a447269438b6eb589ede789873f19946c5c77805682d4cc145d43e4bde",
-  "layout": "warehouse_layout_v5.json",
+  "workbookModified": "2026-12-14T11:33:15",
+  "workbookSha256": "d980454f776fc6f4a443aec75095cdfbce58c195bb8346a0a5ca8194a5f878c6",
+  "layout": "warehouse_layout_v6.json",
+  "recalculated": 88,
   "missing": []
  },
  "inputs": {
@@ -1162,6 +1163,54 @@
   ],
   "source": "Personnel Costs"
  },
+ "racks": {
+  "bays": {
+   "value": 246.0,
+   "source": "Storage or Picking Calc!B29"
+  },
+  "places": {
+   "value": 2952.0,
+   "source": "Storage or Picking Calc!B31"
+  },
+  "needed": {
+   "value": 2944.0,
+   "source": "Storage or Picking Calc!B35"
+  },
+  "stored": {
+   "value": 2571.0,
+   "source": "Storage or Picking Calc!B33"
+  },
+  "picking": {
+   "value": 373.0,
+   "source": "Storage or Picking Calc!B34"
+  },
+  "gravity": {
+   "value": 178.0,
+   "source": "Storage or Picking Calc!B32"
+  },
+  "items": [
+   {
+    "name": "Selective pallet racking",
+    "units": 2952.0,
+    "price": 130,
+    "life": 10,
+    "maintenance": 0.02,
+    "cost": 46051.2
+   },
+   {
+    "name": "Gravity lanes for tier-A pick faces (rear refill)",
+    "units": 178.0,
+    "price": 200,
+    "life": 10,
+    "maintenance": 0.02,
+    "cost": 4272.0
+   }
+  ],
+  "cost": {
+   "value": 50323.2,
+   "source": "calculation: racks + gravity lanes (Equipment & Inventory Costs)"
+  }
+ },
  "picking": {
   "belt_boxes": {
    "value": 246857.14285714287,
@@ -1174,6 +1223,10 @@
   "belt_share": {
    "value": 0.45714285714285713,
    "source": "Inputs!B81"
+  },
+  "belt_saving": {
+   "value": 9316.192426363574,
+   "source": "Conveyor Conclusion!B9"
   },
   "tiers": [
    {
@@ -1195,7 +1248,7 @@
     "method": "Trolley"
    }
   ],
-  "source": "References_SKU Calculator, Inputs"
+  "source": "References_SKU Calculator, Inputs, Conveyor Conclusion"
  },
  "timetable": [
   {
@@ -1404,11 +1457,11 @@
    "source": "Task Costs!B4"
   },
   "consumables": {
-   "value": 304593.2248928572,
+   "value": 354916.4248928572,
    "source": "Equipment & Inventory Costs!B18"
   },
   "equipment_inventory": {
-   "value": 304593.2248928572,
+   "value": 354916.4248928572,
    "source": "Task Costs!B2"
   },
   "forklifts": {
@@ -1424,7 +1477,7 @@
    "source": "Total Cost!B3"
   },
   "total": {
-   "value": 1997886.7355943355,
+   "value": 2048209.9355943354,
    "source": "Total Cost!B4"
   },
   "pool": {
@@ -1436,15 +1489,15 @@
    "source": "Task Costs!B7"
   },
   "price": {
-   "value": 2257499.136264786,
+   "value": 2314361.509146142,
    "source": "Pricing!B7"
   },
   "overhead": {
-   "value": 158024.93953853505,
+   "value": 162005.30564022996,
    "source": "Pricing!B8"
   },
   "ebit": {
-   "value": 101587.46113191538,
+   "value": 104146.26791157637,
    "source": "Pricing!B9"
   },
   "overhead_share": {
@@ -1460,7 +1513,7 @@
    "source": "Pricing!B12"
   },
   "per_outbound_pallet": {
-   "value": 41.66604245243661,
+   "value": 42.71553567454297,
    "source": "calculation: total cost ÷ pallets shipped"
   }
  },
@@ -1469,21 +1522,25 @@
    "quay": 396.27000000000004,
    "storage": 13671.000000000002,
    "specific": 1115.95,
-   "admin": 200,
+   "admin": 0,
    "sections": 3,
    "rent": 756000,
-   "total": 15383.220000000001
+   "total": 15183.220000000001
   },
   "tall": {
    "quay": 396.27000000000004,
-   "storage": 3504.53033627451,
+   "storage": 3177.6234529411768,
    "specific": 1115.95,
-   "admin": 200,
+   "admin": 0,
    "sections": 1,
    "rent": 252000,
-   "total": 5216.75033627451
+   "total": 4689.843452941177
   },
   "selected": "Tall Forklift",
+  "offices": {
+   "value": 200,
+   "source": "Admin & Spec Areas Calc!B11"
+  },
   "rent_per_m2": {
    "value": 42,
    "source": "Warehouse Rent!B2"
@@ -1990,13 +2047,6 @@
    "source": "Chosen Tasks / Inputs"
   },
   {
-   "tab": "costs",
-   "level": "manque",
-   "title": "The racks have no cost",
-   "detail": "The layout has 3,168 rack positions. No row of the workbook carries their cost.",
-   "source": "Equipment & Inventory Costs"
-  },
-  {
    "tab": "flows",
    "level": "ecart",
    "title": "SKUs: 745 or 700",
@@ -2006,16 +2056,9 @@
   {
    "tab": "overview",
    "level": "ecart",
-   "title": "The picking belts close the main aisle",
-   "detail": "In the layout, belts B1, B2 enter the main aisle and no height is given. At floor level, reach trucks go from the west racks to the east side by the rear aisle, or around the end of the collector belt. They also need 2.94 m and do not fit beside a belt, so they cannot refill these 2 picking aisles.",
-   "source": "warehouse_layout_v5.json"
-  },
-  {
-   "tab": "overview",
-   "level": "ecart",
-   "title": "Belt picking aisles: 2 m or 2.94 m",
-   "detail": "The workbook counts 2 m, for pedestrians only. The layout keeps 2.94 m, the reach truck aisle.",
-   "source": "Inputs / warehouse_layout_v5.json"
+   "title": "The collector belt closes the front of 3 truck aisles",
+   "detail": "It runs along the racks at y = 19.7 m and the layout gives no height. At floor level, reach trucks can only enter the aisles at x = 45.8, 55.5, 65.6 m from the rear aisle, which is 2.7 m wide. The truck needs 2.94 m.",
+   "source": "warehouse_layout_v6.json"
   }
  ],
  "exhibits": {
@@ -2087,7 +2130,7 @@
   "text": {
    "title": "Telescopic conveyor option (not in the base offer)",
    "warning": "Based on our own assumptions (price, time saved, layout). A quote from a custom conveyor manufacturer is needed before we rely on it.",
-   "note": "picking belts (2 modules, tier-A references) are already in the base offer, about 13,600 EUR per year saved.",
+   "note": "picking belts (2 modules, tier-A references) are already in the base offer, about 9,300 EUR per year saved.",
    "lines": [
     {
      "label": "Potential saving",
@@ -2108,7 +2151,7 @@
     "In our model the conveyors cut unloading time by about 30 %. Unloading falls from about 14,100 to 9,900 handler hours per year, which is 9 handlers instead of 12. The equipment costs 45,000 EUR per year (3 conveyors at 60,000 EUR, 5-year life, 5 % running cost). The conveyor price is unknown, so the net saving is a range, not a figure. With the placeholder price of 60,000 EUR it is about 41,500 EUR per year (about 30,000 EUR if only whole positions are removed, 3 fewer manual laborers). At 30,000 EUR per conveyor it would be about 64,000 EUR per year, at 90,000 EUR about 19,000 EUR, and at 120,000 EUR it becomes a loss of about 3,500 EUR. Today's volume needs 3 conveyors.",
     "We kept the telescopic conveyors out of the base offer because the result depends on assumptions of our own:\n- The price of 60,000 EUR per conveyor is a placeholder. No price is published, and conveyors are sold on request. The saving stays positive up to a price of about 115,000 EUR per conveyor.\n- The 5-year life and the 5 % yearly running cost are estimates.\n- The 30 % time saving is the seller's claim and was not measured. At a price of 60,000 EUR the conveyors stop paying off below about 20 % time saved.\n- Positions at doors 1 to 3 and the pallet-building area are our own design.\n- The case study gives 110 seconds for a box over 20 kg. It is not clear whether this is the time of a team of two or of one person, and the saving changes with the answer.",
     "Before including the telescopic conveyors in the offer, we would ask a company that builds custom conveyors for a quote. It should give the price, the delivery time, the maintenance cost and the real throughput. If the quote confirms the saving, the offer can be updated by changing the equipment cost, the seconds per box and the staffing in the model.",
-    "**Picking belts (already in the base offer).** The final workbook puts belts on tier-A references only (the 20 % of references that make about 80 % of the picks, 246,857 boxes a year). They need 2 modules at 12,000 EUR each (6,000 EUR per year). The net saving is about 13,600 EUR per year, and one module pays for itself from about 37,800 boxes per year (Conveyor Conclusion). The same unsourced assumptions apply to the belts (module price from a web average, one picker per module, module layout), so a supplier quote is also needed for them.",
+    "**Picking belts (already in the base offer).** The final workbook puts belts on tier-A references only (the 20 % of references that make about 80 % of the picks, 246,857 boxes a year). They need 2 modules at 12,000 EUR each (6,000 EUR per year). The net saving is about 9,300 EUR per year, and one module pays for itself from about 37,800 boxes per year (Conveyor Conclusion). The same unsourced assumptions apply to the belts (module price from a web average, one picker per module, module layout), so a supplier quote is also needed for them.",
     "**Telescopic figures in the workbook.** The Conveyor Conclusion sheet of the final workbook gives the same 41,508 EUR per year for the telescopic option, on the same base (1,225 hours per person, wages with employer charges). It keeps the option out of the base offer for the same reason: the price is a placeholder."
    ]
   },

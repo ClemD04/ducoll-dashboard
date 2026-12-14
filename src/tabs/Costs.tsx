@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from "react";
 import { ConveyorPanel } from "./ConveyorPanel";
-import { ACCENT, ACTIVITIES, clear, eur, MIX, num, pct, sum, type Activity, type Data } from "../data";
+import { ACCENT, ACTIVITIES, clear, eur, MIX, num, pct, sum, type Activity, type Data, type Num } from "../data";
 import { Bars, DotNumber } from "../charts";
 import { costParts, offer } from "../shared";
 import { Facts, Table, TabChecks, Tile } from "../ui";
@@ -16,6 +16,7 @@ export function Costs({ data: d }: { data: Data }) {
   const tasks = [...d.tasks].sort((a, b) => (b.cost ?? 0) - (a.cost ?? 0));
   const pers = c.personnel.value ?? 1;
   const surf = [["Docks", "quay"], ["Storage and picking", "storage"], ["Specific areas", "specific"], ["Offices", "admin"], ["Total", "total"]] as const;
+  const m2 = (v: Num) => (v === 0 ? "on a mezzanine" : num(v)), r = d.racks;
 
   return (
     <>
@@ -37,7 +38,7 @@ export function Costs({ data: d }: { data: Data }) {
           <Bars label="Staff cost by activity" fmt={(v) => eur(v)} rows={acts.map((a) => ({ ...a, detail: pct(a.value / pers) }))} />
         </Tile>
         <Tile title="Rent by type of forklift" span={6} source={`${fp.source}, Warehouse Rent`}
-          note={`Rent is paid per whole cell, at ${eur(fp.rent_per_m2.value)} per m² per year. With reach trucks, the warehouse fits in ${num(fp.tall.sections)} cell instead of ${num(fp.standard.sections)}.`}>
+          note={`Rent is paid per whole cell, at ${eur(fp.rent_per_m2.value)} per m² per year. With reach trucks, the warehouse fits in ${num(fp.tall.sections)} cell instead of ${num(fp.standard.sections)}. The ${num(fp.offices.value)} m² of offices sit on a mezzanine: the cost of its structure is not in the workbook.`}>
           <div className="cells">
             {([["Standard forklift", fp.standard, MIX[3]], ["Reach truck, selected", fp.tall, ACCENT]] as const).map(([name, s, color]) => {
               const n = s.sections ?? 0, cell = (s.rent ?? 0) / n / (fp.rent_per_m2.value ?? 1);
@@ -51,8 +52,8 @@ export function Costs({ data: d }: { data: Data }) {
             })}
           </div>
           <Table rows={[...surf]} cols={[
-            { head: "Area (m²)", cell: (s) => s[0] }, { head: "Standard", num: true, cell: (s) => num(fp.standard[s[1]]) },
-            { head: "Reach truck", num: true, cell: (s) => num(fp.tall[s[1]]) },
+            { head: "Area (m²)", cell: (s) => s[0] }, { head: "Standard", num: true, cell: (s) => m2(fp.standard[s[1]]) },
+            { head: "Reach truck", num: true, cell: (s) => m2(fp.tall[s[1]]) },
           ]} />
         </Tile>
         <Tile title={all ? "Staff cost, all tasks" : "The ten most expensive tasks"} span={12} source="Personnel Cost Calculator, Chosen Tasks">
@@ -76,6 +77,13 @@ export function Costs({ data: d }: { data: Data }) {
             { head: "System", cell: (s) => <>{clear(s.name)}{!s.counted && <small> (counted with the forklifts)</small>}</> },
             { head: "Cost per year", num: true, cell: (s) => eur(s.cost) },
           ]} total={["Total without forklifts", eur(c.systems.value)]} />
+        </Tile>
+        <Tile title="Racks" span={12} source="Equipment & Inventory Costs, Storage or Picking Calc, Conveyor Conclusion"
+          note={`${num(r.bays.value)} bays give ${num(r.places.value)} pallet places for a peak need of ${num(r.needed.value)}. The racks are not included in the rent. The gravity lanes feed the picking belts, which still save ${eur(d.picking.belt_saving.value)} a year once the lanes are paid.`}>
+          <Table rows={r.items} cols={[
+            { head: "Item", cell: (x) => clear(x.name) }, { head: "Pallet places", num: true, cell: (x) => num(x.units) }, { head: "Price per place", num: true, cell: (x) => eur(x.price) },
+            { head: "Service life", num: true, cell: (x) => `${num(x.life)} years` }, { head: "Maintenance", num: true, cell: (x) => pct(x.maintenance) }, { head: "Cost per year", num: true, cell: (x) => eur(x.cost) },
+          ]} total={["Total", "", "", "", "", eur(r.cost.value)]} />
         </Tile>
         {d.telescopic && <ConveyorPanel option={d.telescopic} />}
         <TabChecks checks={d.checks} tab="costs" />

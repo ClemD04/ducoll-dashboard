@@ -32,7 +32,7 @@ export function Overview({ data: d, layout }: { data: Data; layout: Layout }) {
         </Tile>
         <Tile title="Building area" span={3} className="kpi">
           <p className="big">{num(need)} <small>m²</small></p>
-          <p className="note">{pct(need / area)} of a {num(area)} m² cell</p>
+          <p className="note">{pct(need / area)} of a {num(area)} m² cell. The {num(d.footprint.offices.value)} m² of offices sit on a mezzanine and take no floor space.</p>
           <Ticks share={need / area} />
         </Tile>
         <Tile title="Permanent employees" span={3} className="kpi">

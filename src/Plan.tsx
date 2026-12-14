@@ -8,7 +8,7 @@ export const ZONE: Record<string, { name: string; use: string; act: keyof typeof
   pallet: { name: "Bulk box palletizing", short: "Bulk", use: "Bulk boxes are put on pallets here.", act: "Receiving" },
   quays: { name: "Dock lanes", short: "Dock lanes", use: "One lane behind each door, reception in the morning, shipping in the afternoon.", act: "Other" },
   recep: { name: "Reception staging area", short: "Reception", use: "Staging and EAN 128 check of received goods.", act: "Receiving" },
-  wrap: { name: "Wrapper", use: "Wrapping of built pallets and mixed pallets.", act: "Shipping" },
+  wrap: { name: "Wrapper", short: "Wrap", use: "Wrapping of built pallets and mixed pallets.", act: "Shipping" },
   ship: { name: "Shipping staging area", short: "Shipping", use: "Sorting by truck, labelling, final scan.", act: "Shipping" },
   noncomp: { name: "Non-compliant stock and destruction", use: "Blocked or obsolete stock, or stock to be destroyed.", act: "Storage" },
   charge: { name: "Battery charging", use: "Forklift charging, against the ventilated wall.", act: "Other" },
@@ -16,9 +16,10 @@ export const ZONE: Record<string, { name: string; use: string; act: keyof typeof
   entry: { name: "Staff entrance", use: "Pedestrian access and stairs to the offices.", act: "Other" },
   cross_aisle: { name: "Main cross aisle", use: "Traffic between the front area and storage.", act: "Other" },
   rear_aisle: { name: "Rear aisle", use: "No dead-end aisles, escape route.", act: "Other" },
+  collector_strip: { name: "Collector belt strip", use: "The collector belt runs along the front of the racks here, from the picking belts to the crossing.", act: "Other" },
   reserve: { name: "Reserve", short: "Reserve", use: "Growth or peak overflow.", act: "Other" },
 };
-const MASS = "#2aa7b8", YARD = "#b07a45";
+const MASS = "#2aa7b8", YARD = "#b07a45", BELT = "#ff8a3d";
 const tint = (c: string, p: number) => `color-mix(in srgb, ${c} ${p}%, #0b0b0e)`;
 
 export function Plan({ layout: l }: { layout: Layout }) {
@@ -26,15 +27,17 @@ export function Plan({ layout: l }: { layout: Layout }) {
   const { width_x: W, depth_y: D } = l.building;
   const apron = l.outside.truck_apron, yard = l.outside.pallet_yard, m = l.mezzanine;
   const Y = (y: number) => D - y;
-  const racks = l.racks.rows.filter((r) => !r.ground_level.startsWith("picking"));
+  const lanesG = l.racks.rows.filter((r) => r.kind === "gravity"), racks = l.racks.rows.filter((r) => r.kind !== "gravity" && !r.ground_level.startsWith("picking"));
   const pick = l.racks.rows.filter((r) => r.ground_level.startsWith("picking"));
   const areaOf = (z: { x0: number; x1: number; y0: number; y1: number; area_m2?: number }) => z.area_m2 ?? (z.x1 - z.x0) * (z.y1 - z.y0);
 
   const areas: Area[] = [
     { id: "racks", name: "Racks", color: ACTIVITIES.Storage.color,
-      use: `${racks.length} of the ${l.racks.rows.length} rack rows, each with ${l.racks.bays_per_row} bays and ${l.racks.levels} levels. All rows together give ${num(l.racks.capacity_positions)} positions for a peak need of ${num(l.needs_at_peak.rack_storage + l.needs_at_peak.picking_slots)}. Aisles ${num(l.racks.aisle_width, 2)} m wide.` },
+      use: `${racks.length} of the ${l.racks.rows.length} rack rows. All rows together have ${num(l.racks.total_bays)} bays of ${l.racks.levels} levels and give ${num(l.racks.capacity_positions)} positions for a peak need of ${num(l.needs_at_peak.rack_storage + l.needs_at_peak.picking_slots)}. Aisles ${num(l.racks.aisle_width, 2)} m wide.` },
     { id: "picking", name: "Racks with ground-level picking", color: ACTIVITIES.Preparation.color,
-      use: `${pick.length} rows: picking at ground level, stock above. ${num(l.needs_at_peak.picking_slots)} picking slots needed.` },
+      use: `${pick.length} rows: picking at ground level with trolleys, stock above. ${num(l.needs_at_peak.picking_slots)} picking slots needed, gravity lanes included.` },
+    { id: "gravity", name: "Belt aisles and gravity lanes", color: BELT,
+      use: `${l.belt_aisles.length} belt aisles of ${num(l.belt_aisles[0].width)} m, for walking only. The ${lanesG.length} rows around them are two pallets deep: ${num(l.racks.gravity_lanes.places)} gravity lane places hold the ${num(l.racks.gravity_lanes.references)} tier A references, refilled from the rear.` },
     { id: "mass", name: "Mass storage, cans", color: MASS,
       use: `${num(l.mass_storage.lane_blocks.reduce((s, b) => s + b.lanes, 0))} lanes, ${l.mass_storage.lane_depth_pallets} pallets deep and ${l.mass_storage.stack_height} high. ${num(l.mass_storage.capacity_positions)} positions for a peak need of ${num(l.needs_at_peak.cans_mass)}.` },
     ...l.zones.map((z) => ({ id: z.id, name: ZONE[z.id]?.name ?? z.name, use: ZONE[z.id]?.use ?? "", color: ACTIVITIES[ZONE[z.id]?.act ?? "Other"].color, area: areaOf(z) })),
@@ -48,10 +51,10 @@ export function Plan({ layout: l }: { layout: Layout }) {
     "aria-label": areas.find((a) => a.id === id)!.name,
     onPointerEnter: () => setSel(id), onFocus: () => setSel(id), onClick: () => setSel(id),
   });
-  const ry = { y: Y(l.racks.row_y1), height: l.racks.row_y1 - l.racks.row_y0 };
+  const ry = { y: Y(l.racks.row_y1), height: l.racks.row_y1 - l.racks.row_y0 }, own = (r: (typeof racks)[number]) => ({ x: r.x0, width: r.x1 - r.x0, y: Y(r.y1), height: r.y1 - r.y0 });
   const hit = (rows: typeof racks) => <rect x={rows[0].x0} width={rows[rows.length - 1].x1 - rows[0].x0} {...ry} fill="transparent" />;
   const tag = (x: number, y: number, t: string, size = 2.1) => <text x={x} y={y} fontSize={size} textAnchor="middle" className="plan-tag">{t}</text>;
-  const lanes = l.mass_storage.lane_blocks, belts = l.conveyors.belt_modules;
+  const lanes = l.mass_storage.lane_blocks, belts = l.conveyors.belt_modules, gate = belts.collector.gated_crossing;
   const mid = (rows: { x0: number; x1: number }[]) => (rows[0].x0 + rows[rows.length - 1].x1) / 2;
 
   return (
@@ -82,8 +85,9 @@ export function Plan({ layout: l }: { layout: Layout }) {
             </g>
           );
         })}
-        <g {...hot("racks")}>{racks.map((r) => <rect key={r.id} x={r.x0} width={r.x1 - r.x0} {...ry} fill={ACTIVITIES.Storage.color} />)}{hit(racks)}</g>
-        <g {...hot("picking")}>{pick.map((r) => <rect key={r.id} x={r.x0} width={r.x1 - r.x0} {...ry} fill={ACTIVITIES.Preparation.color} />)}{hit(pick)}</g>
+        <g {...hot("racks")}>{racks.map((r) => <rect key={r.id} {...own(r)} fill={ACTIVITIES.Storage.color} />)}{hit(racks)}</g>
+        <g {...hot("picking")}>{pick.map((r) => <rect key={r.id} {...own(r)} fill={ACTIVITIES.Preparation.color} />)}{hit(pick)}</g>
+        <g {...hot("gravity")}>{lanesG.map((r) => <rect key={r.id} {...own(r)} fill={tint(BELT, 60)} />)}{hit(lanesG)}</g>
         <g {...hot("mass")}>
           <rect x={l.mass_storage.lane_blocks[0].x0} width={l.mass_storage.lane_blocks[l.mass_storage.lane_blocks.length - 1].x1 - l.mass_storage.lane_blocks[0].x0} {...ry} fill="transparent" />
           {l.mass_storage.lane_blocks.map((b) => (
@@ -95,13 +99,14 @@ export function Plan({ layout: l }: { layout: Layout }) {
             </g>
           ))}
         </g>
-        <g pointerEvents="none" stroke="#ff8a3d" fill="none" strokeWidth={0.8}>
+        <g pointerEvents="none" stroke={BELT} fill="none" strokeWidth={0.8}>
           {belts.items.map((b) => <line key={b.id} x1={b.x_center} x2={b.x_center} y1={Y(b.y1)} y2={Y(b.y0)} />)}
           <polyline points={belts.collector.path.map(([x, y]) => `${x},${Y(y)}`).join(" ")} />
+          <rect x={gate.x - 1.4} y={Y(gate.y1)} width={2.8} height={gate.y1 - gate.y0} stroke={ACCENT} strokeWidth={0.35} strokeDasharray=".8 .5" />
         </g>
         <g className="plan-band">
-          {[{ x: mid(racks), t: "Racks" }, { x: mid(pick), t: "Ground picking" }, { x: mid(lanes), t: "Mass, cans" }].map((b) => (
-            <g key={b.t}><rect x={b.x - b.t.length * 0.72 - 1} y={21.6} width={b.t.length * 1.44 + 2} height={4.2} rx={2.1} fill="#000" />{tag(b.x, 24.6, b.t, 2.6)}</g>
+          {[{ x: mid(racks), t: "Racks", y: 0 }, { x: mid(pick), t: "Ground picking", y: 0 }, { x: mid(lanesG), t: "Gravity lanes", y: 7 }, { x: mid(lanes), t: "Mass, cans", y: 0 }].map((b) => (
+            <g key={b.t}><rect x={b.x - b.t.length * 0.72 - 1} y={21.6 + b.y} width={b.t.length * 1.44 + 2} height={4.2} rx={2.1} fill="#000" />{tag(b.x, 24.6 + b.y, b.t, 2.6)}</g>
           ))}
         </g>
         <g {...hot("mezz")}><rect x={m.x0} y={Y(m.y1)} width={m.x1 - m.x0} height={m.y1 - m.y0} fill="transparent" stroke={ACTIVITIES.Administration.color} strokeWidth={0.3} strokeDasharray="1.2 .7" /></g>
@@ -113,7 +118,7 @@ export function Plan({ layout: l }: { layout: Layout }) {
         <i style={{ background: cur.color }} />
         <div><strong>{cur.name}{cur.area != null && `, ${num(cur.area)} m²`}</strong><p>{cur.use}</p></div>
       </figcaption>
-      <p className="note">Hover over or select an area. Green squares: fire exits. Bright yellow lines: dock doors. Orange lines: picking belts. Purple dashes: mezzanine.</p>
+      <p className="note">Hover over or select an area. Green squares: fire exits. Bright yellow lines: dock doors. Orange lines: picking belts. Yellow dashes: the only place where the belt crosses the main aisle. Purple dashes: mezzanine.</p>
     </figure>
   );
 }
