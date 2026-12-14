@@ -1,6 +1,6 @@
 {
  "meta": {
-  "exportedAt": "2026-12-13T23:17:14+01:00",
+  "exportedAt": "2026-12-14T00:51:47+01:00",
   "workbook": "Warehouse_Project_Master_Copy_Day4.xlsm",
   "workbookModified": "2026-12-13T13:51:22",
   "workbookSha256": "c978f71a2bd78769afa0f6ae32e4b88ecb9a5aff0a6f471a3585b40ec8f60e39",
@@ -1461,6 +1461,18 @@
   "mass_area": {
    "value": 0.6,
    "source": "Storage or Picking Calc!B25"
+  },
+  "yard_eur": {
+   "value": 1224,
+   "source": "Admin & Spec Areas Calc!B17"
+  },
+  "yard_wide": {
+   "value": 386,
+   "source": "Admin & Spec Areas Calc!B20"
+  },
+  "yard_per_stack": {
+   "value": 15,
+   "source": "Admin & Spec Areas Calc!A18"
   }
  },
  "network": [

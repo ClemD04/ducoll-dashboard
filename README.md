@@ -83,6 +83,10 @@ Les trois convoyeurs télescopiques sont une option. Elle reste à part : aucun 
 - `src/scene/sky.ts` dessine le ciel, les nuages et le soleil, et donne la direction de la lumière. La position du soleil est choisie pour l'image : elle ne suit ni l'heure ni l'orientation du terrain.
 - Deux camions du matin portent un conteneur (`true` à la fin de `truck(...)` dans `sim.ts`). C'est notre hypothèse : le dossier ne donne pas l'origine des fournisseurs.
 - Deux moments s'enchaînent, 150 secondes chacun : réception le matin (6 quais), expédition l'après-midi (quais 4 à 6 dans la scène).
+- Boîtes : 40 × 30 × 16 cm (`BOX` dans `model.ts`). C'est notre hypothèse, pour que les 70 boîtes du classeur tiennent sur une palette de 1,60 m. Le classeur ne donne pas leurs dimensions.
+- Palette filmée = complète. Palette sans film = entamée (picking) ou montée sur place, avant la filmeuse.
+- Cour à palettes : `yardStacks` garde un passage vers la porte ouest et la proportion du classeur entre piles EUR et piles 100×120. Le stock complet (82 et 26 piles) ne tient pas avec ce passage.
+- Filmeuse à plateau et changeur de palettes à pinces : notre choix, le classeur ne donne pas leur type. Les emplacements dans la zone de transfert sont aussi notre choix.
 - Les gestes sont accélérés et le nombre de palettes déplacées est réduit. Ce n'est pas une simulation des temps du classeur.
 - La voie des camions et la route publique sont notre proposition : le JSON ne donne pas d'accès routier. Leurs positions sont dans `ROAD`, dans `model.ts`.
 - `config/structure.json` : poteaux et charpente. C'est notre proposition : le JSON et le classeur n'ont aucun poteau. Ce n'est pas un calcul de structure.

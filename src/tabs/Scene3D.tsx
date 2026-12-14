@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, useMemo, type ReactNode } from "react";
 import { num, sum, type Data, type Layout } from "../data";
 import { Plan } from "../Plan";
-import { structureFacts } from "../scene/model";
+import { structureFacts, type Goods } from "../scene/model";
 import { Facts, Tile } from "../ui";
 
 const Warehouse = lazy(() => import("../scene/Warehouse"));
@@ -16,8 +16,10 @@ class Fallback extends Component<{ children: ReactNode }, { failed: boolean }> {
 
 export function Scene3D({ data: d, layout: l }: { data: Data; layout: Layout }) {
   const s = d.storage, m = l.mass_storage, b = l.building, need = l.needs_at_peak;
-  const { pallet_width: w, pallet_length: len, pallet_height: h } = s;
-  const size = useMemo(() => (w.value && len.value && h.value ? { w: w.value, l: len.value, h: h.value } : null), [w.value, len.value, h.value]);
+  const { pallet_width: w, pallet_length: len, pallet_height: h, yard_eur: eur, yard_wide: wide, yard_per_stack: stack } = s, { boxes_per_pallet: boxes, boxes_per_mixed_pallet: mixed } = d.inputs;
+  const size = useMemo((): Goods | null => (w.value && len.value && h.value && boxes.value && mixed.value && eur.value && wide.value && stack.value
+    ? { w: w.value, l: len.value, h: h.value, boxes: boxes.value, mixed: mixed.value, yard: { eur: eur.value, wide: wide.value, stack: stack.value } } : null),
+  [w.value, len.value, h.value, boxes.value, mixed.value, eur.value, wide.value, stack.value]);
   const st = useMemo(() => size && structureFacts(l, size), [l, size]);
   return (
     <>
@@ -25,7 +27,7 @@ export function Scene3D({ data: d, layout: l }: { data: Data; layout: Layout }) 
       <div className="bento">
       <Tile span={12} className="scene-tile">
         {size ? <Fallback><Suspense fallback={<div className="scene-view" />}><Warehouse layout={l} size={size} telescopic={d.telescopic?.scene} /></Suspense></Fallback>
-          : <p className="note">The pallet size is missing from the workbook, so the scene cannot be drawn.</p>}
+          : <p className="note">The pallet figures are missing from the workbook, so the scene cannot be drawn.</p>}
       </Tile>
       {st && <Tile title="Columns, our proposal" span={12}
         note="The layout file has no columns, and a building this deep needs some inside. These lines run between back-to-back rows and keep every door, aisle and fire exit clear. They are yellow in the scene and are not a structural calculation."

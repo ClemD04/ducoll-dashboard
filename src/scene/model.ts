@@ -5,11 +5,18 @@ import cfg from "../../config/structure.json";
 export type Box = [x0: number, x1: number, y0: number, y1: number, z0: number, z1: number];
 export type V3 = [x: number, y: number, z: number];
 export interface Bar { a: V3; b: V3; s: number }
-export interface Pallet { x: number; y: number; z: number; load: number; split?: number; kind: "box" | "can"; tone: number }
+/** `open` : une palette entamée de picking, avec deux références côte à côte. Chaque nombre dit quelle part de la demi-palette reste. */
+export interface Pallet { x: number; y: number; z: number; load: number; open?: [number, number]; kind: "box" | "can"; tone: number }
 export interface Opening { c: number; w: number; h: number }
 export interface PalletSize { w: number; l: number; h: number }
+/** Ce que le classeur dit des palettes : boîtes par palette complète et par palette mixte, et stock de palettes vides dans la cour. */
+export interface Goods extends PalletSize { boxes: number; mixed: number; yard: { eur: number; wide: number; stack: number } }
 
 export const DECK = 0.144;
+/** La boîte de la scène, en mètres. Le classeur n'en donne pas la taille : celle-ci fait tenir 70 boîtes sur une palette de 1,60 m. */
+export const BOX = { l: 0.4, w: 0.3, h: 0.16 };
+/** Largeur d'une palette 100×120. */
+export const WIDE = 1;
 /** Retrait des pieds de la mezzanine côté quais, pour laisser passer les transpalettes. Le plan ne donne pas de pieds. */
 export const LEG_INSET = 1.6;
 const WALL = 0.12;
@@ -82,8 +89,8 @@ export function stock(l: Layout, size: PalletSize, f = frame(l)) {
     const x = (row.x0 + row.x1) / 2, y = r.row_y0 + (bay + 0.5) * r.bay_width + (i - (perBay - 1) / 2) * pitch;
     const ground = z === 0 && row.ground_level.startsWith("picking"), k = ++id;
     if (blocked([x - size.l / 2, x + size.l / 2, y - size.w / 2, y + size.w / 2, z, z + size.h])) { lost[ground ? "picking" : "racks"]++; continue; }
-    const full = size.h - DECK, s = { x, y, z, kind: "box" as const, tone: rnd(k + 0.5), rank: rnd(k) };
-    if (ground) pick.push({ ...s, load: full * (0.3 + 0.6 * rnd(k + 0.2)), split: full * (0.3 + 0.6 * rnd(k + 0.7)) });
+    const full = size.h - DECK, part = (n: number) => 0.15 + 0.75 * rnd(k + n), s = { x, y, z, kind: "box" as const, tone: rnd(k + 0.5), rank: rnd(k) };
+    if (ground) pick.push({ ...s, load: full, open: [part(0.2), part(0.7)] });
     else high.push({ ...s, load: full });
   }
   const lanes = m.lane_blocks.flatMap((b, bi) => Array.from({ length: b.lanes }, (_, i) => ({ b, y: b.y0 + ((i + 0.5) * (b.y1 - b.y0)) / b.lanes, rank: rnd(bi * 100 + i + 0.3) })));
@@ -112,6 +119,40 @@ export function stock(l: Layout, size: PalletSize, f = frame(l)) {
     pallets: [...racked, ...first(pick, l.needs_at_peak.picking_slots), ...cans],
     lost, left: { racks: high.length, picking: pick.length, mass: m.capacity_positions - lost.mass },
   };
+}
+
+export interface Slab { u0: number; u1: number; v0: number; v1: number; z0: number; z1: number; film: boolean }
+/**
+ * Range `n` boîtes sur une surface de `cols` × `rows` boîtes : les couches pleines, puis la couche entamée.
+ * u suit le grand côté de la palette (30 cm par boîte), v le petit (40 cm). `cut` : nombre de couches déjà filmées, qui forment un bloc à part.
+ */
+export function pile(n: number, cols = 4, rows = 2, cut = 0): Slab[] {
+  const per = cols * rows, layers = Math.floor(n / per), rest = n - layers * per, U = (cols * BOX.w) / 2, V = (rows * BOX.l) / 2, out: Slab[] = [];
+  const add = (c0: number, c1: number, r0: number, r1: number, k0: number, k1: number) => { if (c1 > c0 && k1 > k0) out.push({ u0: c0 * BOX.w - U, u1: c1 * BOX.w - U, v0: r0 * BOX.l - V, v1: r1 * BOX.l - V, z0: k0 * BOX.h, z1: k1 * BOX.h, film: k1 <= cut }); };
+  add(0, cols, 0, rows, 0, Math.min(cut, layers)); add(0, cols, 0, rows, Math.min(cut, layers), layers);
+  const whole = Math.floor(rest / rows);
+  add(0, whole, 0, rows, layers, layers + 1); if (rest % rows) add(whole, whole + 1, 0, rest % rows, layers, layers + 1);
+  return out;
+}
+
+/**
+ * Les piles de la cour : trois rangs de chaque côté d'un passage qui mène à la porte ouest.
+ * Toutes les piles du classeur n'y tiennent pas : on garde la proportion entre palettes EUR et 100×120.
+ */
+export function yardStacks(l: Layout, g: Goods) {
+  const Y = l.outside.pallet_yard, edge = 0.25, gap = 0.05, long = Y.x1 - Y.x0 - 2 * edge + gap, deep = g.l + gap, mid = (Y.y0 + Y.y1) / 2;
+  const need = { eur: Math.ceil(g.yard.eur / g.yard.stack), wide: Math.ceil(g.yard.wide / g.yard.stack) }, share = need.wide / (need.eur + need.wide);
+  const fit = (b: number) => Math.floor((long - b * (WIDE + gap)) / (g.w + gap) + 1e-6), rows = Math.floor(((Y.y1 - Y.y0) / 2 - edge - 1.5 + gap) / deep);
+  const stacks: { x: number; y: number; wide: boolean }[] = [], n = { eur: 0, wide: 0 };
+  for (let r = 0; r < rows; r++) for (const side of [-1, 1]) {
+    const miss = (b: number) => Math.abs((n.wide + b) / (n.wide + b + n.eur + fit(b)) - share);
+    let b = 0; for (let k = 1; fit(k) > 0; k++) if (miss(k) < miss(b)) b = k;
+    const y = side < 0 ? Y.y0 + edge + r * deep + g.l / 2 : Y.y1 - edge - r * deep - g.l / 2, a = fit(b);
+    for (let i = 0; i < b; i++) stacks.push({ x: Y.x0 + edge + i * (WIDE + gap) + WIDE / 2, y, wide: true });
+    for (let i = 0; i < a; i++) stacks.push({ x: Y.x1 - edge - i * (g.w + gap) - g.w / 2, y, wide: false });
+    n.wide += b; n.eur += a;
+  }
+  return { stacks, shown: n, need, passage: 2 * ((Y.y1 - Y.y0) / 2 - edge - rows * deep + gap), middle: mid };
 }
 
 /** Un mur percé de portes, coupé en rectangles pleins. `s` court le long du mur, `z` est la hauteur. */

@@ -362,6 +362,14 @@ def main() -> None:
     pd = lambda i, unit: {"value": float(cotes[i]) / unit if cotes else None, "source": LAYOUT.name}
     storage = {"pallet_width": pd(1, 100), "pallet_length": pd(2, 100), "pallet_height": pd(3, 1),
                "mass_pallets": sp("Pallet locations in mass storage (cans)"), "mass_area": sp("Mass storage footprint per pallet (m²)")}
+    # cour à palettes : stock de palettes vides, palettes 100×120 en trop, et nombre de palettes par pile (lu dans le libellé)
+    sheet = "Admin & Spec Areas Calc"
+    storage |= {"yard_eur": f(sheet, "Pallets on Hand"), "yard_wide": f(sheet, "Excess 100x120 for resale"), "yard_per_stack": {"value": None, "source": sheet}}
+    for row in book.rows(sheet):
+        if m := re.fullmatch(r"stacks of (\d+)", norm(row[0].value or "")):
+            storage["yard_per_stack"] = {"value": int(m[1]), "source": f"{sheet}!A{row[0].row}"}
+    if storage["yard_per_stack"]["value"] is None:
+        book.missing.append(f"{sheet}: Stacks of")
     planning = timetable(book)
 
     net = network(book, "Essonne")

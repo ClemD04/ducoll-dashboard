@@ -32,7 +32,7 @@ export interface Data {
   costs: Record<"personnel" | "equipment_inventory" | "forklifts" | "systems" | "rent" | "temps" | "resale" | "total" | "price" | "overhead" | "ebit" | "overhead_share" | "ebit_share" | "markup" | "per_outbound_pallet", Fact>;
   footprint: { standard: Surface; tall: Surface; selected: string | null; rent_per_m2: Fact; source: string };
   quays: Record<"needed" | "trucks_design_day" | "reception_hours" | "dock_hours" | "area", Fact>;
-  storage: Record<"pallet_width" | "pallet_length" | "pallet_height" | "mass_pallets" | "mass_area", Fact>;
+  storage: Record<"pallet_width" | "pallet_length" | "pallet_height" | "mass_pallets" | "mass_area" | "yard_eur" | "yard_wide" | "yard_per_stack", Fact>;
   network: { department: string; hours: number; population: number }[];
   networkStats: { mean_hours: number; population: number; farthest: { department: string; hours: number }; source: string };
   kpi: { list: Kpi[]; demo: { month: string; values: Record<string, number>; series: Record<string, number[]> } };

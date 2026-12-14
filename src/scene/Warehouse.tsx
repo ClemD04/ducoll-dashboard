@@ -8,7 +8,7 @@ import { Pills } from "../ui";
 import { actors, DURATION } from "./actors";
 import { at, build } from "./build";
 import { loadModels, type Models } from "./models";
-import type { PalletSize, V3 } from "./model";
+import { BOX, yardStacks, type Goods, type V3 } from "./model";
 import type { ActId } from "./sim";
 import { HORIZON } from "./sky";
 import { surroundings } from "./surroundings";
@@ -43,7 +43,7 @@ const START = 34;
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function Rig({ layout, view, closed, showStock, size, active, tags, act, playing, onEnd, veil, models, option }: {
-  layout: Layout; view: { id: View; n: number }; closed: boolean; showStock: boolean; size: PalletSize; active: boolean; tags: RefObject<HTMLDivElement | null>;
+  layout: Layout; view: { id: View; n: number }; closed: boolean; showStock: boolean; size: Goods; active: boolean; tags: RefObject<HTMLDivElement | null>;
   act: ActId; playing: boolean; onEnd: () => void; veil: RefObject<HTMLDivElement | null>; models: Models | null; option: Telescopic | null;
 }) {
   const { camera, gl, scene, invalidate, size: px } = useThree();
@@ -128,7 +128,7 @@ function Rig({ layout, view, closed, showStock, size, active, tags, act, playing
   return null;
 }
 
-export default function Warehouse({ layout: l, size, telescopic = null }: { layout: Layout; size: PalletSize; telescopic?: Telescopic | null }) {
+export default function Warehouse({ layout: l, size, telescopic = null }: { layout: Layout; size: Goods; telescopic?: Telescopic | null }) {
   const [view, setView] = useState<{ id: View; n: number }>({ id: "above", n: 0 });
   const [closed, setClosed] = useState(false), [showStock, setStock] = useState(true), [active, setActive] = useState(false), [option, setOption] = useState(false);
   const [act, setAct] = useState<ActId>("morning"), [playing, setPlaying] = useState(() => !still()), [seen, setSeen] = useState(true);
@@ -145,13 +145,14 @@ export default function Warehouse({ layout: l, size, telescopic = null }: { layo
   const m = l.mezzanine, yard = l.outside.pallet_yard;
   const labels = [
     { name: "Racks", at: [mid(store), y, 7.5] }, { name: "Ground picking", at: [mid(pick), y, 7.5] }, { name: "Mass storage, cans", at: [mid(lanes), y, 6] },
-    ...zone("transfer", "Transfer"), ...zone("ship", "Shipping"), ...zone("noncomp", "Non-compliant"), ...zone("facil", "Staff rooms", 3.2),
+    ...zone("transfer", "Transfer"), ...zone("wrap", "Wrapper", 3), ...zone("ship", "Shipping"), ...zone("noncomp", "Non-compliant"), ...zone("facil", "Staff rooms", 3.2),
     { name: "Offices above reception", at: [(m.x0 + m.x1) / 2, (m.y0 + m.y1) / 2, m.z + 3] },
     { name: "Pallet yard", at: [(yard.x0 + yard.x1) / 2, (yard.y0 + yard.y1) / 2, 5] },
     { name: "Picking belts", at: [l.conveyors.belt_modules.items[1]?.x_center ?? 0, 22, 7.5] },
     ...(option && telescopic ? [{ name: "Telescopic conveyors", at: [telescopic.items[1]?.x_center ?? 0, -20.5, 0] }] : []),
     ...l.dock_doors.map((d) => ({ name: d.id, at: [d.x_center, -3, 0] })),
   ];
+  const heaps = useMemo(() => yardStacks(l, size), [l, size]);
   const acts: { id: ActId; label: string }[] = [{ id: "morning", label: `Receiving, ${l.operations.reception_window}` }, { id: "afternoon", label: `Shipping, ${l.operations.shipping_window}` }];
   const go = (id: View) => { setClosed(id === "docks" || id === "road"); setView({ id, n: view.n + 1 }); };
   return (
@@ -180,6 +181,7 @@ export default function Warehouse({ layout: l, size, telescopic = null }: { layo
         <div className="scene-tags" ref={tags} aria-hidden="true">{labels.map((t) => <span key={t.name} data-at={t.at.join(",")} className={/^D\d/.test(t.name) ? "dock" : undefined}>{t.name}</span>)}</div>
       </div>
       <p className="note">The three picking belts are part of the base offer. Their positions come from the layout, their height is our assumption. At floor level they close the main aisle, so reach trucks stay on each side and pallets from the west racks reach shipping along the docks.</p>
+      <p className="note">Pallets with stretch film are complete. Open pallets without film are the picking slots, two references side by side. Boxes are drawn at {BOX.l * 100} × {BOX.w * 100} × {BOX.h * 100} cm, our assumption, so that {size.boxes} fit on a pallet. The yard shows {heaps.shown.eur} of {heaps.need.eur} stacks of empty EUR pallets and {heaps.shown.wide} of {heaps.need.wide} stacks of 100×120 pallets for resale, {size.yard.stack} pallets each: the full stock would block the way to the door. The type of wrapper and pallet changer is our choice.</p>
       {option && <p className="scene-option"><strong>Telescopic conveyor option, not part of the base offer.</strong> Three conveyors unload the bulk boxes at docks 1 to 3. Their positions come from layout v3. <a href="#costs">See the figures</a></p>}
       <p className="note">Drag to turn, use the arrow keys or right-drag to move. Click the scene first to zoom with the wheel. Movements are sped up, so the pace is not the one in the workbook.</p>
       <p className="note">The surroundings copy the street plan of the Bois Chaland business park in Lisses, Essonne (<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>). They are scenery, not the chosen site: heights and colours are ours. The road, its traffic and the two container trucks are our assumptions. 3D models, lightened for this page: container truck by Alien1974555, white trucks by ULS Freight, hand pallet truck by ROY, worker by LasquetiSpice (all Sketchfab, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Road traffic: pack shared by ModelzRipper on Sketchfab (CC BY-NC 4.0). <a href={CREDITS}>Links and changes made</a></p>

@@ -3,7 +3,8 @@ import { ACCENT, ACTIVITIES, type Layout } from "../data";
 import { ZONE } from "../Plan";
 import { LIGHT } from "./sky";
 import { plot } from "../../config/surroundings.json";
-import { DECK, frame, LEG_INSET, rackSteel, ROAD, stock, trusses, TRUSS, walls, YARD, type Bar, type Box, type Pallet, type PalletSize, type Side, type V3 } from "./model";
+import { BOX, DECK, frame, LEG_INSET, pile, rackSteel, ROAD, stock, trusses, TRUSS, walls, WIDE, YARD, yardStacks, type Bar, type Box, type Goods, type Pallet, type Side, type Slab, type V3 } from "./model";
+import { palletWood } from "./parts";
 
 /** Repère du JSON (z vers le haut) vers repère three.js (y vers le haut). */
 export const at = ([x, y, z]: V3) => new T.Vector3(x, z, -y);
@@ -34,17 +35,56 @@ function paint(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void
   const t = new T.CanvasTexture(e); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
   return t;
 }
-export const cartons = () => paint(256, 320, (c) => {
-  c.fillStyle = "#c79a66"; c.fillRect(0, 0, 256, 320);
-  for (let r = 0; r < 5; r++) for (let k = 0; k < 2; k++) {
-    const x = k * 128, y = r * 64;
-    c.fillStyle = `hsl(32 ${44 + ((r * 3 + k) % 3) * 4}% ${57 + ((r + k * 2) % 3) * 4}%)`; c.fillRect(x + 1, y + 1, 126, 62);
-    c.fillStyle = "rgb(235 215 180 / .75)"; c.fillRect(x + 56, y + 1, 15, 62);
-    c.fillStyle = "#f6f2ea"; c.fillRect(x + 84, y + 34, 32, 20);
-    c.fillStyle = "#3a3026"; for (let i = 0; i < 8; i++) c.fillRect(x + 87 + i * 3.4, y + 37, i % 3 ? 1 : 2, 12);
-    c.strokeStyle = "rgb(70 45 20 / .6)"; c.lineWidth = 2; c.strokeRect(x + 1, y + 1, 126, 62);
-  }
-});
+/** Une suite stable de nombres entre 0 et 1 : les textures sont les mêmes à chaque ouverture. */
+const dice = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+const TILES = 4;
+/** Seize boîtes différentes : de côté, ou de dessus. `film` ajoute le film étirable. */
+const cartons = (top: boolean, film: boolean) => {
+  const W = 256, H = top ? 256 : 128, r = dice(top ? 7 : 11);
+  return paint(W * TILES, H * TILES, (c) => {
+    for (let j = 0; j < TILES; j++) for (let i = 0; i < TILES; i++) {
+      const x = i * W, y = j * H;
+      c.fillStyle = `hsl(${30 + r() * 5} ${38 + r() * 12}% ${54 + r() * 11}%)`; c.fillRect(x, y, W, H);
+      c.fillStyle = "rgb(236 218 184 / .75)"; // ruban adhésif : sur toute la longueur au-dessus, en rabat sur le côté
+      if (top) c.fillRect(x + W / 2 - 20, y, 40, H); else c.fillRect(x + W / 2 - 18, y, 36, 34);
+      if (!top && r() > 0.35) {
+        c.fillStyle = "#f6f2ea"; c.fillRect(x + W - 88, y + 62, 66, 42);
+        c.fillStyle = "#3a3026"; for (let k = 0; k < 9; k++) c.fillRect(x + W - 82 + k * 6, y + 68, k % 3 ? 2 : 4, 24);
+      }
+      c.strokeStyle = "rgb(60 38 16 / .75)"; c.lineWidth = 6; c.strokeRect(x, y, W, H);
+    }
+    if (!film) return;
+    // le film : un voile clair, les tours qui se recouvrent et des plis
+    const w = W * TILES, h = H * TILES;
+    c.fillStyle = "rgb(226 238 248 / .36)"; c.fillRect(0, 0, w, h);
+    if (!top) for (let i = 0; i < 4; i++) { c.fillStyle = "rgb(255 255 255 / .2)"; c.fillRect(0, (i * h) / 4 + 18, w, 34); c.fillStyle = "rgb(255 255 255 / .4)"; c.fillRect(0, (i * h) / 4 + 18, w, 4); }
+    c.lineWidth = 3;
+    for (let i = 0; i < 46; i++) { const x = r() * w, y = r() * h, d = 60 + r() * 170; c.strokeStyle = `rgb(255 255 255 / ${0.12 + r() * 0.3})`; c.beginPath(); c.moveTo(x, y); c.lineTo(x + d, y + (r() - 0.5) * 60); c.stroke(); }
+  });
+};
+/**
+ * La matière d'un bloc de boîtes, pour un cube unité mis à l'échelle. La texture se répète selon la taille du bloc :
+ * une boîte garde ses vraies cotes, sur une palette comme au fond d'une remorque. L'axe x du cube porte la largeur d'une boîte, z sa longueur.
+ */
+export function boxSkin(film: boolean): T.Material[] {
+  const skin = (top: boolean) => {
+    const m = new T.MeshStandardMaterial({ map: cartons(top, film), roughness: film ? 0.3 : 0.88, metalness: 0 });
+    m.onBeforeCompile = (p) => {
+      p.vertexShader = p.vertexShader.replace("#include <uv_vertex>", `#include <uv_vertex>
+        #ifdef USE_INSTANCING
+          mat4 blockAt = instanceMatrix; int blockId = gl_InstanceID;
+        #else
+          mat4 blockAt = modelMatrix; int blockId = 0;
+        #endif
+        vec3 blockSize = vec3(length(blockAt[0].xyz), length(blockAt[1].xyz), length(blockAt[2].xyz));
+        vec3 blockUv = (position + 0.5) * max(vec3(1.0), floor(blockSize / vec3(${BOX.w.toFixed(3)}, ${BOX.h.toFixed(3)}, ${BOX.l.toFixed(3)}) + 0.5));
+        vMapUv = ((abs(normal.x) > 0.5 ? blockUv.zy : abs(normal.y) > 0.5 ? blockUv.xz : blockUv.xy) + vec2(blockId % ${TILES}, (blockId / ${TILES}) % ${TILES})) / ${TILES}.0;`);
+    };
+    return m;
+  };
+  const side = skin(false), top = skin(true);
+  return [side, side, top, top, side, side];
+}
 export const cans = () => paint(256, 320, (c) => {
   for (let r = 0; r < 10; r++) for (let k = 0; k < 12; k++) {
     const x = (k * 256) / 12, w = 256 / 12, y = r * 32, g = c.createLinearGradient(x, 0, x + w, 0);
@@ -58,33 +98,35 @@ export const cans = () => paint(256, 320, (c) => {
   for (let i = 0; i < 7; i++) { c.fillStyle = "rgb(255 255 255 / .12)"; c.fillRect(0, i * 48 + 8, 256, 14); }
 });
 
-/** Un pavé dont chaque face répète la texture de cartons : pour les colis en vrac d'une remorque. */
-export function cartonSide(nx: number, ny: number) {
-  const g = new T.BoxGeometry(1, 1, 1), uv = g.getAttribute("uv");
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * nx, uv.getY(i) * ny);
-  return g;
+/** Des palettes en planches, posées par leur centre et leur angle. */
+function woodenPallets(list: { x: number; y: number; z: number; a: number }[], g: T.BufferGeometry) {
+  const m = new T.InstancedMesh(g, mat("#ffffff", { vertexColors: true, roughness: 0.85 }), list.length), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), one = new T.Vector3(1, 1, 1), m4 = new T.Matrix4();
+  list.forEach((p, i) => m.setMatrixAt(i, m4.compose(at([p.x, p.y, p.z]), q.setFromAxisAngle(up, p.a), one)));
+  m.computeBoundingSphere(); m.castShadow = m.receiveShadow = true;
+  return m;
 }
 
-function pallets(list: Pallet[], s: PalletSize) {
+function pallets(list: Pallet[], s: Goods) {
   const g = new T.Group(), wood = mat("#a67c4e"), deck: Box[] = [];
-  const loads = { box: [] as { m: T.Matrix4; t: number }[], can: [] as { m: T.Matrix4; t: number }[] };
+  type Load = { m: T.Matrix4; t: number };
+  const film: Load[] = [], bare: Load[] = [], tins: Load[] = [], layers = Math.ceil(s.boxes / 8);
+  /** Une pile de boîtes autour d'un centre ; le grand côté de la palette suit x. */
+  const heap = (into: Load[], slabs: Slab[], x: number, y: number, z: number, t: number) => slabs.forEach((b) => into.push({ m: boxM([x + b.u0, x + b.u1, y + b.v0, y + b.v1, z + b.z0, z + b.z1]), t }));
   for (const p of list) {
     const [x0, x1, y0, y1] = [p.x - s.l / 2, p.x + s.l / 2, p.y - s.w / 2, p.y + s.w / 2];
     deck.push([x0, x1, y0, y1, p.z + DECK - 0.03, p.z + DECK]);
     for (const k of [0, 0.5, 1]) { const y = y0 + 0.05 + k * (s.w - 0.1); deck.push([x0, x1, y - 0.05, y + 0.05, p.z, p.z + DECK - 0.03]); }
     const z = p.z + DECK;
-    // deux références par emplacement de picking : deux piles côte à côte
-    if (p.split != null) {
-      loads.box.push({ m: boxM([x0 + 0.03, x1 - 0.03, y0 + 0.02, p.y - 0.02, z, z + p.load]), t: p.tone }, { m: boxM([x0 + 0.03, x1 - 0.03, p.y + 0.02, y1 - 0.02, z, z + p.split]), t: 1 - p.tone });
-    } else loads[p.kind].push({ m: boxM([x0 + 0.02, x1 - 0.02, y0 + 0.02, y1 - 0.02, z, z + p.load - 0.01]), t: p.tone });
+    // palette entamée : deux références côte à côte, sans film, avec une dernière couche incomplète
+    if (p.open) p.open.forEach((part, i) => heap(bare, pile(Math.max(1, Math.round((part * s.boxes) / 2)), 4, 1), p.x, p.y + (i ? 1 : -1) * (BOX.l / 2), z, i ? 1 - p.tone : p.tone));
+    else if (p.kind === "box") heap(film, pile(s.boxes, 4, 2, layers), p.x, p.y, z, p.tone);
+    else tins.push({ m: boxM([x0 + 0.02, x1 - 0.02, y0 + 0.02, y1 - 0.02, z, z + p.load - 0.01]), t: p.tone });
   }
   g.add(boxes(deck, wood));
-  for (const [kind, map] of [["box", cartons()], ["can", cans()]] as const) {
-    const top = mat(kind === "box" ? "#c9a274" : "#b9d9dd");
-    const side = mat("#ffffff", { map, roughness: kind === "can" ? 0.35 : 0.85 });
-    const m = instances(loads[kind].map((l) => l.m), [side, side, top, top, side, side]);
-    const c = new T.Color();
-    loads[kind].forEach((l, i) => m.setColorAt(i, c.setScalar(0.78 + 0.3 * l.t)));
+  const side = mat("#ffffff", { map: cans(), roughness: 0.35 }), top = mat("#b9d9dd"), c = new T.Color();
+  for (const [loads, skin] of [[film, boxSkin(true)], [bare, boxSkin(false)], [tins, [side, side, top, top, side, side]]] as const) {
+    const m = instances(loads.map((l) => l.m), skin as T.Material[]);
+    loads.forEach((l, i) => m.setColorAt(i, c.setScalar(0.82 + 0.24 * l.t)));
     g.add(m);
   }
   return g;
@@ -92,7 +134,7 @@ function pallets(list: Pallet[], s: PalletSize) {
 
 export interface Built { group: T.Group; stock: T.Group; roof: T.Group; sides: Record<Side, T.Group>; doors: (open: number[]) => void; dispose: () => void }
 
-export function build(l: Layout, size: PalletSize): Built {
+export function build(l: Layout, size: Goods): Built {
   const group = new T.Group(), roof = new T.Group(), f = frame(l), tr = trusses(l, f);
   const { width_x: W, depth_y: D, clear_height_m: H } = l.building, A = l.outside.truck_apron, Y = l.outside.pallet_yard;
   const steel = mat("#a9b0ba", { metalness: 0.35, roughness: 0.55 }), concrete = mat("#7d8087"), black = mat("#15161a"), low = mat("#8a8d94");
@@ -187,13 +229,14 @@ export function build(l: Layout, size: PalletSize): Built {
   const F = l.zones.find((z) => z.id === "facil");
   if (F) add(boxes([[F.x0, F.x0 + 0.1, F.y0, F.y1 - 1.6, 0, 2.7], [F.x0, F.x1, F.y0, F.y0 + 0.1, 0, 2.7], [F.x0, F.x1, F.y1 - 0.1, F.y1, 0, 2.7]], mat("#c4c7ce")));
 
-  // cour à palettes : auvent et piles de palettes vides
-  const stacks: Box[] = [];
-  for (let x = Y.x0 + 0.6; x + size.l < Y.x1 - 0.4; x += size.l + 0.35) for (let y = Y.y0 + 0.6; y + size.w < Y.y1 - 0.4; y += size.w + 0.3) {
-    if (Math.abs(y + size.w / 2 - (Y.y0 + Y.y1) / 2) < 1.4) continue; // passage vers la porte ouest
-    for (let i = 0; i < 15; i++) stacks.push([x, x + size.l, y, y + size.w, i * DECK, i * DECK + DECK * 0.7]);
+  // cour à palettes : auvent et piles de palettes vides, EUR à droite, 100×120 à revendre à gauche
+  const r2 = dice(5), heaps = yardStacks(l, size).stacks;
+  for (const wide of [false, true]) {
+    // à la main, une pile n'est jamais parfaitement droite
+    const list = heaps.filter((h) => h.wide === wide).flatMap((h) => Array.from({ length: size.yard.stack }, (_, i) => ({ x: h.x + (r2() - 0.5) * 0.024, y: h.y + (r2() - 0.5) * 0.024, z: i * DECK, a: Math.PI / 2 + (r2() - 0.5) * 0.02 })));
+    add(woodenPallets(list, wide ? palletWood(size.l, WIDE, DECK, "#a9a08f", "#7d7568") : palletWood(size.l, size.w, DECK)));
   }
-  add(boxes(stacks, mat("#b58a5a")), boxes([[Y.x0, Y.x1, Y.y0, Y.y1, -0.02, 0.01]], mat("#5b5046"), false));
+  add(boxes([[Y.x0, Y.x1, Y.y0, Y.y1, -0.02, 0.01]], mat("#5b5046"), false));
   add(boxes([Y.x0 + 0.1, Y.x1 - 0.1].flatMap((x) => [Y.y0 + 0.1, Y.y1 - 0.1].map((y): Box => [x - 0.08, x + 0.08, y - 0.08, y + 0.08, 0, 4])), steel));
   add(boxes([[Y.x0 - 0.3, Y.x1 + 0.3, Y.y0 - 0.3, Y.y1 + 0.3, 4, 4.1]], mat("#b07a45", { transparent: true, opacity: 0.35 }), false));
 
@@ -219,6 +262,7 @@ export function build(l: Layout, size: PalletSize): Built {
   const dispose = () => group.traverse((o) => {
     if (!(o instanceof T.InstancedMesh)) return;
     for (const x of [o.material].flat() as T.MeshStandardMaterial[]) { x.map?.dispose(); x.dispose(); }
+    if (o.geometry !== UNIT) o.geometry.dispose();
     o.dispose();
   });
   return { group, stock: goods, roof, sides, doors: setDoors, dispose };
