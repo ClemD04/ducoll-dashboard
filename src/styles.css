@@ -432,6 +432,18 @@ th.num + th:not(.num), td.num + td:not(.num) { padding-left: 22px; }
 .scene-tags { position: absolute; inset: 0; pointer-events: none; }
 .scene-tags span { position: absolute; left: 0; top: 0; visibility: hidden; white-space: nowrap; padding: 3px 10px; border-radius: 10px; background: rgb(0 0 0 / .82); color: #fff; font-size: .8125rem; font-weight: 600; }
 .scene-tags .dock { padding: 0 3px; border-radius: 6px; background: var(--accent); color: var(--noir); font-size: .6875rem; letter-spacing: -.02em; }
+/* plein écran : la barre de choix en haut, la scène prend tout le reste */
+.scene-full { position: absolute; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 14px; background: #fff; color: var(--noir); font-size: .875rem; font-weight: 600; cursor: pointer; }
+.scene-full:hover { background: var(--accent); }
+.scene-full:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.scene-stage.wide-open { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); overflow: hidden; background: #111113; color: var(--encre); }
+.scene-stage.wide-open .scene-view { flex: 1; height: auto; min-height: 0; }
+html:has(.scene-stage.wide-open) { overflow: hidden; }
+@media (max-width: 620px), (max-height: 520px) {
+  .scene-stage.wide-open .scene-bar { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+  .scene-stage.wide-open .scene-bar > * { flex-wrap: nowrap; flex-shrink: 0; }
+  .scene-stage.wide-open .seg button { white-space: nowrap; }
+}
 .scene > .note { padding: 12px 8px 2px; font-size: .8125rem; max-width: none; }
 @media (max-width: 620px) { .scene-view { height: min(62vh, 96vw); min-height: 290px; } .scene-tags span { font-size: .625rem; padding: 1px 6px; } .scene-tags .dock { font-size: .5625rem; padding: 0 4px; } }
 

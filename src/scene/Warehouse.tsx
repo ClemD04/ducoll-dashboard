@@ -47,6 +47,8 @@ function shots(l: Layout, narrow: boolean): Record<View, [V3, V3]> {
 }
 /** En pause dès l'ouverture, on montre un moment où il se passe quelque chose. */
 const START = 34;
+/** Recul nécessaire pour garder tout le bâtiment sur un écran étroit. */
+const retreat = (w: number, h: number) => Math.max(1, Math.min((1.5 * h) / w, 2.2));
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function Rig({ layout, view, closed, showStock, size, active, tags, act, playing, onEnd, veil, models, option }: {
@@ -61,7 +63,7 @@ function Rig({ layout, view, closed, showStock, size, active, tags, act, playing
   const narrow = px.width < 560, cams = useMemo(() => shots(layout, narrow), [layout, narrow]);
   const controls = useRef<OrbitControls | null>(null);
   const trip = useRef<{ t: number; p: Vector3; q: Vector3; P: Vector3; Q: Vector3 } | null>(null);
-  const first = useRef(true);
+  const first = useRef(true), moved = useRef(false);
 
   useEffect(() => {
     scene.add(built.group); gl.shadowMap.autoUpdate = false; gl.shadowMap.needsUpdate = true; invalidate();
@@ -75,7 +77,7 @@ function Rig({ layout, view, closed, showStock, size, active, tags, act, playing
     const c = new OrbitControls(camera, gl.domElement);
     Object.assign(c, { enableDamping: false, maxPolarAngle: Math.PI * 0.62, minDistance: 0.5, maxDistance: 170, rotateSpeed: 0.6, screenSpacePanning: false });
     c.addEventListener("change", () => invalidate());
-    c.addEventListener("start", () => { trip.current = null; });
+    c.addEventListener("start", () => { trip.current = null; moved.current = true; });
     c.listenToKeyEvents(gl.domElement.parentElement!);
     controls.current = c;
     return () => { c.stopListenToKeyEvents(); c.dispose(); };
@@ -86,13 +88,23 @@ function Rig({ layout, view, closed, showStock, size, active, tags, act, playing
     // à l'intérieur, la cible est juste devant l'œil : on tourne sur place et les flèches font avancer
     if (indoors) q.sub(p).setLength(1.5).add(p);
     Object.assign(c, { keyPanSpeed: indoors ? 300 : 40, panSpeed: indoors ? 5 : 1 });
+    moved.current = false;
     // un écran étroit recule la caméra pour garder tout le bâtiment
-    if (view.id === "above" && px.width / px.height < 1.5) p.sub(q).multiplyScalar(Math.min(1.5 / (px.width / px.height), 2.2)).add(q);
+    if (view.id === "above") p.sub(q).multiplyScalar(retreat(px.width, px.height)).add(q);
     if (first.current || still()) { first.current = false; camera.position.copy(p); c.target.copy(q); c.update(); trip.current = null; }
     else trip.current = { t: 0, p: camera.position.clone(), q: c.target.clone(), P: p, Q: q };
     invalidate();
     // la vue ne bouge que sur demande, pas au redimensionnement
   }, [view, cams]); // eslint-disable-line
+  // plein écran ou fenêtre changée : le recul de la vue d'ensemble suit le format, sauf si le visiteur a déjà bougé la caméra
+  useEffect(() => {
+    const c = controls.current!; c.maxDistance = px.width < px.height * 0.7 ? 280 : 170; // un téléphone tenu droit demande plus de recul
+    if (view.id === "above" && !moved.current && !trip.current) {
+      const [p, q] = cams.above.map(at);
+      camera.position.copy(p.sub(q).multiplyScalar(retreat(px.width, px.height)).add(q)); c.target.copy(q); c.update();
+    }
+    invalidate();
+  }, [px.width, px.height]); // eslint-disable-line
   useEffect(() => { built.stock.visible = showStock; gl.shadowMap.needsUpdate = true; invalidate(); }, [built, showStock, gl, invalidate]);
   useEffect(() => { invalidate(); }, [closed, invalidate]);
 
@@ -130,13 +142,49 @@ function Rig({ layout, view, closed, showStock, size, active, tags, act, playing
       v.set(x, z, -y);
       const d = v.distanceTo(p); v.project(camera);
       const sx = ((v.x + 1) / 2) * px.width, sy = ((1 - v.y) / 2) * px.height, hw = el.offsetWidth / 2, hh = el.offsetHeight / 2;
-      const on = !inside && !closed && v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && d < 190 && !placed.some(([a, b, w, h]) => Math.abs(a - sx) < w + hw - 4 && Math.abs(b - sy) < h + hh - 2);
+      const on = !inside && !closed && v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && d < 300 && !placed.some(([a, b, w, h]) => Math.abs(a - sx) < w + hw - 4 && Math.abs(b - sy) < h + hh - 2);
       if (on) placed.push([sx, sy, hw, hh]);
       el.style.visibility = on ? "visible" : "hidden";
       if (on) el.style.transform = `translate(-50%, -50%) translate(${sx}px, ${sy}px)`;
     }
   });
   return null;
+}
+
+/** Met un élément en plein écran. Là où le navigateur ne le permet pas (iPhone), l'élément couvre toute la page. */
+function useFullScreen() {
+  const ref = useRef<HTMLDivElement>(null), [big, setBig] = useState(false);
+  const close = () => {
+    const el = ref.current;
+    if (document.fullscreenElement) void document.exitFullscreen();
+    if (el?.hasAttribute("popover")) { el.hidePopover?.(); el.removeAttribute("popover"); }
+    setBig(false);
+  };
+  const open = async () => {
+    const el = ref.current!;
+    // certains navigateurs intégrés ne répondent jamais à la demande : on n'attend pas plus de 0,7 seconde
+    const late = new Promise((_, no) => setTimeout(no, 700));
+    try { await Promise.race([el.requestFullscreen(), late]); }
+    // la couche « popover » passe au-dessus de toute la page sans déplacer la scène, qui n'est donc pas rechargée
+    catch { el.setAttribute("popover", "manual"); el.showPopover?.(); }
+    setBig(true);
+  };
+  useEffect(() => {
+    const change = () => {
+      const el = ref.current, on = !!el && document.fullscreenElement === el;
+      if (on) el.removeAttribute("popover"); // accordé après coup : le vrai plein écran remplace la couche
+      setBig(on || !!el?.hasAttribute("popover"));
+    };
+    document.addEventListener("fullscreenchange", change);
+    return () => document.removeEventListener("fullscreenchange", change);
+  }, []);
+  useEffect(() => {
+    if (!big) return;
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [big]);
+  return { ref, big, toggle: () => (big ? close() : void open()) };
 }
 
 export default function Warehouse({ layout: l, size, telescopic = null }: { layout: Layout; size: Goods; telescopic?: Telescopic | null }) {
@@ -148,7 +196,7 @@ export default function Warehouse({ layout: l, size, telescopic = null }: { layo
   const veil = useRef<HTMLDivElement>(null), frame = useRef<HTMLDivElement>(null);
   // rien ne tourne quand la scène est hors de l'écran
   useEffect(() => { const o = new IntersectionObserver(([e]) => setSeen(e.isIntersecting)); o.observe(frame.current!); return () => o.disconnect(); }, []);
-  const tags = useRef<HTMLDivElement>(null);
+  const tags = useRef<HTMLDivElement>(null), full = useFullScreen();
   const b = l.building, rows = l.racks.rows, lanes = l.mass_storage.lane_blocks, y = (l.racks.row_y0 + l.racks.row_y1) / 2;
   const pick = rows.filter((r) => r.ground_level.startsWith("picking")), gravity = rows.filter((r) => r.kind === "gravity"), store = rows.filter((r) => !pick.includes(r) && !gravity.includes(r));
   const { collector: { path, width: beltWidth, gated_crossing: gate } } = l.conveyors.belt_modules;
@@ -170,6 +218,7 @@ export default function Warehouse({ layout: l, size, telescopic = null }: { layo
   const go = (id: View) => { setClosed(id === "docks" || id === "road"); setView({ id, n: view.n + 1 }); };
   return (
     <div className="scene">
+      <div className={full.big ? "scene-stage wide-open" : "scene-stage"} ref={full.ref}>
       <div className="scene-bar">
         <Pills label="Choose a view" value={view.id} options={option ? [...VIEWS, { id: "arms" as const, label: "Telescopic conveyors" }] : VIEWS} onChange={go} />
         <Pills label="Choose a time of day" value={act} options={acts} onChange={setAct} />
@@ -186,12 +235,19 @@ export default function Warehouse({ layout: l, size, telescopic = null }: { layo
           <color attach="background" args={[HORIZON]} />
           <fog attach="fog" args={[HORIZON, 180, 900]} />
           <hemisphereLight args={["#f4f7ff", "#4a4d55", 1.5]} />
-          <Rig models={models} option={option ? telescopic : null} layout={l} view={view} closed={closed} showStock={showStock} size={size} active={active} tags={tags}
+          <Rig models={models} option={option ? telescopic : null} layout={l} view={view} closed={closed} showStock={showStock} size={size} active={active || full.big} tags={tags}
             act={act} playing={playing && seen} onEnd={() => setAct((a) => (a === "morning" ? "afternoon" : "morning"))} veil={veil} />
         </Canvas>
         {!models && <p className="scene-wait" role="status">{failed ? "The 3D models could not be loaded. Reload the page to try again." : "Loading the trucks and the team"}</p>}
         <div className="scene-veil" ref={veil} aria-hidden="true" />
         <div className="scene-tags" ref={tags} aria-hidden="true">{labels.map((t) => <span key={t.name} data-at={t.at.join(",")} className={/^D\d/.test(t.name) ? "dock" : undefined}>{t.name}</span>)}</div>
+        <button type="button" className="scene-full" onClick={full.toggle}>
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={full.big ? "M6 2v4H2M10 2v4h4M6 14v-4H2M10 14v-4h4" : "M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"} />
+          </svg>
+          {full.big ? "Exit full screen" : "Full screen"}
+        </button>
+      </div>
       </div>
       <p className="note">The {l.conveyors.belt_modules.count} picking belts are part of the base offer and serve tier A references only. Each belt has its own {l.belt_aisles[0].width} m aisle, for walking only, between gravity lanes: an open pallet in front, a full one behind it, refilled from the truck aisle at the rear. The other references are picked with trolleys. The collector belt crosses the main aisle once, at the marked crossing. The gate opens while the belts are stopped, in the morning here, and stays closed while they run. Belt height and gate design are our assumptions.</p>
       <p className="note">At floor level, the collector belt closes the front of {closedAisles} truck aisles. Trucks can only enter them from the rear aisle, which is tight, so none uses them in this scene.</p>
