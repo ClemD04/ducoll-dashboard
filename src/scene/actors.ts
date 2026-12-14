@@ -1,9 +1,11 @@
 import * as T from "three";
 import type { Layout, Telescopic } from "../data";
-import { boxSkin, cans, instances } from "./build";
+import { boxSkin, instances } from "./build";
 import { DECK, pile, WIDE, YARD, type Goods } from "./model";
 import { crew, piece, type Models, type Person, type Stance } from "./models";
+import { body, CONTAINERS, liveries, own as plain, shell, VANS, type Cell } from "./livery";
 import { axle, box, C, join, pair, palletWood, rod, tint, wheel } from "./parts";
+import { brandOf, crate, tinSkin } from "./tins";
 import { traffic } from "./traffic";
 import { conveyors } from "./conveyors";
 import { cargoAt, DURATION, ease, filmed, plan, REAR, RISE, WRAP, type Act, type ActId, type Pose, type Track } from "./sim";
@@ -21,13 +23,15 @@ function shapes() {
     ...pair(-1.05, 0.45, 0.85, 1.24, G + 1.08, G + 1.12, C.dark), ...pair(-1.32, -1.28, 0.7, 1.1, G + 0.65, G + 0.8, C.red), ...axle(-0.3, 0.7, G + 0.54, 0.54, 0.3),
   ]);
   // remorque fourgon de 13,60 m, creuse : on voit l'intérieur depuis le quai
-  const trailer = (stripe: string) => join([
+  const trailer = (c: Cell) => join([shell(-REAR, 1.626, 0, 2.806, 1.279, c), ...[
     box(-REAR, 1.6, -1.27, 1.27, -0.14, 0, C.grey), ...pair(-REAR, 1.6, 1.235, 1.275, 0, 2.72, C.light), box(-REAR, 1.6, -1.275, 1.275, 2.72, 2.8, C.light), box(1.56, 1.62, -1.275, 1.275, 0, 2.8, C.light),
-    ...pair(-REAR, 1.6, 1.275, 1.282, 0.25, 0.6, stripe), ...pair(-REAR, 1.6, 1.275, 1.29, -0.14, 0.02, C.steel), ...pair(-REAR, 1.2, 0.4, 0.52, -0.5, -0.14, C.grey),
+    ...pair(-REAR, 1.6, 1.275, 1.29, -0.14, 0.02, C.steel), ...pair(-REAR, 1.2, 0.4, 0.52, -0.5, -0.14, C.grey),
     ...pair(-5.6, -1.6, 1.18, 1.22, G + 0.35, -0.2, C.steel), ...pair(-1.3, -1.15, 0.7, 0.85, G + 0.12, -0.14, C.grey), box(-REAR + 0.02, -REAR + 0.14, -1.2, 1.2, G + 0.45, G + 0.62, C.steel),
     ...pair(-REAR - 0.02, -REAR + 0.04, 0.8, 1.2, G + 0.66, G + 0.82, C.red), ...[-1.31, 0, 1.31].flatMap((d) => axle(-7.7 + d, 1.05, hub, 0.5, 0.36)),
-  ]);
-  const leaf = join([box(-0.05, 0, 0, 1.25, 0.02, 2.74, C.light), box(-0.08, -0.05, 0.35, 0.39, 0.05, 2.7, C.steel), box(-0.08, -0.05, 0.85, 0.89, 0.05, 2.7, C.steel)]);
+  ].map(plain)]);
+  // caisse du conteneur : le châssis vient du modèle, les parois et les portes sont redessinées
+  const container = (c: Cell) => join([shell(-REAR, 1.606, -0.12, 2.746, 1.281, c), ...[...pair(-REAR, 1.6, 1.235, 1.275, -0.12, 2.74, "#8b8f94"), box(-REAR, 1.6, -1.275, 1.275, 2.7, 2.74, "#8b8f94"), box(1.56, 1.6, -1.275, 1.275, -0.12, 2.74, "#8b8f94")].map((p) => body(p, c)), plain(box(-REAR, 1.6, -1.235, 1.235, -0.12, 0, "#6f5334"))]);
+  const leaf = (c: Cell, low = 0.02) => join([body(box(-0.05, 0, 0, 1.25, low, 2.74, "#ffffff"), c), ...[0.35, 0.85].flatMap((y) => [box(-0.08, -0.05, y, y + 0.04, low + 0.03, 2.7, C.steel), box(-0.1, -0.05, y - 0.05, y + 0.09, 1.05, 1.1, C.steel)]).map(plain)]);
 
   // chariot à mât rétractable : châssis avec deux longerons, mât qui avance, trois étages, tablier et fourches
   const reach = join([
@@ -56,7 +60,7 @@ function shapes() {
     box(0.93, 1.02, -0.85, 0.85, 1.2, 1.26, C.steel), box(0.86, 1.08, -1.4, -1.14, 0.9, 1.4, C.dark, 0.03), box(0.83, 0.87, -1.34, -1.2, 1.22, 1.32, C.lamp), ...pair(-0.75, 0.85, 1.1, 1.15, 0.02, 0.08, C.lamp),
   ]);
   const plate = join([box(-0.6, 0.6, 0, 0.05, 0.22, 1.5, C.steel), box(-0.6, 0.6, 0.05, 0.1, 0.5, 0.62, C.dark), box(-0.6, 0.6, 0.05, 0.1, 1.1, 1.22, C.dark), box(0.6, 0.92, 0.02, 0.1, 0.5, 0.62, C.dark), box(0.6, 0.92, 0.02, 0.1, 1.1, 1.22, C.dark)]);
-  return { press, plate, chassis, trailer, leaf, reach, outer: stage(0.4, 2.3, C.grey), middle: stage(0.34, 2.25, C.steel), inner: stage(0.28, 2.2, C.grey), carriage, ejack, base, disc, film };
+  return { press, plate, chassis, trailer, container, leaf, reach, outer: stage(0.4, 2.3, C.grey), middle: stage(0.34, 2.25, C.steel), inner: stage(0.28, 2.2, C.grey), carriage, ejack, base, disc, film };
 }
 
 /** Réunit des pièces de modèles et de code : mêmes attributs, sans index, avec une teinte facultative. */
@@ -71,8 +75,19 @@ function fuse(parts: { g: T.BufferGeometry; tint?: string }[]) {
   return join(list);
 }
 
-/** Teintes des tracteurs et des bandes de remorque : aucune marque. */
-const CABS = ["#2f4a7a", "#e4e7ec", "#8e1f2c", "#3d4a52", "#d9dde3", "#1f5a4c", "#b9772a", "#2b2f38"];
+/** La cabine verte du porte-conteneur, dans une autre couleur, sans les initiales posées sur ses portes. */
+function repaint(g: T.BufferGeometry, color: string) {
+  const n = new T.BufferGeometry(), from = g.getAttribute("color"), p = g.getAttribute("position"), to = new Float32Array(from.count * 3), c = new T.Color(color), q = g.index!;
+  for (const k of ["position", "normal"]) n.setAttribute(k, g.getAttribute(k));
+  const green = (i: number) => { const [r, v, b] = [from.getX(i), from.getY(i), from.getZ(i)]; return v > 0.02 && v >= r && v > b * 1.6 ? v : 0; };
+  const door = (i: number) => Math.abs(p.getZ(i)) > 1 && p.getX(i) > 2 && p.getX(i) < 3.4 && p.getY(i) > 0.3 && p.getY(i) < 1.1, letter = (i: number) => door(i) && !green(i) && from.getZ(i) > 0.15;
+  // le vert de la porte sert de référence : il devient la couleur demandée, et les nuances restent
+  const list = Array.from({ length: from.count }, (_, i) => (door(i) ? green(i) : 0)).filter(Boolean).sort((a, b) => a - b), full = list[list.length >> 1] || 1;
+  for (let i = 0; i < from.count; i++) { const v = green(i), k = Math.min(1.2, v / full); to.set(v ? [c.r * k, c.g * k, c.b * k] : [from.getX(i), from.getY(i), from.getZ(i)], i * 3); }
+  const keep: number[] = [];
+  for (let i = 0; i < q.count; i += 3) { const t = [q.getX(i), q.getX(i + 1), q.getX(i + 2)]; if (!t.every(letter)) keep.push(...t); }
+  return n.setIndex(keep).setAttribute("color", new T.BufferAttribute(to, 3));
+}
 
 export interface Actors { group: T.Group; doors: (act: ActId, t: number) => number[]; update: (act: ActId, t: number) => void; dispose: () => void; hands: Record<ActId, number> }
 
@@ -82,28 +97,31 @@ export function actors(l: Layout, size: Goods, models: Models, option: Telescopi
   // les ombres du bâtiment sont calculées une fois : les engins ont une ombre simple, posée au sol
   const shade = new T.MeshBasicMaterial({ color: "#000000", transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
   const flat = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-  const mesh = (q: T.BufferGeometry, into: T.Object3D) => { const m = new T.Mesh(q, paint); m.receiveShadow = true; into.add(m); return m; };
+  const mesh = (q: T.BufferGeometry, into: T.Object3D, m0: T.Material = paint) => { const m = new T.Mesh(q, m0); m.receiveShadow = true; into.add(m); return m; };
   const shadow = (into: T.Object3D, x0: number, x1: number, w: number, z: number) => { const m = new T.Mesh(flat, shade); m.position.set((x0 + x1) / 2, z, 0); m.scale.set(x1 - x0, 1, w); m.renderOrder = 1; into.add(m); };
   const own = (q: T.BufferGeometry) => { made.push(q); return q; };
-  const cabs = CABS.map((c) => own(fuse([{ g: piece(models.truck, "paint").geometry, tint: c }, { g: piece(models.truck, "rest").geometry }, { g: g.chassis }]))), vans = CABS.map((c) => own(g.trailer(c)));
+  const skin = liveries().paint, cabs = VANS.map(({ cab: c }) => own(fuse([{ g: piece(models.truck, "paint").geometry, tint: c }, { g: piece(models.truck, "rest").geometry }, { g: g.chassis }])));
+  const hulls = VANS.map(({ cell: c }) => ({ box: own(g.trailer(c)), leaf: own(g.leaf(c)) })), crates = CONTAINERS.map(({ cell: c, cab }) => ({ cab: own(repaint(piece(models.container, "tractor").geometry, cab)), box: own(g.container(c)), leaf: own(g.leaf(c, -0.1)) }));
   // le timon du modèle est vertical : on l'incline vers l'opérateur
   const handle = piece(models.jack, "handle").geometry.clone().translate(0.53, -0.3, 0).rotateZ(0.2).translate(-0.53, 0.3, 0);
   const jack = own(fuse([{ g: piece(models.jack, "body").geometry }, { g: handle }])); handle.dispose();
   /* une femme, un homme, à tour de rôle, dans l'ordre où la scène les crée */ const team = [crew(models.workerWoman, 1.75), crew(models.worker)], people: Person[] = [], road = traffic(l, models, (...a) => shadow(...a)); group.add(road.group);
   const worker = (into: T.Object3D, stance: Stance) => { const p = team[people.length % 2](stance); people.push(p); if (stance !== "sit") shadow(p.body, -0.22, 0.22, 0.46, 0.016); into.add(p.body); return p; };
-  const tins = new T.MeshStandardMaterial({ map: cans(), roughness: 0.35 }), lid = new T.MeshStandardMaterial({ color: "#b9d9dd", roughness: 0.4 });
-  const skins = { film: boxSkin(true), bare: boxSkin(false), can: [tins, tins, lid, lid, tins, tins] }, layers = Math.ceil(size.boxes / 8), tall = size.h - DECK;
-  const wood = own(palletWood(size.l, size.w, DECK)), broad = own(palletWood(size.l, WIDE, DECK, "#a9a08f", "#7d7568")), shadeOf = new T.Color("#ffffff");
+  const skins = { film: boxSkin(true), bare: boxSkin(false), can: tinSkin(brandOf(-1)) }, layers = Math.ceil(size.boxes / 8), tall = size.h - DECK;
+  const tin = own(crate()), wood = own(palletWood(size.l, size.w, DECK)), broad = own(palletWood(size.l, WIDE, DECK, "#a9a08f", "#7d7568")), shadeOf = new T.Color("#ffffff");
 
   function stage(a: Act) {
     const root = new T.Group(); group.add(root);
-    const trucks = a.trucks.map((t) => {
+    const trucks = a.trucks.map((t, i) => {
+      // chaque camion porte les couleurs d'un autre transporteur : la cabine et la remorque vont ensemble
+      const before = a.trucks.slice(0, i).filter((q) => q.box === t.box).length, kind = t.box ? before % CONTAINERS.length : (before * 3 + (a.id === "morning" ? 0 : 2)) % VANS.length, hull = (t.box ? crates : hulls)[kind];
       const cab = new T.Group(), van = new T.Group(); root.add(cab, van);
       const add = (name: string, into: T.Object3D) => { const m = piece(models.container, name).clone(); m.receiveShadow = true; into.add(m); return m; };
-      if (t.box) { add("tractor", cab); add("trailer", van); add("box", van); }
-      else { mesh(cabs[t.tint % CABS.length], cab); mesh(vans[(t.tint * 3 + 1) % CABS.length], van); }
+      if (t.box) { add("tractor", cab).geometry = crates[kind].cab; add("trailer", van); }
+      else mesh(cabs[kind], cab);
+      mesh(hull.box, van, skin);
       shadow(cab, -1.3, 4.5, 2.4, YARD + 0.03); shadow(van, -REAR, 1.6, 2.5, YARD + 0.03);
-      const leaves = [1, -1].map((s) => { const p = new T.Group(); p.position.set(-REAR, 0, -1.26 * s); van.add(p); if (t.box) add(s > 0 ? "leafL" : "leafR", p); else { const m = mesh(g.leaf, p); if (s > 0) m.scale.z = -1; } return p; });
+      const leaves = [1, -1].map((s) => { const p = new T.Group(); p.position.set(-REAR, 0, -1.26 * s); van.add(p); if (s > 0) p.scale.z = -1; mesh(hull.leaf, p, skin); return p; });
       // les colis en vrac, contre la paroi avant : le volume restant après 18 palettes
       if (t.load === "bulk") { const b = new T.Mesh(own(new T.BoxGeometry(1, 1, 1)), skins.bare); b.position.set(-1.2, 0.79, 0); b.scale.set(5.3, 1.57, 2.36); van.add(b); }
       return { t, cab, van, leaves };
@@ -123,7 +141,7 @@ export function actors(l: Layout, size: Goods, models: Models, option: Telescopi
     const idle = a.people.map((p) => { const w = worker(root, "stand"); w.body.position.set(p.x, 0, -p.y); w.body.rotation.y = p.h; return w; });
     // les palettes et les blocs de boîtes sont replacés à chaque image : `batch` compte ceux qui servent
     const batch = (m: T.InstancedMesh) => ({ m, put: (x: T.Matrix4, tone = 0.5) => { m.setMatrixAt(m.count, x); m.setColorAt(m.count++, shadeOf.setScalar(0.82 + 0.26 * tone)); } });
-    const n = a.cargo.length, blocks = (kind: keyof typeof skins, each: number) => batch(instances(Array.from({ length: n * each }, () => new T.Matrix4()), skins[kind], false));
+    const n = a.cargo.length, blocks = (kind: keyof typeof skins, each: number) => batch(instances(Array.from({ length: n * each }, () => new T.Matrix4()), skins[kind], false, kind === "can" ? tin : undefined));
     const sets = { eur: batch(new T.InstancedMesh(wood, paint, n)), wide: batch(new T.InstancedMesh(broad, paint, n)), film: blocks("film", 3), bare: blocks("bare", 3), can: blocks("can", 1) };
     for (const { m } of Object.values(sets)) { m.setColorAt(0, shadeOf); m.frustumCulled = false; m.receiveShadow = true; m.instanceMatrix.setUsage(T.DynamicDrawUsage); root.add(m); }
     // filmeuse, présente toute la journée
@@ -193,10 +211,10 @@ export function actors(l: Layout, size: Goods, models: Models, option: Telescopi
   /** Ouverture de chaque porte de quai, de 0 à 1 : ouverte seulement quand un camion est à quai. */
   const doors = (id: ActId, t: number) => l.dock_doors.map((_, i) => Math.max(0, ...stages[id].a.trucks.filter((k) => k.dock === i).map((k) => Math.min(ease((t - k.docked) / 1.6), ease((k.leaves - 0.3 - t) / 1.6)))));
   const dispose = () => {
-    people.forEach((p) => p.dispose()); belts.dispose();
+    people.forEach((p) => p.dispose()); belts.dispose(); road.dispose();
     [...made, flat, ...Object.values(g).filter((x): x is T.BufferGeometry => x instanceof T.BufferGeometry)].forEach((x) => x.dispose());
     for (const s of Object.values(stages)) Object.values(s.sets).forEach((k) => k.m.dispose());
-    for (const m of [...new Set(Object.values(skins).flat()), paint, shade] as T.MeshStandardMaterial[]) { m.map?.dispose(); m.dispose(); }
+    for (const m of [...new Set([...skins.film, ...skins.bare]), paint, shade] as T.MeshStandardMaterial[]) { m.map?.dispose(); m.dispose(); }
   };
   /** Personnes au travail dans le hall, par équipe. */
   const hands = (id: ActId) => acts[id].movers.length + acts[id].people.length + belts.hands[id];

@@ -5,8 +5,9 @@ import cfg from "../../config/structure.json";
 export type Box = [x0: number, x1: number, y0: number, y1: number, z0: number, z1: number];
 export type V3 = [x: number, y: number, z: number];
 export interface Bar { a: V3; b: V3; s: number }
+/** `face` : la palette de canettes la plus proche de l'allée dans son couloir, et le côté par où l'on y accède. */
 /** `open` : une palette entamée de picking, avec deux références côte à côte. Chaque nombre dit quelle part de la demi-palette reste. */
-export interface Pallet { x: number; y: number; z: number; load: number; open?: [number, number]; kind: "box" | "can"; tone: number }
+export interface Pallet { x: number; y: number; z: number; load: number; open?: [number, number]; kind: "box" | "can"; tone: number; face?: 1 | -1 }
 export interface Opening { c: number; w: number; h: number }
 export interface PalletSize { w: number; l: number; h: number }
 /** Ce que le classeur dit des palettes : boîtes par palette complète et par palette mixte, et stock de palettes vides dans la cour. */
@@ -144,6 +145,7 @@ export function stock(l: Layout, size: PalletSize, f = frame(l)) {
   for (const k of kept) k.rank = -1;
   for (const lane of [...lanes].sort((a, c) => a.rank - c.rank)) {
     const { b, y, rank } = lane, deep = (b.x1 - b.x0) / m.lane_depth_pallets, front = kept.includes(lane) ? m.lane_depth_pallets - 1 : -1;
+    const last: Pallet[] = [];
     // on remplit un couloir depuis le fond, côté opposé à l'accès
     for (let d = 0; d < m.lane_depth_pallets; d++) {
       const x = b.access_from === "east" ? b.x0 + (d + 0.5) * deep : b.x1 - (d + 0.5) * deep;
@@ -151,9 +153,10 @@ export function stock(l: Layout, size: PalletSize, f = frame(l)) {
       for (let h = 0; h < m.stack_height; h++) {
         if (stop) lost.mass++;
         else if (d === front) free.push({ x, y, z: h * size.h, load: size.h - DECK, kind: "can", tone: 0.5 });
-        else if (cans.length < l.needs_at_peak.cans_mass) cans.push({ x, y, z: h * size.h, load: size.h - DECK, kind: "can", tone: rank });
+        else if (cans.length < l.needs_at_peak.cans_mass) cans.push((last[h] = { x, y, z: h * size.h, load: size.h - DECK, kind: "can", tone: rank }));
       }
     }
+    for (const p of last) if (p) p.face = b.access_from === "east" ? 1 : -1;
   }
   // les places de picking d'abord. Au sol, celles qui restent servent au stockage, comme dans le calcul du classeur
   const need = l.needs_at_peak, order = (a: Slot[]) => a.sort((p, q) => p.rank - q.rank);

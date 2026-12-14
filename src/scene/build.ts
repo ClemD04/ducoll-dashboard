@@ -4,7 +4,9 @@ import { ZONE } from "../Plan";
 import { LIGHT } from "./sky";
 import { plot } from "../../config/surroundings.json";
 import { BOX, DECK, frame, gravityLanes, LEG_INSET, pile, rackSteel, ROAD, stock, trusses, TRUSS, walls, WIDE, YARD, yardStacks, type Bar, type Box, type Goods, type Pallet, type Side, type Slab, type V3 } from "./model";
+import { dice, paint } from "./paint";
 import { palletWood } from "./parts";
+import { BRANDS, brandOf, crate, label, laneNumbers, tinSkin } from "./tins";
 
 /** Repère du JSON (z vers le haut) vers repère three.js (y vers le haut). */
 export const at = ([x, y, z]: V3) => new T.Vector3(x, z, -y);
@@ -12,8 +14,8 @@ export const at = ([x, y, z]: V3) => new T.Vector3(x, z, -y);
 const UNIT = new T.BoxGeometry(1, 1, 1);
 const mat = (color: string, o: T.MeshStandardMaterialParameters = {}) => new T.MeshStandardMaterial({ color, roughness: 0.78, metalness: 0.05, ...o });
 
-export function instances(matrices: T.Matrix4[], material: T.Material | T.Material[], shadow = true) {
-  const m = new T.InstancedMesh(UNIT, material, matrices.length);
+export function instances(matrices: T.Matrix4[], material: T.Material | T.Material[], shadow = true, shape: T.BufferGeometry = UNIT) {
+  const m = new T.InstancedMesh(shape, material, matrices.length);
   matrices.forEach((x, i) => m.setMatrixAt(i, x));
   m.computeBoundingSphere();
   m.castShadow = shadow; m.receiveShadow = true;
@@ -28,15 +30,6 @@ const barM = ({ a, b, s }: Bar) => {
 const boxes = (b: Box[], m: T.Material, shadow = true) => instances(b.map(boxM), m, shadow);
 const bars = (b: Bar[], m: T.Material, shadow = true) => instances(b.map(barM), m, shadow);
 
-/** Texture dessinée ici : aucun fichier image à charger. */
-function paint(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
-  const e = document.createElement("canvas"); e.width = w; e.height = h;
-  draw(e.getContext("2d")!);
-  const t = new T.CanvasTexture(e); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
-  return t;
-}
-/** Une suite stable de nombres entre 0 et 1 : les textures sont les mêmes à chaque ouverture. */
-const dice = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const TILES = 4;
 /** Seize boîtes différentes : de côté, ou de dessus. `film` ajoute le film étirable. */
 const cartons = (top: boolean, film: boolean) => {
@@ -85,19 +78,6 @@ export function boxSkin(film: boolean): T.Material[] {
   const side = skin(false), top = skin(true);
   return [side, side, top, top, side, side];
 }
-export const cans = () => paint(256, 320, (c) => {
-  for (let r = 0; r < 10; r++) for (let k = 0; k < 12; k++) {
-    const x = (k * 256) / 12, w = 256 / 12, y = r * 32, g = c.createLinearGradient(x, 0, x + w, 0);
-    g.addColorStop(0, "#0d5f6b"); g.addColorStop(0.3, "#5fd0dd"); g.addColorStop(0.45, "#d8f6f9"); g.addColorStop(0.6, "#2aa7b8"); g.addColorStop(1, "#0b4650");
-    c.fillStyle = g; c.fillRect(x, y, w, 32);
-    c.fillStyle = "#dfe6e8"; c.fillRect(x + 2, y, w - 4, 3);
-    c.fillStyle = "rgb(10 40 46 / .55)"; c.fillRect(x, y + 30, 256, 2);
-  }
-  // le film plastique
-  c.fillStyle = "rgb(255 255 255 / .16)"; c.fillRect(0, 0, 256, 320);
-  for (let i = 0; i < 7; i++) { c.fillStyle = "rgb(255 255 255 / .12)"; c.fillRect(0, i * 48 + 8, 256, 14); }
-});
-
 /** Des palettes en planches, posées par leur centre et leur angle. */
 function woodenPallets(list: { x: number; y: number; z: number; a: number }[], g: T.BufferGeometry) {
   const m = new T.InstancedMesh(g, mat("#ffffff", { vertexColors: true, roughness: 0.85 }), list.length), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), one = new T.Vector3(1, 1, 1), m4 = new T.Matrix4();
@@ -106,27 +86,32 @@ function woodenPallets(list: { x: number; y: number; z: number; a: number }[], g
   return m;
 }
 
-function pallets(list: Pallet[], s: Goods) {
+/** `edges` : les rangs au bout des blocs de canettes, visibles par le côté. */
+function pallets(list: Pallet[], s: Goods, edges: number[]) {
   const g = new T.Group(), wood = mat("#a67c4e"), deck: Box[] = [];
   type Load = { m: T.Matrix4; t: number };
-  const film: Load[] = [], bare: Load[] = [], tins: Load[] = [], layers = Math.ceil(s.boxes / 8);
+  const film: Load[] = [], bare: Load[] = [], tins: Load[][] = BRANDS.map(() => []), planks: { x: number; y: number; z: number; a: number }[] = [], tags: Box[] = [], layers = Math.ceil(s.boxes / 8);
   /** Une pile de boîtes autour d'un centre ; le grand côté de la palette suit x. */
   const heap = (into: Load[], slabs: Slab[], x: number, y: number, z: number, t: number) => slabs.forEach((b) => into.push({ m: boxM([x + b.u0, x + b.u1, y + b.v0, y + b.v1, z + b.z0, z + b.z1]), t }));
   for (const p of list) {
     const [x0, x1, y0, y1] = [p.x - s.l / 2, p.x + s.l / 2, p.y - s.w / 2, p.y + s.w / 2];
-    deck.push([x0, x1, y0, y1, p.z + DECK - 0.03, p.z + DECK]);
-    for (const k of [0, 0.5, 1]) { const y = y0 + 0.05 + k * (s.w - 0.1); deck.push([x0, x1, y - 0.05, y + 0.05, p.z, p.z + DECK - 0.03]); }
+    // au bord des allées, la palette en bois est dessinée planche par planche ; au fond des couloirs, une forme simple suffit
+    const seen = p.kind === "can" && (p.face || edges.some((e) => Math.abs(e - p.y) < 0.6));
+    if (seen) planks.push({ x: p.x, y: p.y, z: p.z, a: 0 }); else deck.push([x0, x1, y0, y1, p.z + DECK - 0.03, p.z + DECK]);
+    if (p.face) { const f = p.face > 0 ? x1 - 0.02 : x0 + 0.02 - 0.004, u = p.y + 0.12 * p.face; tags.push([f, f + 0.004, u - 0.105, u + 0.105, p.z + DECK + 0.62, p.z + DECK + 0.77]); }
+    if (!seen) for (const k of [0, 0.5, 1]) { const y = y0 + 0.05 + k * (s.w - 0.1); deck.push([x0, x1, y - 0.05, y + 0.05, p.z, p.z + DECK - 0.03]); }
     const z = p.z + DECK;
     // palette entamée : deux références côte à côte, sans film, avec une dernière couche incomplète
     if (p.open) p.open.forEach((part, i) => heap(bare, pile(Math.max(1, Math.round((part * s.boxes) / 2)), 4, 1), p.x, p.y + (i ? 1 : -1) * (BOX.l / 2), z, i ? 1 - p.tone : p.tone));
     else if (p.kind === "box") heap(film, pile(s.boxes, 4, 2, layers), p.x, p.y, z, p.tone);
-    else tins.push({ m: boxM([x0 + 0.02, x1 - 0.02, y0 + 0.02, y1 - 0.02, z, z + p.load - 0.01]), t: p.tone });
+    else tins[brandOf(p.tone)].push({ m: boxM([x0 + 0.02, x1 - 0.02, y0 + 0.02, y1 - 0.02, z, z + p.load - 0.01]), t: p.tone });
   }
-  g.add(boxes(deck, wood));
-  const side = mat("#ffffff", { map: cans(), roughness: 0.35 }), top = mat("#b9d9dd"), c = new T.Color();
-  for (const [loads, skin] of [[film, boxSkin(true)], [bare, boxSkin(false)], [tins, [side, side, top, top, side, side]]] as const) {
-    const m = instances(loads.map((l) => l.m), skin as T.Material[]);
-    loads.forEach((l, i) => m.setColorAt(i, c.setScalar(0.82 + 0.24 * l.t)));
+  g.add(boxes(deck, wood), woodenPallets(planks, palletWood(s.l, s.w, DECK)), boxes(tags, label(), false));
+  const c = new T.Color(), block = crate();
+  for (const [loads, skin, shape] of [[film, boxSkin(true), UNIT], [bare, boxSkin(false), UNIT], ...tins.map((t, i) => [t, tinSkin(i), block] as const)] as const) {
+    if (!loads.length) continue;
+    const m = instances(loads.map((l) => l.m), skin as T.Material[], true, shape);
+    loads.forEach((l, i) => m.setColorAt(i, c.setScalar(0.82 + 0.24 * Math.max(0, l.t))));
     g.add(m);
   }
   return g;
@@ -191,7 +176,15 @@ export function build(l: Layout, size: Goods): Built {
   add(boxes(M.lane_blocks.flatMap((b) => Array.from({ length: b.lanes + 1 }, (_, i): Box => {
     const y = b.y0 + (i * (b.y1 - b.y0)) / b.lanes; return [b.x0, b.x1, y - 0.03, y + 0.03, 0, 0.012];
   })), mat("#2aa7b8"), false));
-  const goods = pallets(stock(l, size, f).pallets, size);
+  // le numéro de chaque couloir, peint dans l'allée et lisible depuis elle
+  const digits = new Map<string, T.Material>();
+  for (const b of M.lane_blocks) {
+    const east = b.access_from === "east", key = `${b.lanes} ${east}`;
+    if (!digits.has(key)) digits.set(key, new T.MeshStandardMaterial({ map: laneNumbers(b.lanes, !east), transparent: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -3 }));
+    const q = new T.Mesh(new T.PlaneGeometry(b.y1 - b.y0, 0.72).rotateX(-Math.PI / 2).rotateY(east ? Math.PI / 2 : -Math.PI / 2), digits.get(key)!);
+    q.position.copy(at([east ? b.x1 + 0.42 : b.x0 - 0.42, (b.y0 + b.y1) / 2, 0.014])); q.receiveShadow = true; add(q);
+  }
+  const goods = pallets(stock(l, size, f).pallets, size, M.lane_blocks.flatMap((b) => [b.y0, b.y1]));
   add(goods);
 
   // murs, portes, sorties de secours

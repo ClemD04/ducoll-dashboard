@@ -2,6 +2,7 @@ import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Layout } from "../data";
 import raw from "../../config/surroundings.json";
+import { body, liveries, own as plainPart, shell, VANS } from "./livery";
 import { ROAD, YARD } from "./model";
 import type { Models } from "./models";
 import { box, join, tint, type Part } from "./parts";
@@ -116,10 +117,18 @@ function repaint(m: T.Material) {
   };
   c.customProgramCacheKey = () => "repaint"; return c;
 }
+/** Une caisse de remorque aux couleurs du premier transporteur : `aRow` en choisit un autre pour chaque exemplaire. */
+const wheels = (xs: number[], n: number) => xs.flatMap((x) => [-1, 1].map((y) => tint(new T.CylinderGeometry(0.5, 0.5, 0.35, n).rotateX(Math.PI / 2).translate(x, 0.5, y), "#131417")));
 const lorry = (): Part => join([
-  box(-11.2, 2.2, -1.24, 1.24, 1.05, 3.95, "#ffffff"), box(-11.2, 2.2, -0.5, 0.5, 0.6, 1.05, "#24272c"), box(2.8, 5, -1.2, 1.2, 0.5, 3.4, "#d9dde1"), box(4.6, 5.03, -1.1, 1.1, 1.9, 2.9, "#1d2731"), box(-11.2, 5, -0.45, 0.45, 0.5, 0.8, "#24272c"),
-  ...[-9.6, -8.3, -7, 2.2, 4.1].flatMap((x) => [-1, 1].map((y) => tint(new T.CylinderGeometry(0.5, 0.5, 0.35, 12).rotateX(Math.PI / 2).translate(x, 0.5, y), "#131417"))),
+  shell(-11.2, 2.2, 1.05, 3.95, 1.24, VANS[0].cell, true), body(box(2.8, 5, -1.2, 1.2, 0.5, 3.4, "#ffffff"), VANS[0].cell),
+  ...[box(-11.2, 2.2, -0.5, 0.5, 0.6, 1.05, "#24272c"), box(4.6, 5.03, -1.1, 1.1, 1.9, 2.9, "#1d2731"), box(-11.2, 5, -0.45, 0.45, 0.5, 0.8, "#24272c"), ...wheels([-9.6, -8.3, -7, 2.2, 4.1], 12)].map(plainPart),
 ]);
+const trailer = (): Part => join([
+  shell(-6.8, 6.8, 1.05, 3.85, 1.24, VANS[0].cell, true),
+  ...[box(-6.8, 6.4, -0.5, 0.5, 0.6, 1.05, "#24272c"), ...wheels([-5, -3.7, -2.4], 10), box(4, 4.2, -0.9, 0.9, 0, 1.1, "#24272c")].map(plainPart),
+]);
+/** Donne à chaque exemplaire d'une série le numéro de son transporteur. */
+const dressed = (g: Part, rows: number[]) => g.setAttribute("aRow", new T.InstancedBufferAttribute(new Float32Array(rows.map((r) => r % VANS.length)), 1));
 const lamp = () => join([tint(new T.CylinderGeometry(0.05, 0.09, 8, 6).translate(0, 4, 0), "#8b9199"), box(0, 1.7, -0.05, 0.05, 7.9, 8, "#8b9199"), box(1.2, 2, -0.14, 0.14, 7.86, 7.94, "#f4f1dc")]);
 /** Pylône de ligne électrique, en treillis. */
 function pylon() {
@@ -209,7 +218,7 @@ export function surroundings(l: Layout, models: Models | null): Surroundings {
       // grands entrepôts : portes de quai et remorques. Ateliers : quelques portes au sol.
       if (big && e.L > 70) for (let s = 12; s < e.L - 12; s += 6.2) {
         plain.wall(at(s - 1.9), at(s + 1.9), base + 0.9, base + 4.6, SEAL, 0.1); plain.wall(at(s - 1.35), at(s + 1.35), base + 1.2, base + 4.1, DOCK, 0.16);
-        if (rnd(n + s) < 0.42) { const q = at(s); trailers.push({ x: q[0] + o[0] * 11.8, y: q[1] + o[1] * 11.8, z: g(...q), turn: Math.atan2(o[1], o[0]), c: pick(["#e9ebec", "#cfd4d8", "#8fa3b8", "#b8453f", "#e6e3da"], n + s * 2) }); }
+        if (rnd(n + s) < 0.42) { const q = at(s); trailers.push({ x: q[0] + o[0] * 11.8, y: q[1] + o[1] * 11.8, z: g(...q), turn: Math.atan2(o[1], o[0]) }); }
       } else if (!big && !office && e !== front && e.L > 18 && rnd(n + e.L) < 0.7) for (let s = 5; s < e.L - 5; s += 9) if (rnd(n + s * 5) < 0.6) plain.wall(at(s - 1.8), at(s + 1.8), base, base + 4, pick(["#d7dadc", "#7d858d", band], n + 9), 0.1);
     }
     if (house) {
@@ -278,7 +287,7 @@ export function surroundings(l: Layout, models: Models | null): Surroundings {
     if (plainOnes.length) many(m.geometry, m.material, plainOnes);
     if (others.length) many(m.geometry, own(repaint(m.material)), others.map((c) => ({ ...c, c: pick(PAINT, c.i * 2.7 + name.length) })));
   }
-  many(own(join([box(-6.8, 6.8, -1.24, 1.24, 1.05, 3.85, "#ffffff"), box(-6.8, 6.4, -0.5, 0.5, 0.6, 1.05, "#24272c"), ...[-5, -3.7, -2.4].flatMap((x) => [-1, 1].map((y) => tint(new T.CylinderGeometry(0.5, 0.5, 0.35, 10).rotateX(Math.PI / 2).translate(x, 0.5, y), "#131417"))), box(4, 4.2, -0.9, 0.9, 0, 1.1, "#24272c")])), solid, trailers.map((t) => ({ ...t, turn: (t.turn ?? 0) })));
+  if (trailers.length) many(own(dressed(trailer(), trailers.map((_, i) => i * 5 + 2))), liveries().far, trailers);
 
   // --- ligne électrique
   const wires: number[] = [];
@@ -312,8 +321,8 @@ export function surroundings(l: Layout, models: Models | null): Surroundings {
     return { m, x, y, list };
   });
   const moving = (big: boolean) => flows.flatMap((f) => f.list.filter((c) => c.big === big).map((c) => ({ f, c })));
-  const small = moving(false), heavy = moving(true), truck = own(lorry());
-  const movers = [...kinds.map(({ m }, k) => { const list = small.filter((_, i) => i % kinds.length === k); return { list, mesh: many(m.geometry, m.material, list.map(() => ({ x: 0, y: 0, z: 0 }))) }; }), { list: heavy, mesh: many(truck, solid, heavy.map((_, i) => ({ x: 0, y: 0, z: 0, c: pick(["#eceded", "#cdd2d6", "#c9b48a", "#7f95ad"], i * 2.1) }))) }];
+  const small = moving(false), heavy = moving(true), truck = own(dressed(lorry(), heavy.map((_, i) => i * 3 + 1)));
+  const movers = [...kinds.map(({ m }, k) => { const list = small.filter((_, i) => i % kinds.length === k); return { list, mesh: many(m.geometry, m.material, list.map(() => ({ x: 0, y: 0, z: 0 }))) }; }), { list: heavy, mesh: many(truck, liveries().far, heavy.map(() => ({ x: 0, y: 0, z: 0 }))) }];
   for (const q of movers) { q.mesh.frustumCulled = false; q.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage); }
   const o = new T.Object3D();
   const update = (t: number) => {

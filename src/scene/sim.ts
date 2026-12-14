@@ -124,7 +124,7 @@ export interface Builder { x: number; y: number; every: number; ahead: number; /
 export const SIDE = 1.1;
 export const builderAt = (b: Builder, t: number) => { const n = Math.floor((t + b.ahead) / b.every); return { n, side: n % 2 ? 1 : -1 }; };
 
-export interface Truck { track: Track; load: "bulk" | "loose" | "none"; tint: number; box: boolean; dock: number; docked: number; leaves: number; opens: number }
+export interface Truck { track: Track; load: "bulk" | "loose" | "none"; box: boolean; dock: number; docked: number; leaves: number; opens: number }
 export interface Act { id: ActId; trucks: Truck[]; movers: Track[]; cargo: Cargo[]; people: { x: number; y: number; h: number }[]; table: P2; builders: Builder[]; changer: Changer }
 /** Le changeur de palettes : sa place, et pour chaque charge les moments où il serre, lève, redescend et lâche. */
 export interface Changer { at: P2; grips: { close: number; rise: number; fall: number; open: number }[] }
@@ -207,7 +207,7 @@ export function plan(l: Layout, size: Goods, tele: Telescopic | null = null): Re
         opens += shift; k.from = k.keys[0].t;
       }
       if (leaves != null) { k.until(leaves).ride(out, SPEED.road, 1.8); k.gone = k.end.t; }
-      const t: Truck = { track: k, load, tint: trucks.length, box, dock, docked: docked ?? -1e3, leaves: leaves ?? 1e4, opens };
+      const t: Truck = { track: k, load, box, dock, docked: docked ?? -1e3, leaves: leaves ?? 1e4, opens };
       trucks.push(t); return t;
     };
     /** Place d'une palette dans la remorque : 3 de front, en partant des portes. Repère de la remorque, tournée vers l'avant. */
