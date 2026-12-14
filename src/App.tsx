@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { load, type Data, type Layout, type TabId } from "./data";
+import { clock, day, load, type Data, type Layout, type TabId } from "./data";
 import { warm3D } from "./warm";
 import { Cover } from "./cover/Cover";
 import { Overview } from "./tabs/Overview";
@@ -67,6 +67,9 @@ export function App() {
         {tab === "kpi" && <Kpis data={data} />}
         {tab === "3d" && <Scene3D data={data} layout={layout} />}
       </main>
+      <footer>
+        <p>Figures exported on {day(data.meta.exportedAt)} at {clock(data.meta.exportedAt)} from {data.meta.workbook}{data.meta.workbookModified && <>, saved on {day(data.meta.workbookModified)}</>}. Layout: {data.meta.layout}.</p>
+      </footer>
     </>
   );
 }

@@ -8,15 +8,15 @@ import { Pills } from "../ui";
 import { actors, DURATION } from "./actors";
 import { at, build } from "./build";
 import { loadModels, type Models } from "./models";
-import { BOX, yardStacks, type Goods, type V3 } from "./model";
+import { BOX, trolleyAisles, yardStacks, type Goods, type V3 } from "./model";
 import type { ActId } from "./sim";
 import { HORIZON } from "./sky";
 import { surroundings } from "./surroundings";
 
-type View = "above" | "docks" | "road" | "aisle" | "racks" | "mass" | "belts" | "arms";
+type View = "above" | "docks" | "road" | "aisle" | "racks" | "mass" | "belts" | "trolley" | "arms";
 const VIEWS: { id: View; label: string }[] = [
   { id: "above", label: "From above" }, { id: "docks", label: "Docks" }, { id: "road", label: "Road" }, { id: "aisle", label: "Main aisle" },
-  { id: "racks", label: "Racks" }, { id: "mass", label: "Mass storage" }, { id: "belts", label: "Picking belts" },
+  { id: "racks", label: "Racks" }, { id: "mass", label: "Mass storage" }, { id: "belts", label: "Picking belts" }, { id: "trolley", label: "Picking trolleys" },
 ];
 
 /** Position et cible de la caméra, calculées sur le plan. À l'intérieur, on est à hauteur d'œil. */
@@ -25,12 +25,17 @@ function shots(l: Layout, narrow: boolean): Record<View, [V3, V3]> {
   const cross = l.zones.find((z) => z.id === "cross_aisle") ?? { y0: 14, y1: 18 }, cy = (cross.y0 + cross.y1) / 2;
   const rack = mid(l.racks.aisles[Math.floor(l.racks.aisles.length / 2)] ?? l.racks.aisles[0]), mass = mid(l.mass_storage.access_aisles[1] ?? l.mass_storage.access_aisles[0]);
   // face aux engins qui travaillent à l'entrée des allées, sans être sur leur trajet
-  const deep = l.racks.row_y0 + 12.5;
+  const deep = l.racks.row_y0 + 12.5, { collector: { end_station: end } } = l.conveyors.belt_modules;
+  const trolley = mid(trolleyAisles(l)[0] ?? l.racks.aisles[0]);
   return {
-    belts: [[W * 0.612, 7.2, 3.6], [W * 0.49, 17.5, 0.6]],
-    arms: [[l.dock_doors[1].x_center + 4.6, 5.6, 2.7], [l.dock_doors[1].x_center - 0.6, 0, 0.7]],
+    // depuis la zone d'expédition, le long du collecteur
+    belts: [[end.x + 5.5, end.y - 1.6, 4.2], [end.x - 12, end.y + 11, 0.4]],
+    // une allée de picking sans tapis, depuis l'allée principale
+    trolley: [[trolley, cross.y1 - 1.6, 1.9], [trolley, cross.y1 + 12, 1.2]],
+    // depuis la voie du quai 4, face aux trois remorques
+    arms: [[l.dock_doors[2].x_center + 3.3, 6.4, 3.2], [l.dock_doors[0].x_center + 1, 0.4, 0.6]],
     // de trois quarts pour voir le soleil ; de face sur téléphone, sinon les étiquettes se chevauchent
-    above: narrow ? [[W * 0.58, -102, 46], [W * 0.49, 14, 8]] : [[W * 1.22, -74, 38], [W * 0.46, 14, 12]],
+    above: narrow ? [[W * 0.58, -102, 46], [W * 0.49, 14, 8]] : [[W * 1.1, -78, 40], [W * 0.47, 14, 10]],
     docks: [[l.dock_doors[l.dock_doors.length - 1].x_center + 24, -27, 5], [W * 0.46, 0, 2.5]],
     road: [[W * 1.02, -66, 9], [W * 0.5, -22, 0]],
     aisle: [[3, cy, 1.75], [15, cy + 0.6, 2]],
@@ -116,13 +121,17 @@ function Rig({ layout, view, closed, showStock, size, active, tags, act, playing
     built.sides.south.visible = all || p.z < 0; built.sides.north.visible = all || -p.z < D;
     built.sides.west.visible = all || p.x > 0; built.sides.east.visible = all || p.x < W;
     camera.updateMatrixWorld(); // sinon les étiquettes ont une image de retard
+    // une étiquette qui en couvrirait une autre est cachée : la première de la liste garde sa place
+    const placed: [number, number, number, number][] = [];
     for (const el of (tags.current?.children ?? []) as Iterable<HTMLElement>) {
       const [x, y, z] = el.dataset.at!.split(",").map(Number);
       v.set(x, z, -y);
       const d = v.distanceTo(p); v.project(camera);
-      const on = !inside && !closed && v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && d < 190;
+      const sx = ((v.x + 1) / 2) * px.width, sy = ((1 - v.y) / 2) * px.height, hw = el.offsetWidth / 2, hh = el.offsetHeight / 2;
+      const on = !inside && !closed && v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && d < 190 && !placed.some(([a, b, w, h]) => Math.abs(a - sx) < w + hw - 4 && Math.abs(b - sy) < h + hh - 2);
+      if (on) placed.push([sx, sy, hw, hh]);
       el.style.visibility = on ? "visible" : "hidden";
-      if (on) el.style.transform = `translate(-50%, -50%) translate(${((v.x + 1) / 2) * px.width}px, ${((1 - v.y) / 2) * px.height}px)`;
+      if (on) el.style.transform = `translate(-50%, -50%) translate(${sx}px, ${sy}px)`;
     }
   });
   return null;
@@ -142,14 +151,14 @@ export default function Warehouse({ layout: l, size, telescopic = null }: { layo
   const pick = rows.filter((r) => r.ground_level.startsWith("picking")), store = rows.filter((r) => !pick.includes(r));
   const mid = (a: { x0: number; x1: number }[]) => (a[0].x0 + a[a.length - 1].x1) / 2;
   const zone = (id: string, name: string, z = 0.5) => l.zones.filter((q) => q.id === id).map((q) => ({ name, at: [(q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2, z] }));
-  const m = l.mezzanine, yard = l.outside.pallet_yard;
+  const m = l.mezzanine, yard = l.outside.pallet_yard, aisle = l.conveyors.belt_modules.items.map((q) => ({ x0: q.x_center, x1: q.x_center }));
   const labels = [
-    { name: "Racks", at: [mid(store), y, 7.5] }, { name: "Ground picking", at: [mid(pick), y, 7.5] }, { name: "Mass storage, cans", at: [mid(lanes), y, 6] },
-    ...zone("transfer", "Transfer"), ...zone("wrap", "Wrapper", 3), ...zone("ship", "Shipping"), ...zone("noncomp", "Non-compliant"), ...zone("facil", "Staff rooms", 3.2),
-    { name: "Offices above reception", at: [(m.x0 + m.x1) / 2, (m.y0 + m.y1) / 2, m.z + 3] },
+    { name: "Racks", at: [mid(store), y, 7.5] }, { name: "Ground picking", at: [mid(pick), y + 14, 7.5] }, { name: "Mass storage, cans", at: [mid(lanes), y, 6] },
+    ...zone("transfer", "Transfer"), ...zone("wrap", "Wrapper", 3), ...zone("ship", "Shipping"), ...zone("noncomp", "Non-compliant", 4.5), ...zone("facil", "Staff rooms", 3.2),
+    { name: "Offices above reception", at: [(m.x0 + m.x1) / 2, (m.y0 + m.y1) / 2, m.z + 6] },
     { name: "Pallet yard", at: [(yard.x0 + yard.x1) / 2, (yard.y0 + yard.y1) / 2, 5] },
-    { name: "Picking belts", at: [l.conveyors.belt_modules.items[1]?.x_center ?? 0, 22, 7.5] },
-    ...(option && telescopic ? [{ name: "Telescopic conveyors", at: [telescopic.items[1]?.x_center ?? 0, -20.5, 0] }] : []),
+    { name: "Picking belts", at: [mid(aisle), 20, 5] },
+    ...(option && telescopic ? [{ name: "Telescopic conveyors", at: [l.dock_doors.find((q) => q.id === telescopic.items[1]?.door)?.x_center ?? 0, -20.5, 0] }] : []),
     ...l.dock_doors.map((d) => ({ name: d.id, at: [d.x_center, -3, 0] })),
   ];
   const heaps = useMemo(() => yardStacks(l, size), [l, size]);
@@ -180,9 +189,9 @@ export default function Warehouse({ layout: l, size, telescopic = null }: { layo
         <div className="scene-veil" ref={veil} aria-hidden="true" />
         <div className="scene-tags" ref={tags} aria-hidden="true">{labels.map((t) => <span key={t.name} data-at={t.at.join(",")} className={/^D\d/.test(t.name) ? "dock" : undefined}>{t.name}</span>)}</div>
       </div>
-      <p className="note">The three picking belts are part of the base offer. Their positions come from the layout, their height is our assumption. At floor level they close the main aisle, so reach trucks stay on each side and pallets from the west racks reach shipping along the docks.</p>
+      <p className="note">The {l.conveyors.belt_modules.count} picking belts are part of the base offer and serve tier A references only. The other references are picked with trolleys, in the aisles without a belt. The belt positions come from the layout, their height is our assumption. At floor level they close the main aisle, so reach trucks stay on each side. Pallets go past the belts along the docks: cans in the morning, pallets from the west racks in the afternoon.</p>
       <p className="note">Pallets with stretch film are complete. Open pallets without film are the picking slots, two references side by side. Boxes are drawn at {BOX.l * 100} × {BOX.w * 100} × {BOX.h * 100} cm, our assumption, so that {size.boxes} fit on a pallet. The yard shows {heaps.shown.eur} of {heaps.need.eur} stacks of empty EUR pallets and {heaps.shown.wide} of {heaps.need.wide} stacks of 100×120 pallets for resale, {size.yard.stack} pallets each: the full stock would block the way to the door. The type of wrapper and pallet changer is our choice.</p>
-      {option && <p className="scene-option"><strong>Telescopic conveyor option, not part of the base offer.</strong> Three conveyors unload the bulk boxes at docks 1 to 3. Their positions come from layout v3. <a href="#costs">See the figures</a></p>}
+      {option && <p className="scene-option"><strong>Telescopic conveyor option, not part of the base offer.</strong> Three conveyors unload the bulk boxes at docks D1 to D3. The base layout does not include them, so their positions are our proposal. <a href="#costs">See the figures</a></p>}
       <p className="note">Drag to turn, use the arrow keys or right-drag to move. Click the scene first to zoom with the wheel. Movements are sped up, so the pace is not the one in the workbook.</p>
       <p className="note">The surroundings copy the street plan of the Bois Chaland business park in Lisses, Essonne (<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>). They are scenery, not the chosen site: heights and colours are ours. The road, its traffic and the two container trucks are our assumptions. 3D models, lightened for this page: container truck by Alien1974555, white trucks by ULS Freight, hand pallet truck by ROY, worker by LasquetiSpice (all Sketchfab, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Road traffic: pack shared by ModelzRipper on Sketchfab (CC BY-NC 4.0). <a href={CREDITS}>Links and changes made</a></p>
     </div>

@@ -6,14 +6,16 @@ import { box, C, join, pair, rod, wheel } from "./parts";
 import { builderAt, type Act, type ActId, type Truck } from "./sim";
 
 /**
- * Les tapis. Ceux de picking, dans trois allées avec un collecteur, font partie de l'offre et du plan. Les trois tapis
- * télescopiques des quais 1 à 3 sont une option, absente au départ. Le plan ne donne aucune hauteur : `TOP` est notre choix.
+ * Les tapis. Ceux de picking, un par allée avec un collecteur, font partie de l'offre et du plan. Les trois tapis
+ * télescopiques des quais 1 à 3 sont une option, absente au départ. Leur place vient des portes du plan en cours.
+ * Le plan ne donne aucune hauteur : `TOP` est notre choix.
  * Comme le reste de la scène, chaque position est une fonction du temps `t`.
  */
 const TOP = 0.92, LOW = 0.78;
 /** Vitesse des tapis, et rythme des gestes en secondes. */
 const FAST = 0.9, SLOW = 0.8, UNLOAD = 4, PICK = 6, STOP = SLOW * PICK;
-const SECTIONS = 5;
+/** Tapis télescopique : la tête, dans le bâtiment, et le bout le plus loin dans la remorque, en mètres depuis la porte. Notre proposition. */
+const HEAD = 1.2, FAR = -15.5, SECTIONS = 5;
 const ease = (x: number) => { const v = Math.min(1, Math.max(0, x)); return v * v * (3 - 2 * v); };
 /** Un geste de prise et de pose, `u` de 0 à 1 : face à la source, demi-tour chargé, pose à 0,5, retour. */
 const swing = (u: number) => (u < 0.5 ? ease((u - 0.14) / 0.32) : 1 - ease((u - 0.55) / 0.32));
@@ -42,7 +44,7 @@ export function conveyors(telescopic: Telescopic | null, l: Layout, acts: Record
 
   // --- tapis télescopiques : des sections emboîtées qui sortent dans la remorque
   const day = new T.Group(); group.add(day);
-  const arms = (telescopic?.items ?? []).map((it, i) => {
+  const arms = (telescopic?.items ?? []).flatMap((t) => { const d = l.dock_doors.find((q) => q.id === t.door); return d ? [{ ...t, x_center: d.x_center, y_head: HEAD, y_trailer_end: FAR }] : []; }).map((it, i) => {
     const L = (it.y_head - it.y_trailer_end) / SECTIONS + 0.25, at = new T.Group(), w = it.width / 2; group.add(at); at.position.x = it.x_center; at.rotation.y = SOUTH;
     const sections = Array.from({ length: SECTIONS }, (_, k) => {
       const h = w - k * 0.055, z = TOP - k * 0.012;
@@ -77,7 +79,7 @@ export function conveyors(telescopic: Telescopic | null, l: Layout, acts: Record
   const tail = (x: number) => p1[0] - x + (p1[1] - p2[1]);
   /** Arrêt du préparateur i pendant son bloc b : il remonte l'allée puis redescend. */
   const stop = (i: number, b: number) => { const n = 2 * stops, k = (((b + i * 3) % n) + n) % n; return first + (k < stops ? k : n - k) * STOP; };
-  // les départs sont réglés pour que les cartons des trois allées arrivent l'un après l'autre sur le collecteur
+  // les départs sont réglés pour que les cartons de chaque allée arrivent l'un après l'autre sur le collecteur
   const phase = items.map((b, i) => (i * PICK) / items.length - (first - b.y0 + tail(b.x_center)) / SLOW);
 
   function morning(t: number) {

@@ -190,7 +190,7 @@ export function build(l: Layout, size: Goods): Built {
     add(boxes(s.base, low)); if (s.exits.length) add(boxes(s.exits, green));
     sides[s.side] = g; group.add(g);
   }
-  const doors = l.dock_doors, half = (d: (typeof doors)[number]) => d.width / 2;
+  const doors = l.dock_doors, post = 0.15, half = (d: (typeof doors)[number]) => d.width / 2 - post; // dans le plan v5 les portes se touchent : un poteau de 30 cm les sépare
   // porte sectionnelle : les panneaux montent et disparaissent derrière le linteau. Le pont de quai se baisse dans la remorque.
   const leaf = (d: (typeof doors)[number], up: number) => Array.from({ length: 9 }, (_, i): Box => {
     const z0 = Math.min(d.height, (i * d.height) / 9 + 0.02 + up * d.height), z1 = Math.min(d.height + 0.001, ((i + 1) * d.height) / 9 + up * d.height);
@@ -210,12 +210,17 @@ export function build(l: Layout, size: Goods): Built {
   const fr = 0.35;
   sides.south.add(panel, boxes(doors.flatMap((d): Box[] => {
     const a = d.x_center - half(d), b = d.x_center + half(d);
-    return [[a - fr, a, -0.75, -0.27, YARD + 0.9, d.height + fr], [b, b + fr, -0.75, -0.27, YARD + 0.9, d.height + fr], [a, b, -0.75, -0.27, d.height, d.height + fr],
+    const next = (side: 1 | -1) => (doors.some((o) => o !== d && Math.abs(o.x_center - d.x_center - side * d.width) < 0.4) ? post : fr), l0 = next(-1), r0 = next(1);
+    return [[a - l0, a, -0.75, -0.27, YARD + 0.9, d.height + fr], [b, b + r0, -0.75, -0.27, YARD + 0.9, d.height + fr], [a - post, a, -0.27, 0.1, 0, d.height], [b, b + post, -0.27, 0.1, 0, d.height], [a, b, -0.75, -0.27, d.height, d.height + fr],
       [a + 0.2, a + 0.5, -0.55, -0.3, -0.5, -0.05], [b - 0.5, b - 0.2, -0.55, -0.3, -0.5, -0.05]];
   }), black));
   add(boxes(doors.map((d): Box => [d.x_center - 1.05, d.x_center + 1.05, 0.02, 2.4, 0, 0.02]), mat("#4d525b", { metalness: 0.5, roughness: 0.5 })));
   add(boxes(doors.flatMap((d): Box[] => [[d.x_center - half(d), d.x_center + half(d), 2.45, 2.6, 0, 0.014]]), mat(ACCENT), false));
-  add(boxes(doors.flatMap((d): Box[] => [-1, 1].map((k): Box => [d.x_center + k * 1.75 - 0.07, d.x_center + k * 1.75 + 0.07, -17, -0.8, YARD + 0.01, YARD + 0.02])), mat("#e9ebee"), false));
+  add(boxes(doors.flatMap((d): Box[] => [-1, 1].map((k): Box => [d.x_center + (k * d.width) / 2 - 0.07, d.x_center + (k * d.width) / 2 + 0.07, -17, -0.8, YARD + 0.01, YARD + 0.02])), mat("#e9ebee"), false));
+
+  // une voie au sol derrière chaque porte, jusqu'à l'allée principale
+  const quay = l.zones.find((z) => z.id === "quays");
+  if (quay) add(boxes([...new Set(doors.flatMap((d) => [d.x_center - d.width / 2, d.x_center + d.width / 2].map((x) => x.toFixed(2))))].map(Number).map((x): Box => [x - 0.05, x + 0.05, 2.6, quay.y1 - 0.1, 0, 0.012]), mat(ACCENT), false));
 
   // bureaux en mezzanine
   const m = l.mezzanine, violet = ACTIVITIES.Administration.color, top = m.z + 2.7;

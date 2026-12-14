@@ -27,7 +27,8 @@ code { font-family: var(--mono); font-size: .9em; }
 
 header, main { max-width: 1360px; margin: 0 auto; padding: 0 24px; }
 header { padding-top: 22px; }
-main { padding-bottom: 64px; }
+main { padding-bottom: 40px; }
+footer { max-width: 1360px; margin: 0 auto; padding: 0 24px 40px; color: var(--encre-2); font-size: .875rem; }
 .solo { padding-top: 64px; }
 
 .brand { font-size: 1.75rem; font-weight: 700; letter-spacing: -.03em; line-height: 1.2; }
@@ -430,13 +431,17 @@ th.num + th:not(.num), td.num + td:not(.num) { padding-left: 22px; }
 .scene-wait { position: absolute; left: 50%; bottom: 18px; margin: 0; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 8px 18px; border-radius: 16px; text-align: center; background: rgb(0 0 0 / .78); color: #fff; font-size: .875rem; pointer-events: none; }
 .scene-tags { position: absolute; inset: 0; pointer-events: none; }
 .scene-tags span { position: absolute; left: 0; top: 0; visibility: hidden; white-space: nowrap; padding: 3px 10px; border-radius: 10px; background: rgb(0 0 0 / .82); color: #fff; font-size: .8125rem; font-weight: 600; }
-.scene-tags .dock { padding: 1px 6px; background: var(--accent); color: var(--noir); font-size: .75rem; }
+.scene-tags .dock { padding: 0 3px; border-radius: 6px; background: var(--accent); color: var(--noir); font-size: .6875rem; letter-spacing: -.02em; }
 .scene > .note { padding: 12px 8px 2px; font-size: .8125rem; max-width: none; }
 @media (max-width: 620px) { .scene-view { height: min(62vh, 96vw); min-height: 290px; } .scene-tags span { font-size: .625rem; padding: 1px 6px; } .scene-tags .dock { font-size: .5625rem; padding: 0 4px; } }
 
 /* option convoyeurs : un cadre en pointillé, pour la séparer des chiffres de l'offre */
 .tile.option { background: none; border: 1.5px dashed rgb(255 255 255 / .28); }
 .option .tile-head .link { padding: 0; }
-.option-warning { margin: 18px 0 0; padding: 12px 16px; border-radius: 14px; background: rgb(232 102 46 / .16); color: var(--encre); font-size: .9375rem; line-height: 1.5; }
+.option-lines .detail { grid-column: 1 / -1; font-size: .9375rem; color: var(--encre); margin-top: 2px; }
+.report { max-width: 72ch; font-size: .9375rem; line-height: 1.55; }
+.report p, .report ul { margin: 0 0 12px; }
+.report ul { padding-left: 20px; list-style: disc; }
+.option-warning { margin: 18px 0 14px; padding: 12px 16px; border-radius: 14px; background: rgb(232 102 46 / .16); color: var(--encre); font-size: .9375rem; line-height: 1.5; }
 .scene-option { margin: 12px 0 0; padding: 12px 16px; border: 1.5px dashed rgb(255 255 255 / .28); border-radius: 14px; font-size: .875rem; line-height: 1.5; color: var(--encre-2); }
 .scene-option strong { color: var(--encre); }

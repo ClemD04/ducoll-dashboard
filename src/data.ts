@@ -21,17 +21,19 @@ export interface Data {
   flows: Record<"trucks_in" | "trucks_out" | "pallets_in" | "bulk_boxes_in" | "homogeneous_out" | "picked_boxes_out", Num[]> & { source: string };
   tasks: Task[]; staff: Staff[]; staffTotal: number; staffHours: number;
   opening: Record<"days" | "hours_per_day" | "people_avg" | "people_peak" | "staff" | "work_hours" | "forklifts", Fact>;
-  /** Intérimaires des mois de pointe, en plus de l'équipe permanente. */
-  temps: { hours: Fact; cost: Fact; monthly_needed: Num[]; monthly_temps: Num[]; source: string };
+  /** Mois de pointe : manutentionnaires prêtés par nos autres sites, en plus de l'équipe permanente. */
+  pool: { hours: Fact; cost: Fact; monthly_needed: Num[]; monthly_pool: Num[]; source: string };
+  /** Les tapis servent les références de classe A. Les chariots servent toutes les autres. */
+  picking: { belt_boxes: Fact; belt_references: Fact; belt_share: Fact; tiers: { tier: string; references: Num; boxes: Num; method: string }[]; source: string };
   timetable: { activity: string; start: number; end: number; hours: Num }[];
   promise: { days: number; kind: string; share: number }[];
   equipment: Equipment[];
   inventory: { name: string; quantity: number; price: number; cost: number }[];
   forklift: { model: string; price: number; hours: number; count: number; yearly_price: Num; onboard: Num; battery: Num; maintenance: Num; per_unit: Num; cost: Num; source: string };
   systems: { name: string; cost: number; counted: boolean }[];
-  costs: Record<"personnel" | "equipment_inventory" | "forklifts" | "systems" | "rent" | "temps" | "resale" | "total" | "price" | "overhead" | "ebit" | "overhead_share" | "ebit_share" | "markup" | "per_outbound_pallet", Fact>;
+  costs: Record<"personnel" | "equipment_inventory" | "forklifts" | "systems" | "rent" | "pool" | "resale" | "total" | "price" | "overhead" | "ebit" | "overhead_share" | "ebit_share" | "markup" | "per_outbound_pallet", Fact>;
   footprint: { standard: Surface; tall: Surface; selected: string | null; rent_per_m2: Fact; source: string };
-  quays: Record<"needed" | "trucks_design_day" | "reception_hours" | "dock_hours" | "area", Fact>;
+  quays: Record<"needed" | "inbound" | "outbound" | "lane" | "pitch" | "trucks_design_day" | "reception_hours" | "dock_hours" | "area", Fact>;
   storage: Record<"pallet_width" | "pallet_length" | "pallet_height" | "mass_pallets" | "mass_area" | "yard_eur" | "yard_wide" | "yard_per_stack", Fact>;
   network: { department: string; hours: number; population: number }[];
   networkStats: { mean_hours: number; population: number; farthest: { department: string; hours: number }; source: string };
@@ -46,12 +48,13 @@ export interface Belts {
   count: number; items: { id: string; x_center: number; y0: number; y1: number; width: number }[];
   collector: { path: [number, number][]; width: number; end_station: { x: number; y: number } };
 }
-/** Les convoyeurs télescopiques du plan v3 : une option, masquée au départ. */
-export interface Telescopic { count: number; items: { id: string; door: string; x_center: number; y_trailer_end: number; y_head: number; width: number }[] }
+/** Les convoyeurs télescopiques : une option, masquée au départ. Leur place vient de la porte, dans le plan en cours. */
+export interface Telescopic { items: { id: string; door: string; width: number }[] }
 /** Une idée à étudier, hors de l'offre : ses chiffres ne se mélangent jamais à ceux du cas de base. */
 export interface TelescopicOption {
-  scene: Telescopic; count: number; price: number; time_saved: number; bulk_boxes: number; equipment: number; saving: number;
-  range: { price: number; saving: number }[]; handlers: { base: Num; option: number }; limits: { time: Num; price: number }; belts_saving: Num; source: string;
+  scene: Telescopic; count: number; price: number; equipment: number; saving: number; cases: { price: number; saving: number }[]; handlers: { base: Num; option: number }; source: string;
+  /** Le texte de l'équipe : les lignes de l'encadré et la section du rapport. */
+  text: { title: string | null; warning: string | null; note: string | null; lines: { label: string; text: string }[]; report: string[] };
 }
 
 interface Rect { x0: number; y0: number; x1: number; y1: number }
@@ -116,6 +119,7 @@ export const compact = (v: number) =>
 /** Valeur suivie de son unité : le signe % est collé, les autres unités sont séparées. */
 export const withUnit = (v: string, unit: string) => (unit === "%" ? `${v}%` : `${v} ${unit}`);
 export const hour = (h: number) => `${String(h).padStart(2, "0")}:00`;
+export const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 export const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 export const sum = (a: Num[]) => a.reduce<number>((s, v) => s + (v ?? 0), 0);
 
@@ -133,6 +137,9 @@ const CLEAR: Record<string, string> = {
   "Electric Pallet Jack": "Electric pallet jack",
   "Stretch Wrapper": "Stretch wrapper",
   "Nacelle": "Aerial work platform",
+  "Box picking <10 kg with trolley and one pallet": "Box picking under 10 kg, with a trolley",
+  "Box picking 10–20 kg with trolley and one pallet": "Box picking 10 to 20 kg, with a trolley",
+  "Box picking >20 kg with trolley and one pallet": "Box picking over 20 kg, with a trolley",
   "Mop Machine": "Floor scrubber",
   "Pallet Swapper": "Pallet swapper",
   "Belt conveyor – picking per order": "Picking belt",

@@ -6,17 +6,17 @@
     { "id": "order_accuracy", "name": "Order accuracy", "definition": "% of order lines shipped without error", "op": "≥", "target": 99.5, "unit": "%", "basis": "Final scan and delivery notes" },
     { "id": "stock_accuracy", "name": "Stock accuracy", "definition": "% of locations matching the quarterly stock count", "op": "≥", "target": 99, "unit": "%", "basis": "Joint stock count" },
     { "id": "dock_to_stock", "name": "Dock-to-stock time", "definition": "Hours from unloading to put-away", "op": "≤", "target": 4, "unit": "h", "basis": "Reception in the morning" },
-    { "id": "picking", "name": "Picking productivity", "definition": "Boxes picked per picker-hour", "op": "≥", "target": 46, "unit": "boxes/h", "basis": "Model (picker hours)" },
+    { "id": "picking", "name": "Picking productivity", "definition": "Boxes picked per picker-hour", "op": "≥", "target": 42, "unit": "boxes/h", "basis": "Model (packer hours)" },
     { "id": "ean", "name": "EAN non-compliance rate", "definition": "% of received boxes relabelled", "op": null, "target": null, "unit": "%", "basis": "Monitored, no target" },
     { "id": "destroyed", "name": "Damaged / destroyed stock", "definition": "Pallets destroyed per month", "op": "≤", "target": 20, "unit": "pallets/month", "basis": "Model volume" },
-    { "id": "trucks_per_quay", "name": "Trucks per quay per day", "definition": "Inbound and outbound trucks ÷ quays ÷ opening days", "op": "≈", "target": 2.1, "unit": "trucks", "basis": "Model volume" }
+    { "id": "trucks_per_quay", "name": "Trucks per quay per day", "definition": "Inbound and outbound trucks ÷ quays ÷ opening days", "op": "≈", "target": 1.8, "unit": "trucks", "basis": "Model volume" }
   ],
   "demo": {
     "month": "November",
-    "values": { "otd3": 99.0, "otd5": 99.4, "order_accuracy": 99.7, "stock_accuracy": 98.6, "dock_to_stock": 3.2, "picking": 47, "ean": 3.8, "destroyed": 17 },
+    "values": { "otd3": 99.0, "otd5": 99.4, "order_accuracy": 99.7, "stock_accuracy": 98.6, "dock_to_stock": 3.2, "picking": 43, "ean": 3.8, "destroyed": 17 },
     "series": {
       "otd3": [98.6, 98.4, 97.2, 98.2, 98.5, 98.6, 97.7, 98.3, 98.0, 98.1, 99.0, 98.1],
-      "picking": [46.0, 46.4, 45.6, 44.8, 45.4, 44.6, 46.1, 47.9, 45.3, 45.1, 46.7, 46.5]
+      "picking": [42.6, 43.0, 42.2, 41.4, 42.0, 41.3, 42.7, 44.3, 41.9, 41.8, 43.2, 43.0]
     }
   }
 }

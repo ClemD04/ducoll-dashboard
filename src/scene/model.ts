@@ -78,6 +78,12 @@ export function rackSteel(l: Layout) {
   return { posts, beams, braces };
 }
 
+/** Les allées entre deux rangées de picking qui n'ont pas de tapis : on y prépare les commandes au chariot. */
+export function trolleyAisles(l: Layout) {
+  const ground = l.racks.rows.filter((r) => r.ground_level.startsWith("picking"));
+  return l.racks.aisles.filter((a) => ground.some((r) => Math.abs(r.x1 - a.x0) < 0.1) && ground.some((r) => Math.abs(r.x0 - a.x1) < 0.1) && !l.conveyors.belt_modules.items.some((b) => b.x_center > a.x0 && b.x_center < a.x1));
+}
+
 /** Le stock au pic. Une place qui touche un poteau est perdue : elle reste vide et elle est comptée. */
 export function stock(l: Layout, size: PalletSize, f = frame(l)) {
   const r = l.racks, m = l.mass_storage, lost = { racks: 0, picking: 0, mass: 0 };

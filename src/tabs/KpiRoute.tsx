@@ -80,7 +80,7 @@ function meaning(k: Kpi, d: Data): Meaning | null {
       const w = d.timetable.find((r) => /reception window/i.test(r.activity));
       return t == null || !w ? null : { title: `The last pallet is in stock by ${hour(w.end + t)}`, text: `Reception runs from ${hour(w.start)} to ${hour(w.end)}. Move the unloading time to see the limit.`, view: <Delay hours={t} from={w.start} to={w.end} /> };
     }
-    case "picking": return t == null ? null : { title: `One box every ${num(3600 / t)} seconds`, text: `${num(t)} boxes, one picker, one hour.${i.boxes_picked.value == null ? "" : ` The site picks ${num(i.boxes_picked.value)} boxes a year this way.`}`, view: <Units total={t} fill={t} cols={Math.ceil(t / 3)} beat={70} label={`${t} boxes`} /> };
+    case "picking": return t == null ? null : { title: `One box every ${num(3600 / t)} seconds`, text: `${num(t)} boxes, one picker, one hour.${i.boxes_picked.value == null ? "" : ` The model picks ${num(i.boxes_picked.value)} boxes a year in ${num(d.staff.find((q) => q.id === "picker")?.hours)} hours, or ${num(base, 1)} an hour.`}`, view: <Units total={t} fill={t} cols={Math.ceil(t / 3)} beat={70} label={`${t} boxes`} /> };
     case "destroyed": return t == null || base == null ? null : {
       title: `${num(t - base, 1)} pallet of margin a month`, text: `${num(t)} places, one per pallet. The model fills ${num(base, 1)} of them.${i.inbound_pallets.value == null ? "" : ` About ${num(i.inbound_pallets.value / 12)} pallets come in each month.`}`,
       view: <Units total={t} fill={base} cols={t / 2} beat={40} label={`${num(base, 1)} of ${t} filled`} />,

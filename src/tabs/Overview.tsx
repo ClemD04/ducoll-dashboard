@@ -10,7 +10,7 @@ export function Overview({ data: d, layout }: { data: Data; layout: Layout }) {
   const up = inbound(d), down = outbound(d), parts = costParts(d), total = c.total.value ?? 0;
   return (
     <>
-      <h1>A {num(area)} m² warehouse, {num(d.quays.needed.value)} docks and {num(d.staffTotal)} permanent employees to ship {num(i.outbound_pallets.value)} pallets a year</h1>
+      <h1>{num(need)} m² in a {num(area)} m² cell, {num(d.quays.needed.value)} docks and {num(d.staffTotal)} permanent employees to ship {num(i.outbound_pallets.value)} pallets a year</h1>
       <div className="bento">
         <Tile title="Pallets shipped per year" span={8} hue="blue" action={<Legend series={[{ name: "Received on pallets, homogeneous", color: up[0].color }, { name: "Palletized bulk, mixed", color: up[1].color }]} />} source={`Inputs for the totals, ${d.flows.source} for the months`}>
           <div className="hero-line">
@@ -30,20 +30,20 @@ export function Overview({ data: d, layout }: { data: Data; layout: Layout }) {
           <p className="big">{eur(c.per_outbound_pallet.value, 2)}</p>
           <p className="note">{eur(total)} ÷ {num(i.outbound_pallets.value)} pallets</p>
         </Tile>
-        <Tile title="Area needed" span={3} className="kpi">
+        <Tile title="Building area" span={3} className="kpi">
           <p className="big">{num(need)} <small>m²</small></p>
           <p className="note">{pct(need / area)} of a {num(area)} m² cell</p>
           <Ticks share={need / area} />
         </Tile>
         <Tile title="Permanent employees" span={3} className="kpi">
           <p className="big">{num(d.staffTotal)}</p>
-          <p className="note">One line per person, by role. Temporary staff add about {num(d.temps.hours.value)} h per year.</p>
+          <p className="note">One line per person, by role. In peak months, handlers lent by our other sites add about {num(d.pool.hours.value)} h per year.</p>
           <Crew staff={d.staff} />
           <Legend series={d.staff.map((s, i) => ({ name: s.label, color: MIX[i % MIX.length] }))} />
         </Tile>
         <Tile title="Docks" span={3} className="kpi">
           <p className="big">{num(d.quays.needed.value)}</p>
-          <p className="note">{num(sum([i.inbound_trucks.value, i.outbound_trucks.value]))} trucks per year. All docks are shared: reception in the morning, shipping in the afternoon.</p>
+          <p className="note">{num(sum([i.inbound_trucks.value, i.outbound_trucks.value]))} trucks per year. All docks are shared: reception in the morning, shipping in the afternoon. One door every {num(d.quays.pitch.value, 1)} m, with a {num(d.quays.lane.value, 1)} m lane behind it.</p>
           <div className="doors" aria-hidden="true">{layout.dock_doors.map((x) => <i key={x.id} />)}</div>
         </Tile>
 

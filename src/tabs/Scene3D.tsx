@@ -15,7 +15,7 @@ class Fallback extends Component<{ children: ReactNode }, { failed: boolean }> {
 }
 
 export function Scene3D({ data: d, layout: l }: { data: Data; layout: Layout }) {
-  const s = d.storage, m = l.mass_storage, b = l.building, need = l.needs_at_peak;
+  const s = d.storage, m = l.mass_storage, b = l.building, need = l.needs_at_peak, lane = l.zones.find((z) => z.id === "quays")!;
   const { pallet_width: w, pallet_length: len, pallet_height: h, yard_eur: eur, yard_wide: wide, yard_per_stack: stack } = s, { boxes_per_pallet: boxes, boxes_per_mixed_pallet: mixed } = d.inputs;
   const size = useMemo((): Goods | null => (w.value && len.value && h.value && boxes.value && mixed.value && eur.value && wide.value && stack.value
     ? { w: w.value, l: len.value, h: h.value, boxes: boxes.value, mixed: mixed.value, yard: { eur: eur.value, wide: wide.value, stack: stack.value } } : null),
@@ -44,8 +44,10 @@ export function Scene3D({ data: d, layout: l }: { data: Data; layout: Layout }) 
       <Tile title="Dimensions" span={12} source={`${d.meta.layout}, Forklift Cost Calculator for the trucks`}>
         <Facts cols items={[
           { label: "Building", value: `${num(b.width_x)} × ${num(b.depth_y)} m`, detail: `${num(b.clear_height_m)} m clear height` },
-          { label: "Dock doors", value: num(l.dock_doors.length), detail: "shared by reception and shipping" },
-          { label: "Picking belts", value: num(l.conveyors.belt_modules.count), detail: "one picker per belt" },
+          { label: "Dock doors", value: num(l.dock_doors.length), detail: `one every ${num(l.dock_doors[1].x_center - l.dock_doors[0].x_center, 1)} m, shared by reception and shipping` },
+          { label: "Dock lanes", value: `${num(lane.y1 - lane.y0, 1)} m`, detail: "behind each door" },
+          { label: "Fire exits", value: num(l.fire_exits.length) },
+          { label: "Picking belts", value: num(l.conveyors.belt_modules.count), detail: "one picker per belt, tier A references only" },
           { label: "Reach trucks", value: num(d.forklift.count), detail: d.forklift.model.replace(/ \(.*/, "") },
           { label: "Racks", value: `${l.racks.rows.length} rows of ${l.racks.bays_per_row} bays`, detail: `${l.racks.levels} levels, ${num(l.racks.capacity_positions)} positions` },
           { label: "Mass storage", value: `${num(sum(m.lane_blocks.map((x) => x.lanes)))} lanes`, detail: `${m.lane_depth_pallets} pallets deep, ${m.stack_height} high` },

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { ACCENT, ACTIVITIES, clear, eur, hour, MIX, num, type Activity, type Data } from "../data";
-import { DataDetails, Exhibit, Pills, Table, TabChecks, Tile } from "../ui";
+import { ACCENT, ACTIVITIES, clear, eur, hour, MIX, num, pct, type Activity, type Data } from "../data";
+import { DataDetails, Exhibit, fact, Facts, Pills, Table, TabChecks, Tile } from "../ui";
 
 const LANES: { id: string; act: Activity; label: string }[] = [
   { id: "2a", act: "Receiving", label: "Reception" }, { id: "2b", act: "Storage", label: "Storage" },
@@ -11,6 +11,8 @@ const lineColor = (a: string) =>
   /reception|unloading/i.test(a) ? ACTIVITIES.Receiving.color : /replenish/i.test(a) ? ACTIVITIES.Storage.color
   : /picking/i.test(a) ? ACTIVITIES.Preparation.color : /shipping/i.test(a) ? ACTIVITIES.Shipping.color
   : /office/i.test(a) ? ACTIVITIES.Administration.color : /morning/i.test(a) ? MIX[2] : /afternoon/i.test(a) ? MIX[1] : ACCENT;
+
+const METHOD: Record<string, string> = { "Belt conveyor (rack refs); trolley (cans)": "Belt for rack references, trolley for cans" };
 
 function Gantt({ rows }: { rows: Data["timetable"] }) {
   const from = Math.min(...rows.map((r) => r.start)), to = Math.max(...rows.map((r) => r.end)), n = to - from;
@@ -37,7 +39,7 @@ export function Operations({ data: d }: { data: Data }) {
   const [lane, setLane] = useState(LANES[0]);
   const tasks = d.tasks.filter((t) => t.activity === lane.act);
   const hours = tasks.reduce((s, t) => s + t.hours, 0), cost = tasks.reduce((s, t) => s + (t.cost ?? 0), 0);
-  const open = d.timetable[0];
+  const open = d.timetable[0], p = d.picking, belts = d.equipment.find((e) => e.name.startsWith("Belt conveyor"));
   return (
     <>
       <h1>Reception in the morning, shipping in the afternoon, on the same {num(d.quays.needed.value)} docks</h1>
@@ -45,6 +47,7 @@ export function Operations({ data: d }: { data: Data }) {
       <Tile title="Daily schedule" span={12} source="Timetable"
         note={`Monday to Friday, ${hour(open.start)} to ${hour(open.end)}. The two shifts overlap for one hour to hand over.`}>
         <Gantt rows={d.timetable} />
+        <DataDetails label="Show the report diagram"><Exhibit {...d.exhibits["6b"]} alt="Daily timetable, Monday to Friday" /></DataDetails>
       </Tile>
       <Tile title="Process by activity" span={12} hue={ACTIVITIES[lane.act].hue} action={
         <Pills label="Choose an activity" value={lane.id} onChange={(id) => setLane(LANES.find((l) => l.id === id)!)}
@@ -66,6 +69,20 @@ export function Operations({ data: d }: { data: Data }) {
           ]} />
         </DataDetails>
         <p className="source">Source: Chosen Tasks, Personnel Cost Calculator. Tasks grouped by activity from Key Task Info and exhibits 2a to 2d.</p>
+      </Tile>
+      <Tile title="Order picking: belts for tier A, trolleys for the rest" span={12} hue="amber" source={p.source}
+        note="Tier A is the small group of references picked most often. The belts serve the tier A references stored in racks. Cans and all other references are picked with trolleys. The split is our assumption: the case gives no figures per reference.">
+        <div className="duo">
+          <Facts items={[
+            fact("Boxes picked per year", d.inputs.boxes_picked, num),
+            fact("On the belts", p.belt_boxes, num, `${pct(p.belt_share.value ?? 0)} of the boxes, ${num(p.belt_references.value)} references, ${num(belts?.units)} belts`),
+            { label: "With trolleys", value: num(d.inputs.boxes_picked.value == null || p.belt_boxes.value == null ? null : d.inputs.boxes_picked.value - p.belt_boxes.value), detail: "all other references" },
+          ]} />
+          <Table rows={p.tiers} cols={[
+            { head: "Tier", cell: (t) => t.tier }, { head: "References", num: true, cell: (t) => pct(t.references ?? 0) }, { head: "Boxes picked", num: true, cell: (t) => pct(t.boxes ?? 0) },
+            { head: "Method", cell: (t) => METHOD[t.method] ?? t.method },
+          ]} />
+        </div>
       </Tile>
       <TabChecks checks={d.checks} tab="operations" />
       </div>

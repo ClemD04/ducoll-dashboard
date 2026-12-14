@@ -29,11 +29,11 @@ DASH = Path(__file__).resolve().parents[1]
 ROOT = DASH.parent
 OUT = DASH / "public" / "data"
 EXHIBITS_OUT = DASH / "public" / "exhibits"
-WORKBOOK = ROOT / "Warehouse_Project_Master_Copy_Day4.xlsm"
-LAYOUT = ROOT / "Exhibits" / "exhibit_3_layout" / "warehouse_layout_v4.json"
-# option télescopique : positions aux quais et fourchette de prix, jamais mélangées à l'offre de base
+WORKBOOK = ROOT / "Warehouse Project Master Copy.xlsm"
+LAYOUT = ROOT / "Exhibits" / "exhibit_3_layout" / "warehouse_layout_v5.json"
+# option télescopique : les convoyeurs et le texte du rapport, jamais mélangés à l'offre de base
 OPTION_LAYOUT = ROOT / "Conveyor option" / "warehouse_layout_v3.json"
-OPTION_PRICES = ROOT / "Conveyor option" / "Conveyor_common_base.xlsx"
+OPTION_TEXT = ROOT / "Conveyor option" / "Conveyor_option_report_text.md"
 EXHIBITS = {
     "1": "exhibit_1_flow/exhibit_1_flow.svg",
     "2a": "exhibit_2a_swimlane_reception/exhibit_2a_swimlane_reception_long.svg",
@@ -41,9 +41,11 @@ EXHIBITS = {
     "2c": "exhibit_2c_swimlane_preparation/exhibit_2c_swimlane_preparation_long.svg",
     "2d": "exhibit_2d_swimlane_shipping/exhibit_2d_swimlane_shipping_long.svg",
     "2e": "exhibit_2e_swimlane_administration/exhibit_2e_swimlane_administration_long.svg",
-    "3": "exhibit_3_layout/exhibit_3_layout_v4.svg",
+    "3": "exhibit_3_layout/exhibit_3_layout_v5.svg",
     "4": "exhibit_4_map/exhibit_4_map.svg",
     "5": "exhibit_5_kpi_dashboard/exhibit_5_kpi_dashboard.svg",
+    "6a": "exhibit_6a_org_chart/exhibit_6a_org_chart.svg",
+    "6b": "exhibit_6b_timetable/exhibit_6b_timetable.svg",
 }
 
 
@@ -152,61 +154,90 @@ def network(book: Book, site: str):
     return sorted(rows, key=lambda r: r["hours"])
 
 
+FLOWS = "Flow Calculator"
+
+
 def monthly(book: Book, label: str):
-    for row in book.rows("Flows C-Party"):
+    for row in book.rows(FLOWS):
         if row[0].value and norm(row[0].value).startswith(norm(label)):
             return [c.value for c in row[1:13]]
-    book.missing.append(f"Flows C-Party: {label}")
+    book.missing.append(f"{FLOWS}: {label}")
     return [None] * 12
 
 
-def temps(book: Book):
-    """Intérimaires des mois de pointe : heures de manutention par mois, et part au-delà de l'équipe permanente."""
+def peak_cover(book: Book):
+    """Manutentionnaires prêtés par les autres sites aux mois de pointe : heures par mois, et part au-delà de l'équipe permanente."""
     row = {norm(r[0].value): [c.value for c in r[2:14]] for r in book.rows("Personnel Costs") if r[0].value}
     f = lambda l: book.find("Personnel Costs", l)
+    for l in ("Handler hours needed", "Pool hours needed"):
+        if norm(l) not in row:
+            book.missing.append(f"Personnel Costs: {l}")
     return {
-        "hours": f("Temp hours per year"), "cost": f("TEMPORARY STAFF COST PER YEAR (€)"),
+        "hours": f("Pool hours per year"), "cost": f("PEAK COVER COST PER YEAR (€)"),
         "monthly_needed": row.get(norm("Handler hours needed"), [None] * 12),
-        "monthly_temps": row.get(norm("Temp hours needed"), [None] * 12), "source": "Personnel Costs",
+        "monthly_pool": row.get(norm("Pool hours needed"), [None] * 12), "source": "Personnel Costs",
     }
 
 
+def picking_split(book: Book):
+    """Classes ABC : les tapis servent les références de classe A stockées en rack, les chariots servent les autres."""
+    sheet = "References_SKU Calculator"
+    rows = [r for r in book.table(sheet, "Tier", end=lambda r: r[0] not in ("A", "B", "C"))]
+    return {"belt_boxes": book.find(sheet, "A", "F"), "belt_references": book.find("Inputs", "References on belts"),
+            "belt_share": book.find("Inputs", "Belt share of picked boxes"),
+            "tiers": [{"tier": r["Tier"], "references": r["Share of references"], "boxes": r["Share of boxes picked"], "method": r["Picking method"]} for r in rows],
+            "source": f"{sheet}, Inputs"}
+
+
+# coquille du texte source : les deux nombres sont inversés (9 900 h demandent 9 personnes, 14 100 h en demandent 12)
+TEXT_FIXES = {"which is 12 handlers instead of 9": "which is 9 handlers instead of 12"}
+
+
+def option_text(book: Book):
+    """Le texte écrit par l'équipe : les lignes de l'encadré, et la section du rapport. Il est repris tel quel."""
+    if not OPTION_TEXT.exists():
+        book.missing.append(OPTION_TEXT.name)
+        return None
+    raw = OPTION_TEXT.read_text()
+    for wrong, right in TEXT_FIXES.items():
+        raw = raw.replace(wrong, right)
+    sections = {norm(t): body.strip() for t, body in re.findall(r"^## (.+)\n([\s\S]*?)(?=^## |\Z)", raw, re.M)}
+    panel = next((v for k, v in sections.items() if k.startswith("dashboard panel")), "")
+    lines = dict(re.findall(r"^- ([^:\n]+): (.+)$", panel, re.M))
+    report = [b.strip() for b in sections.get("report section", "").split("\n\n") if b.strip()]
+    prices = re.search(r"\(([\d,]+) to ([\d,]+) EUR per conveyor\)", panel)
+    if not lines or not report or not prices:
+        book.missing.append(f"{OPTION_TEXT.name}: dashboard panel")
+        return None
+    return {"title": lines.pop("Title", None), "warning": lines.pop("Warning line", None), "note": lines.pop("Note", None),
+            "lines": [{"label": k, "text": v} for k, v in lines.items()], "report": report,
+            "prices": sorted(int(p.replace(",", "")) for p in prices.groups())}
+
+
 def telescopic_option(book: Book, staff: list[dict], layout: dict):
-    """Option télescopique, calculée avec les hypothèses de Bulk Unloading et les salaires chargés de Personnel Costs.
-    None si le plan v3 est absent : c'est lui qui donne les quais."""
-    if not OPTION_LAYOUT.exists():
+    """Option télescopique, recalculée avec les hypothèses de Bulk Unloading et les salaires chargés de Personnel Costs.
+    Le texte vient du rapport. Les convoyeurs vont aux portes du plan en cours : les coordonnées du plan v3 sont ignorées."""
+    text = option_text(book)
+    if not OPTION_LAYOUT.exists() or not text:
         return None
     b = lambda l, **k: book.find("Bulk Unloading", l, **k)["value"]
-    handler, picker = (next(s for s in staff if s["id"] == i) for i in ("handler", "picker"))
+    handler = next(s for s in staff if s["id"] == "handler")
     per_person = book.find("Personnel Costs", "Manual Laborer", "C")["value"]
     hours, cut, price = b("Handler hours / year"), b("Time saved by the telescopic conveyor (% of task time)"), b("Price of one telescopic conveyor, installed (€)")
     life, upkeep, crew = b("Depreciation period (years)"), b("Maintenance + energy (% of price / year)"), b("Handlers per telescopic conveyor (one dock)")
-    boxes = b("Bulk boxes received / year (today)")
     if None in (hours, cut, price, life, upkeep, crew, per_person, handler["salary"]):
         return None
     wage, rate = handler["salary"] / per_person, 1 / life + upkeep
-    count = lambda c: math.ceil(math.ceil(hours * (1 - c) / per_person) / crew)
-    net = lambda c, p: hours * c * wage - count(c) * p * rate
-    n = count(cut)
-    prices = []
-    if OPTION_PRICES.exists():
-        ws = openpyxl.load_workbook(OPTION_PRICES, data_only=True, read_only=True)["Bulk unloading"]
-        rows = [r[0] for r in ws.iter_rows(values_only=True)]
-        at = next((i for i, v in enumerate(rows) if isinstance(v, str) and v.startswith("SENSITIVITY")), None)
-        prices = [v for v in rows[at + 1:] if is_num(v)] if at is not None else []
-    people = math.ceil((handler["hours"] - hours * cut) / per_person)
-    # les tapis de picking, eux, sont déjà dans l'offre : ce qu'ils rapportent une fois payés
-    sc = lambda l: book.find("Strategic Choices", l)["value"]
-    saved, belt = sc("Picking hours saved per year"), sc("Conveyor cost (€/yr)")
+    n = math.ceil(math.ceil(hours * (1 - cut) / per_person) / crew)
+    net = lambda p: hours * cut * wage - n * p * rate
+    doors = {d["id"] for d in layout["dock_doors"]}
+    items = [{"id": t["id"], "door": t["door"], "width": t["width"]} for t in json.loads(OPTION_LAYOUT.read_text())["conveyors"]["telescopic"]["items"] if t["door"] in doors]
     return {
-        "scene": json.loads(OPTION_LAYOUT.read_text())["conveyors"]["telescopic"],
-        "count": n, "price": price, "time_saved": cut, "bulk_boxes": boxes,
-        "equipment": n * price * rate, "saving": net(cut, price),
-        "range": [{"price": p, "saving": net(cut, p)} for p in (min(prices), max(prices))] if prices else [],
-        "handlers": {"base": handler["employees"], "option": people},
-        "limits": {"price": hours * cut * wage / (n * rate), "time": next((c / 1000 for c in range(1, 1000) if net(c / 1000, price) >= 0 and c / 1000 <= cut and all(net(x / 1000, price) >= 0 for x in range(c, int(cut * 1000) + 1))), None)},
-        "belts_saving": saved * picker["salary"] / per_person - belt if saved is not None and belt is not None and picker["salary"] else None,
-        "source": "Bulk Unloading, Personnel Costs (wages with employer charges), Conveyor_common_base.xlsx for the price range",
+        "scene": {"items": items}, "text": {k: v for k, v in text.items() if k != "prices"}, "count": n, "price": price,
+        "equipment": n * price * rate, "saving": net(price),
+        "cases": [{"price": p, "saving": net(p)} for p in sorted({*text["prices"], price})],
+        "handlers": {"base": handler["employees"], "option": math.ceil((handler["hours"] - hours * cut) / per_person)},
+        "source": f"{OPTION_TEXT.name}. Results recalculated from Bulk Unloading and Personnel Costs",
     }
 
 
@@ -289,7 +320,7 @@ def main() -> None:
         "days": oh("Opening days per year", prefix=True),
         "hours_per_day": oh("Daily opening hours"),
         "people_avg": oh("People per shift – average day (permanent)"),
-        "people_peak": oh("People per shift – busiest day (incl. temps)"),
+        "people_peak": oh("People per shift – busiest day (incl. pooled staff)"),
         "staff": oh("Permanent operational staff (people)"),
         "work_hours": oh("Hours of work per year"),
         "forklifts": oh("Forklifts needed", prefix=True),
@@ -324,13 +355,13 @@ def main() -> None:
     # --- coûts
     tc = lambda l: f("Task Costs", l)
     pr = lambda l, **k: f("Pricing", l, **k)
-    temp = temps(book)
+    pool = peak_cover(book)
     total = f("Total Cost", "Total Cost")
     costs = {
         "personnel": tc("Personnel Costs"), "consumables": f("Equipment & Inventory Costs", "Total Equipment & Inventory/Yr"),
         "equipment_inventory": tc("Equipment & Inventory Costs"), "forklifts": tc("Forklift Costs"),
         "systems": tc("Systems Costs"), "rent": f("Total Cost", "Footprint Cost"), "total": total,
-        "temps": tc("Temporary staff (peak months)"), "resale": tc("Pallet resale credit (freed 100x120)"),
+        "pool": tc("Peak cover (pooled staff)"), "resale": tc("Pallet resale credit (freed 100x120)"),
         "price": pr("PRICE – revenue (€/yr)"), "overhead": pr("Overhead (€/yr)"), "ebit": pr("EBIT (€/yr)"),
         "overhead_share": pr("Overhead share"), "ebit_share": pr("EBIT target"), "markup": pr("Markup on cost"),
         "per_outbound_pallet": derived(div(total["value"], inputs["outbound_pallets"]["value"]),
@@ -350,18 +381,19 @@ def main() -> None:
         footprint[k]["total"] = sum(parts) if all(p is not None for p in parts) else None
     q = lambda l, **k: f("Quay Size Calculator", l, **k)
     # les portes sont partagées : réception le matin, expédition l'après-midi
-    quays = {"needed": q("Quays Needed"), "trucks_design_day": q("1st Standard Dev Trucks/Day Peak", prefix=True),
+    quays_in, quays_out = q("Quays Needed Inbound", prefix=True), q("Quays Needed Outbound")
+    quays = {"needed": max((quays_in, quays_out), key=lambda x: x["value"] or 0), "inbound": quays_in, "outbound": quays_out,
+             "trucks_design_day": q("1st Standard Dev Inbound Trucks/Day Peak", prefix=True),
+             "lane": q("Length of Quay (M)"), "pitch": inp("Dock door pitch, centre to centre", prefix=True),
              "reception_hours": q("Supplier Reception Hours/Day"), "dock_hours": q("Dock time/inbound truck"),
              "area": q("Total Quay Area Needed (M2)")}
 
     sp = lambda l: f("Storage or Picking Calc", l)
-    # Day 4 n'a plus de feuille Pallet Dimensions : les cotes viennent du plan, qui cite l'étude de cas
-    cotes = re.search(r"(\d+)x(\d+).*?([\d.]+) m high", layout["racks"]["pallet"])
-    if not cotes:
-        book.missing.append(f"{LAYOUT.name}: pallet size")
-    pd = lambda i, unit: {"value": float(cotes[i]) / unit if cotes else None, "source": LAYOUT.name}
-    storage = {"pallet_width": pd(1, 100), "pallet_length": pd(2, 100), "pallet_height": pd(3, 1),
-               "mass_pallets": sp("Pallet locations in mass storage (cans)"), "mass_area": sp("Mass storage footprint per pallet (m²)")}
+    # la feuille appelle « Length » le petit côté de la palette : on prend le petit et le grand
+    side = [f("Pallet Dimensions", l) for l in ("Length", "Width")]
+    side = sorted(side, key=lambda x: x["value"]) if all(x["value"] is not None for x in side) else side
+    storage = {"pallet_width": side[0], "pallet_length": side[1], "pallet_height": f("Pallet Dimensions", "Height"),
+               "mass_pallets": sp("Total Pallets Mass Storage"), "mass_area": sp("Mass Storage Footprint/Pallet (M2)")}
     # cour à palettes : stock de palettes vides, palettes 100×120 en trop, et nombre de palettes par pile (lu dans le libellé)
     sheet = "Admin & Spec Areas Calc"
     storage |= {"yard_eur": f(sheet, "Pallets on Hand"), "yard_wide": f(sheet, "Excess 100x120 for resale"), "yard_per_stack": {"value": None, "source": sheet}}
@@ -464,6 +496,9 @@ def main() -> None:
         ("pallets per truck", ops["pallets_per_inbound_truck"], inputs["pallets_per_truck"]["value"], 0.5),
         ("dock doors", len(layout["dock_doors"]), quays["needed"]["value"], 0.5),
         ("forklifts", eq["reach_trucks"]["count"], forklift["count"], 0.5),
+        ("dock door pitch (m)", layout["dock_doors"][1]["x_center"] - layout["dock_doors"][0]["x_center"], quays["pitch"]["value"], 0.01),
+        ("dock lane length (m)", next(z["y1"] - z["y0"] for z in layout["zones"] if z["id"] == "quays"), quays["lane"]["value"], 0.01),
+        ("pallet jacks", eq["manual_pallet_jacks"]["count"], next((e["units"] for e in equipment if e["name"].startswith("Pallet Jack")), None), 0.5),
         ("employees", layout["staff"]["total"], total_staff, 0.5),
         ("picking belts", layout["conveyors"]["belt_modules"]["count"], sum(e["units"] for e in equipment if re.search("belt conveyor", e["name"], re.I)), 0.5),
         ("can pallets at peak", layout["needs_at_peak"]["cans_mass"], storage["mass_pallets"]["value"], 0.5),
@@ -472,7 +507,7 @@ def main() -> None:
         if xl is not None and abs(plan - xl) > tol:
             check("overview", "ecart", f"Layout and workbook differ: {label}",
                   f"{plan:,.10g} in the layout file, {xl:,.10g} in the workbook.", LAYOUT.name)
-    s_cost = sum(v["value"] or 0 for k, v in costs.items() if k in ("personnel", "temps", "equipment_inventory", "forklifts", "systems", "rent", "resale"))
+    s_cost = sum(v["value"] or 0 for k, v in costs.items() if k in ("personnel", "pool", "equipment_inventory", "forklifts", "systems", "rent", "resale"))
     if total["value"] and abs(s_cost - total["value"]) > 1:
         check("costs", "ecart", "The cost items do not add up to the total cost",
               f"Sum €{n0(s_cost)}, total €{n0(total['value'])}.", "Task Costs / Total Cost")
@@ -483,12 +518,20 @@ def main() -> None:
     room, need = layout["racks"]["aisle_width"] - max(b["width"] for b in belts), eq["reach_trucks"]["aisle_needed_m"]
     if crossing:
         check("overview", "ecart", "The picking belts close the main aisle",
-              f"In the layout, belts {', '.join(crossing)} cross the main aisle and no height is given. At floor level, reach trucks can only go "
-              "from the west racks to the east side by the rear aisle."
+              f"In the layout, belts {', '.join(crossing)} enter the main aisle and no height is given. At floor level, reach trucks go from the west racks "
+              "to the east side by the rear aisle, or around the end of the collector belt."
               + (f" They also need {need} m and do not fit beside a belt, so they cannot refill these {len(crossing)} picking aisles." if room < need else ""),
               LAYOUT.name)
 
+    walk = inp("Pick aisle width per belt module (m)")["value"]
+    if walk and abs(walk - layout["racks"]["aisle_width"]) > 0.05:
+        check("overview", "ecart", f"Belt picking aisles: {walk:g} m or {layout['racks']['aisle_width']:g} m",
+              f"The workbook counts {walk:g} m, for pedestrians only. The layout keeps {layout['racks']['aisle_width']:g} m, the reach truck aisle.", f"Inputs / {LAYOUT.name}")
+
     conveyors = telescopic_option(book, staff, layout)
+    shown = f("Conveyor Conclusion", "Net saving today (€ / year)", "C")["value"]
+    if conveyors and shown is not None and abs(shown - conveyors["saving"]) > 1:
+        check("costs", "ecart", "Telescopic option: two results", f"Conveyor Conclusion gives €{n0(shown)} a year, our calculation €{n0(conveyors['saving'])}.", "Conveyor Conclusion / Bulk Unloading")
 
     # --- exhibits
     EXHIBITS_OUT.mkdir(parents=True, exist_ok=True)
@@ -512,13 +555,13 @@ def main() -> None:
         },
         "inputs": inputs,
         "flows": {
-            "trucks_in": monthly(book, "Trucks received"), "trucks_out": monthly(book, "Trucks for expedition"),
-            "pallets_in": monthly(book, "Pallets of boxes received"), "bulk_boxes_in": monthly(book, "Bulk boxes received"),
-            "homogeneous_out": monthly(book, "Homogeneous pallets for expedition"),
-            "picked_boxes_out": monthly(book, "Palletized (mixed) boxes for expedition"), "source": "Flows C-Party",
+            "trucks_in": monthly(book, "Nbr of trucks received"), "trucks_out": monthly(book, "Nbr of trucks for expedition"),
+            "pallets_in": monthly(book, "Nbr of paletts of boxes received"), "bulk_boxes_in": monthly(book, "Nbr of bulk boxes received"),
+            "homogeneous_out": monthly(book, "Nbr of homegeneous palettes for expedition"),
+            "picked_boxes_out": monthly(book, "Nbr of palettized boxes for expedition"), "source": FLOWS,
         },
         "tasks": tasks, "staff": staff, "staffTotal": total_staff, "staffHours": total_hours,
-        "opening": opening, "temps": temp, "timetable": planning, "promise": promise(book),
+        "opening": opening, "pool": pool, "picking": picking_split(book), "timetable": planning, "promise": promise(book),
         "equipment": equipment, "inventory": inventory, "forklift": forklift, "systems": systems,
         "costs": costs, "footprint": footprint, "quays": quays, "storage": storage,
         "network": net, "networkStats": net_stats, "kpi": kpi, "checks": checks, "exhibits": exhibits,

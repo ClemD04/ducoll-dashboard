@@ -1,11 +1,11 @@
 import { clear, eur, MIX, MONTHS_LONG, num, PAIR, pct, sum, type Data } from "../data";
 import { Crew, DotNumber, Monthly } from "../charts";
-import { fact, Facts, Table, TabChecks, Tile } from "../ui";
+import { Exhibit, fact, Facts, Table, TabChecks, Tile } from "../ui";
 
 export function Resources({ data: d }: { data: Data }) {
   const o = d.opening, f = d.forklift;
-  const t = d.temps, peak = t.monthly_needed.reduce<number>((k, v, i, a) => ((v ?? 0) > (a[k] ?? 0) ? i : k), 0);
-  const own = t.monthly_needed.map((v, i) => (v == null ? null : v - (t.monthly_temps[i] ?? 0)));
+  const t = d.pool, peak = t.monthly_needed.reduce<number>((k, v, i, a) => ((v ?? 0) > (a[k] ?? 0) ? i : k), 0);
+  const own = t.monthly_needed.map((v, i) => (v == null ? null : v - (t.monthly_pool[i] ?? 0)));
   return (
     <>
       <h1>{num(d.staffTotal)} permanent employees, {num(f.count)} forklifts and {num(sum(d.equipment.map((e) => e.units)))} pieces of equipment to run the site</h1>
@@ -18,13 +18,16 @@ export function Resources({ data: d }: { data: Data }) {
             { head: "Cost per employee", num: true, cell: (s) => eur(s.salary) }, { head: "Cost per year", num: true, cell: (s) => eur(s.cost) },
           ]} total={["Total", num(d.staffTotal), num(d.staffHours), "", eur(d.costs.personnel.value)]} />
         </Tile>
-        <Tile title="Temporary staff in peak months" span={5} source="Personnel Costs, Opening Hours"
-          note={`Handler hours per month. Temporary staff cover what the ${num(d.staff.find((s) => s.id === "handler")?.employees)} permanent handlers cannot. The busiest month is ${MONTHS_LONG[peak]}.`}>
-          <Monthly kind="stack" unit="hours" height={230} series={[{ name: "Permanent handlers", color: PAIR[0], values: own }, { name: "Temporary staff", color: PAIR[1], values: t.monthly_temps }]} />
+        <Tile title="Handlers lent by our other sites in peak months" span={5} source="Personnel Costs, Opening Hours"
+          note={`Handler hours per month. We use no agency staff: handlers from our other sites cover what the ${num(d.staff.find((s) => s.id === "handler")?.employees)} permanent handlers cannot. The busiest month is ${MONTHS_LONG[peak]}.`}>
+          <Monthly kind="stack" unit="hours" height={230} series={[{ name: "Permanent handlers", color: PAIR[0], values: own }, { name: "Lent by our other sites", color: PAIR[1], values: t.monthly_pool }]} />
           <Facts items={[
-            fact("Temporary hours per year", t.hours, (v) => (v == null ? num(v) : `about ${num(v)} h`)), fact("Temporary staff cost per year", t.cost, eur),
-            fact("People per shift, average day", o.people_avg, num, "permanent staff"), fact("People per shift, busiest day", o.people_peak, num, "temporary staff included"),
+            fact("Hours lent per year", t.hours, (v) => (v == null ? num(v) : `about ${num(v)} h`)), fact("Cost per year", t.cost, eur),
+            fact("People per shift, average day", o.people_avg, num, "permanent staff"), fact("People per shift, busiest day", o.people_peak, num, "lent handlers included"),
           ]} />
+        </Tile>
+        <Tile title="Organisation chart" span={12}>
+          <Exhibit {...d.exhibits["6a"]} alt="Organisation chart: supervisors, and the four teams they run" />
         </Tile>
         <Tile title="Reach trucks" source={f.source} span={12} hue="blue"
           note={`${num(f.count)} ${f.model.replace(/ \(.*/, "")}, for ${num(f.hours)} driving hours per year.`}>
