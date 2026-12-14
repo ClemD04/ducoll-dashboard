@@ -34,7 +34,7 @@ ROOT = DASH.parent
 OUT = DASH / "public" / "data"
 EXHIBITS_OUT = DASH / "public" / "exhibits"
 WORKBOOK = ROOT / "Warehouse Project Master Copy.xlsm"
-LAYOUT = ROOT / "Exhibits" / "exhibit_3_layout" / "warehouse_layout_v6.json"
+LAYOUT = ROOT / "Exhibits" / "exhibit_3_layout" / "warehouse_layout_v7.json"
 # option télescopique : les convoyeurs et le texte du rapport, jamais mélangés à l'offre de base
 OPTION_LAYOUT = ROOT / "Conveyor option" / "warehouse_layout_v3.json"
 OPTION_TEXT = ROOT / "Conveyor option" / "Conveyor_option_report_text.md"
@@ -45,7 +45,7 @@ EXHIBITS = {
     "2c": "exhibit_2c_swimlane_preparation/exhibit_2c_swimlane_preparation_long.svg",
     "2d": "exhibit_2d_swimlane_shipping/exhibit_2d_swimlane_shipping_long.svg",
     "2e": "exhibit_2e_swimlane_administration/exhibit_2e_swimlane_administration_long.svg",
-    "3": "exhibit_3_layout/exhibit_3_layout_v6.svg",
+    "3": "exhibit_3_layout/exhibit_3_layout_v7.svg",
     "4": "exhibit_4_map/exhibit_4_map.svg",
     "5": "exhibit_5_kpi_dashboard/exhibit_5_kpi_dashboard.svg",
     "6a": "exhibit_6a_org_chart/exhibit_6a_org_chart.svg",
@@ -236,7 +236,7 @@ def option_text(book: Book):
         raw = raw.replace(wrong, right)
     belts = book.find("Conveyor Conclusion", "Net saving today (€ / year)")["value"]
     if belts is not None:
-        raw = re.sub(r"(net saving is about |already in the base offer, about )[\d,]+( EUR per year)", lambda m: f"{m[1]}{round(belts, -2):,.0f}{m[2]}", raw)
+        raw = re.sub(r"(net saving is about |already in the base offer, about )[\d,]+( EUR per year)", lambda m: f"{m[1]}{round(belts):,.0f}{m[2]}", raw)
     sections = {norm(t): body.strip() for t, body in re.findall(r"^## (.+)\n([\s\S]*?)(?=^## |\Z)", raw, re.M)}
     panel = next((v for k, v in sections.items() if k.startswith("dashboard panel")), "")
     lines = dict(re.findall(r"^- ([^:\n]+): (.+)$", panel, re.M))

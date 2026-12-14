@@ -23,7 +23,7 @@ export function costParts(d: Data) {
     { key: "i", name: "Pallets, wrap, labels", color: MIX[1], value: sum(d.inventory.map((e) => e.cost)) + v(c.resale.value) },
     { key: "s", name: "IT systems", color: MIX[2], value: v(c.systems.value) },
     { key: "r", name: "Rent", color: MIX[3], value: v(c.rent.value) },
-    { key: "f", name: "Forklifts, racks, belts, equipment", color: MIX[4], value: v(c.forklifts.value) + v(d.racks.cost.value) + sum(d.equipment.map((e) => e.cost)) },
+    { key: "f", name: "Forklifts, racks, belt, equipment", color: MIX[4], value: v(c.forklifts.value) + v(d.racks.cost.value) + sum(d.equipment.map((e) => e.cost)) },
   ];
 }
 

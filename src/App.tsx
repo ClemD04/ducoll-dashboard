@@ -60,7 +60,7 @@ export function App() {
         )}
         {tab === "overview" && <Overview data={data} layout={layout} />}
         {tab === "flows" && <Flows data={data} />}
-        {tab === "operations" && <Operations data={data} />}
+        {tab === "operations" && <Operations data={data} layout={layout} />}
         {tab === "resources" && <Resources data={data} />}
         {tab === "costs" && <Costs data={data} />}
         {tab === "network" && <Network data={data} />}

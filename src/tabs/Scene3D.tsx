@@ -47,7 +47,7 @@ export function Scene3D({ data: d, layout: l }: { data: Data; layout: Layout }) 
           { label: "Dock doors", value: num(l.dock_doors.length), detail: `one every ${num(l.dock_doors[1].x_center - l.dock_doors[0].x_center, 1)} m, shared by reception and shipping` },
           { label: "Dock lanes", value: `${num(lane.y1 - lane.y0, 1)} m`, detail: "behind each door" },
           { label: "Fire exits", value: num(l.fire_exits.length), detail: `never more than ${num(l.fire_exit_max_gap_m)} m apart along the walls` },
-          { label: "Picking belts", value: num(l.conveyors.belt_modules.count), detail: `one picker per belt, in a ${num(l.belt_aisles[0].width)} m aisle closed to trucks` },
+          { label: "Picking belt", value: num(l.conveyors.belt_modules.count), detail: `one picker, in a ${num(l.belt_aisles[0].width)} m aisle closed to trucks` },
           { label: "Gravity lanes", value: `${num(l.racks.gravity_lanes.places)} places`, detail: `for the ${num(l.racks.gravity_lanes.references)} tier A references, refilled from the rear` },
           { label: "Reach trucks", value: num(d.forklift.count), detail: d.forklift.model.replace(/ \(.*/, "") },
           { label: "Racks", value: `${num(l.racks.total_bays)} bays`, detail: `${l.racks.rows.length} rows, ${l.racks.levels} levels, ${num(l.racks.capacity_positions)} positions` },

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ACCENT, ACTIVITIES, clear, eur, hour, MIX, num, pct, type Activity, type Data } from "../data";
+import { ACCENT, ACTIVITIES, clear, eur, hour, MIX, num, pct, type Activity, type Data, type Layout } from "../data";
 import { DataDetails, Exhibit, fact, Facts, Pills, Table, TabChecks, Tile } from "../ui";
 
 const LANES: { id: string; act: Activity; label: string }[] = [
@@ -35,11 +35,11 @@ function Gantt({ rows }: { rows: Data["timetable"] }) {
   );
 }
 
-export function Operations({ data: d }: { data: Data }) {
+export function Operations({ data: d, layout: l }: { data: Data; layout: Layout }) {
   const [lane, setLane] = useState(LANES[0]);
   const tasks = d.tasks.filter((t) => t.activity === lane.act);
   const hours = tasks.reduce((s, t) => s + t.hours, 0), cost = tasks.reduce((s, t) => s + (t.cost ?? 0), 0);
-  const open = d.timetable[0], p = d.picking, belts = d.equipment.find((e) => e.name.startsWith("Belt conveyor"));
+  const open = d.timetable[0], p = d.picking, belt = l.conveyors.belt_modules;
   return (
     <>
       <h1>Reception in the morning, shipping in the afternoon, on the same {num(d.quays.needed.value)} docks</h1>
@@ -70,15 +70,16 @@ export function Operations({ data: d }: { data: Data }) {
         </DataDetails>
         <p className="source">Source: Chosen Tasks, Personnel Cost Calculator. Tasks grouped by activity from Key Task Info and exhibits 2a to 2d.</p>
       </Tile>
-      <Tile title="Order picking: belts for tier A, trolleys for the rest" span={12} hue="amber" source={p.source}
-        note="Tier A is the small group of references picked most often. The belts serve the tier A references stored in racks. Cans and all other references are picked with trolleys. The split is our assumption: the case gives no figures per reference.">
+      <Tile title="Order picking: one belt for tier A, trolleys for the rest" span={12} hue="amber" source={p.source}
+        note="Tier A is the small group of references picked most often. The belt serves the tier A references stored in racks. Cans and all other references are picked with trolleys. The split is our assumption: the case gives no figures per reference.">
         <div className="duo">
           <Facts items={[
             fact("Boxes picked per year", d.inputs.boxes_picked, num),
-            fact("On the belts", p.belt_boxes, num, `${pct(p.belt_share.value ?? 0)} of the boxes, ${num(p.belt_references.value)} references, ${num(belts?.units)} belts`),
+            fact("On the belt", p.belt_boxes, num, `${pct(p.belt_share.value ?? 0)} of the boxes, ${num(p.belt_references.value)} references`),
+            { label: "Belt capacity used", value: pct(belt.capacity_use, 1), detail: "peak months may need a second picker on the belt" },
             { label: "With trolleys", value: num(d.inputs.boxes_picked.value == null || p.belt_boxes.value == null ? null : d.inputs.boxes_picked.value - p.belt_boxes.value), detail: "all other references" },
-            fact("Saved by the belts", p.belt_saving, eur, "per year, after the cost of the belts and of the gravity lanes"),
-            fact("Gravity lanes beside the belts", d.racks.gravity, (v) => `${num(v)} places`, "refilled from the rear by the reach trucks"),
+            fact("Saved by the belt", p.belt_saving, eur, "per year, after the cost of the belt and of the gravity lanes"),
+            fact("Gravity lanes beside the belt", d.racks.gravity, (v) => `${num(v)} places`, "refilled from the rear by the reach trucks"),
           ]} />
           <Table rows={p.tiers} cols={[
             { head: "Tier", cell: (t) => t.tier }, { head: "References", num: true, cell: (t) => pct(t.references ?? 0) }, { head: "Boxes picked", num: true, cell: (t) => pct(t.boxes ?? 0) },

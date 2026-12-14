@@ -47,7 +47,7 @@ export interface Data {
 
 /** Les tapis de picking du plan : ils font partie de l'offre de base. */
 export interface Belts {
-  count: number; items: { id: string; x_center: number; y0: number; y1: number; width: number }[];
+  count: number; /** Part de la capacité annuelle utilisée. */ capacity_use: number; items: { id: string; x_center: number; y0: number; y1: number; width: number }[];
   collector: { path: [number, number][]; width: number; end_station: { x: number; y: number }; gated_crossing: { x: number; y0: number; y1: number } };
 }
 /** Les convoyeurs télescopiques : une option, masquée au départ. Leur place vient de la porte, dans le plan en cours. */
@@ -71,7 +71,7 @@ export interface Layout {
     /** `bays` compte les travées réelles : une rangée à gravité en a deux dans la profondeur. */
     rows: (Rect & { id: string; ground_level: string; bays: number; kind: "single" | "double" | "gravity" })[]; aisles: { x0: number; x1: number }[]; row_y0: number; row_y1: number;
     bays_per_row: number; bay_width: number; pallets_per_bay_per_level: number; beam_heights: number[]; levels: number; aisle_width: number; capacity_positions: number;
-    total_bays: number; spare_bays_not_built: number; gravity_lanes: { references: number; places: number };
+    total_bays: number; spare_bays_not_built: number; gravity_lanes: { references: number; places: number; lane_section_m: number };
   };
   /** Allées de tapis, réservées aux piétons. */
   belt_aisles: { id: string; x0: number; x1: number; width: number }[];

@@ -79,7 +79,7 @@ export function Costs({ data: d }: { data: Data }) {
           ]} total={["Total without forklifts", eur(c.systems.value)]} />
         </Tile>
         <Tile title="Racks" span={12} source="Equipment & Inventory Costs, Storage or Picking Calc, Conveyor Conclusion"
-          note={`${num(r.bays.value)} bays give ${num(r.places.value)} pallet places for a peak need of ${num(r.needed.value)}. The racks are not included in the rent. The gravity lanes feed the picking belts, which still save ${eur(d.picking.belt_saving.value)} a year once the lanes are paid.`}>
+          note={`${num(r.bays.value)} bays give ${num(r.places.value)} pallet places for a peak need of ${num(r.needed.value)}. The racks are not included in the rent. The gravity lanes feed the picking belt, which still saves ${eur(d.picking.belt_saving.value)} a year once the lanes are paid.`}>
           <Table rows={r.items} cols={[
             { head: "Item", cell: (x) => clear(x.name) }, { head: "Pallet places", num: true, cell: (x) => num(x.units) }, { head: "Price per place", num: true, cell: (x) => eur(x.price) },
             { head: "Service life", num: true, cell: (x) => `${num(x.life)} years` }, { head: "Maintenance", num: true, cell: (x) => pct(x.maintenance) }, { head: "Cost per year", num: true, cell: (x) => eur(x.cost) },

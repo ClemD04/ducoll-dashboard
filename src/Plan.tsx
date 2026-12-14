@@ -16,7 +16,7 @@ export const ZONE: Record<string, { name: string; use: string; act: keyof typeof
   entry: { name: "Staff entrance", use: "Pedestrian access and stairs to the offices.", act: "Other" },
   cross_aisle: { name: "Main cross aisle", use: "Traffic between the front area and storage.", act: "Other" },
   rear_aisle: { name: "Rear aisle", use: "No dead-end aisles, escape route.", act: "Other" },
-  collector_strip: { name: "Collector belt strip", use: "The collector belt runs along the front of the racks here, from the picking belts to the crossing.", act: "Other" },
+  collector_strip: { name: "Collector belt strip", use: "The collector belt runs along the front of the racks here, from the picking belt to the crossing.", act: "Other" },
   reserve: { name: "Reserve", short: "Reserve", use: "Growth or peak overflow.", act: "Other" },
 };
 const MASS = "#2aa7b8", YARD = "#b07a45", BELT = "#ff8a3d";
@@ -36,8 +36,8 @@ export function Plan({ layout: l }: { layout: Layout }) {
       use: `${racks.length} of the ${l.racks.rows.length} rack rows. All rows together have ${num(l.racks.total_bays)} bays of ${l.racks.levels} levels and give ${num(l.racks.capacity_positions)} positions for a peak need of ${num(l.needs_at_peak.rack_storage + l.needs_at_peak.picking_slots)}. Aisles ${num(l.racks.aisle_width, 2)} m wide.` },
     { id: "picking", name: "Racks with ground-level picking", color: ACTIVITIES.Preparation.color,
       use: `${pick.length} rows: picking at ground level with trolleys, stock above. ${num(l.needs_at_peak.picking_slots)} picking slots needed, gravity lanes included.` },
-    { id: "gravity", name: "Belt aisles and gravity lanes", color: BELT,
-      use: `${l.belt_aisles.length} belt aisles of ${num(l.belt_aisles[0].width)} m, for walking only. The ${lanesG.length} rows around them are two pallets deep: ${num(l.racks.gravity_lanes.places)} gravity lane places hold the ${num(l.racks.gravity_lanes.references)} tier A references, refilled from the rear.` },
+    { id: "gravity", name: "Belt aisle and gravity lanes", color: BELT,
+      use: `One belt in an aisle of ${num(l.belt_aisles[0].width)} m, for walking only. The ${lanesG.length} rows around it are two pallets deep: ${num(l.racks.gravity_lanes.places)} gravity lane places hold the ${num(l.racks.gravity_lanes.references)} tier A references, refilled from the rear.` },
     { id: "mass", name: "Mass storage, cans", color: MASS,
       use: `${num(l.mass_storage.lane_blocks.reduce((s, b) => s + b.lanes, 0))} lanes, ${l.mass_storage.lane_depth_pallets} pallets deep and ${l.mass_storage.stack_height} high. ${num(l.mass_storage.capacity_positions)} positions for a peak need of ${num(l.needs_at_peak.cans_mass)}.` },
     ...l.zones.map((z) => ({ id: z.id, name: ZONE[z.id]?.name ?? z.name, use: ZONE[z.id]?.use ?? "", color: ACTIVITIES[ZONE[z.id]?.act ?? "Other"].color, area: areaOf(z) })),
@@ -118,7 +118,7 @@ export function Plan({ layout: l }: { layout: Layout }) {
         <i style={{ background: cur.color }} />
         <div><strong>{cur.name}{cur.area != null && `, ${num(cur.area)} m²`}</strong><p>{cur.use}</p></div>
       </figcaption>
-      <p className="note">Hover over or select an area. Green squares: fire exits. Bright yellow lines: dock doors. Orange lines: picking belts. Yellow dashes: the only place where the belt crosses the main aisle. Purple dashes: mezzanine.</p>
+      <p className="note">Hover over or select an area. Green squares: fire exits. Bright yellow lines: dock doors. Orange line: picking belt and collector. Yellow dashes: the only place where the belt crosses the main aisle. Purple dashes: mezzanine.</p>
     </figure>
   );
 }
