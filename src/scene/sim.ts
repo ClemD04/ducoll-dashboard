@@ -109,12 +109,22 @@ export function corners(p: { x: number; y: number }, h: number, [f, b, w]: [numb
   return ([[f + pad, w + pad], [f + pad, -w - pad], [b - pad, -w - pad], [b - pad, w + pad]] as P2[]).map(([u, v]) => [p.x + u * c - v * s, p.y + u * s + v * c]);
 }
 export function touch(a: P2[], b: P2[]) {
-  for (const q of [a, b]) for (let i = 0; i < 4; i++) {
-    const [x0, y0] = q[i], [x1, y1] = q[(i + 1) % 4], nx = y1 - y0, ny = x0 - x1, on = (r: P2[]) => r.map(([x, y]) => x * nx + y * ny), u = on(a), v = on(b);
-    if (Math.max(...u) < Math.min(...v) || Math.max(...v) < Math.min(...u)) return false;
+  // appelée des centaines de milliers de fois à l'ouverture de la scène : aucun tableau n'est créé ici
+  for (let k = 0; k < 8; k++) {
+    const q = k < 4 ? a : b, i = k % 4, p0 = q[i], p1 = q[(i + 1) % 4], nx = p1[1] - p0[1], ny = p0[0] - p1[0];
+    let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+    for (let n = 0; n < 4; n++) {
+      const u = a[n][0] * nx + a[n][1] * ny, v = b[n][0] * nx + b[n][1] * ny;
+      if (u < a0) a0 = u; if (u > a1) a1 = u; if (v < b0) b0 = v; if (v > b1) b1 = v;
+    }
+    if (a1 < b0 || b1 < a0) return false;
   }
   return true;
 }
+/** Deux points sont-ils à moins de `r` l'un de l'autre ? */
+const near = (dx: number, dy: number, r: number) => dx * dx + dy * dy < r * r;
+/** Le cercle autour d'un rectangle : un test rapide avant `touch`. */
+const around = (q: P2[]) => { const x = (q[0][0] + q[2][0]) / 2, y = (q[0][1] + q[2][1]) / 2; return { q, x, y, r: Math.hypot(q[0][0] - x, q[0][1] - y) + 0.01 }; };
 
 /**
  * Un opérateur monte deux palettes à tour de rôle, au bout d'un tapis : la palette n est finie à `(n + 1) * every - ahead`.
@@ -174,12 +184,12 @@ export function plan(l: Layout, size: Goods, tele: Telescopic | null = null): Re
   function act(id: ActId): Act {
     const movers: Track[] = [], trucks: Truck[] = [], all: Cargo[] = [], people: Act["people"] = [], builders: Builder[] = [];
     const add = (c: Cargo) => { all.push(c); return c; };
-    const walls = id === "morning" ? fixed : [...fixed, shut];
+    const walls = (id === "morning" ? fixed : [...fixed, shut]).map(around);
     // la palette qui recharge un couloir à gravité : elle attend en hauteur le matin, et descend l'après-midi
     const feed = refill && add(cargo("box", { x: refill.from.x, y: refill.from.y, z: refill.from.z, h: 0 }));
     /** Ajoute une mission en attendant, si besoin, que le chemin soit libre. Refusée si elle dépasse la fin de la scène. */
     const mission = (k: Track, run: () => void, limit = DURATION - 1) => {
-      const n = k.keys.length;
+      const n = k.keys.length, [front, rear, half] = FOOT[k.kind], reach = Math.hypot(Math.max(front, -rear) + 0.06, half + 0.06);
       for (let w = 0; w <= 70; w += 1.5) {
         k.keys.length = n; k.ops = [];
         const t0 = k.end.t; k.wait(w); run();
@@ -188,7 +198,7 @@ export function plan(l: Layout, size: Goods, tele: Telescopic | null = null): Re
         // un premier passage large écarte vite les départs impossibles, le second est fin
         for (const dt of [0.6, 0.1]) for (let t = Math.max(t0, 0); ok && t <= k.end.t; t += dt) {
           const p = k.at(t), me = corners(p, p.h, FOOT[k.kind], 0.06);
-          ok = !walls.some((q) => touch(me, q)) && !movers.some((o) => { if (o === k) return false; const q = o.at(t); return Math.hypot(q.x - p.x, q.y - p.y) < 3.6 && touch(me, corners(q, q.h, FOOT[o.kind])); });
+          ok = !walls.some((w) => near(w.x - p.x, w.y - p.y, w.r + reach) && touch(me, w.q)) && !movers.some((o) => { if (o === k) return false; const q = o.at(t); return near(q.x - p.x, q.y - p.y, 3.6) && touch(me, corners(q, q.h, FOOT[o.kind])); });
         }
         if (ok) { k.ops.forEach((o) => o()); k.ops = []; return true; }
       }

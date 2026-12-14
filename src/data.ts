@@ -86,9 +86,13 @@ export interface Layout {
   needs_at_peak: { rack_storage: number; cans_mass: number; picking_slots: number };
 }
 
+/** Le petit script en tête de page (`vite.config.ts`) a déjà demandé ces fichiers : on reprend ses réponses, une seule fois. */
+const early = (globalThis as { early?: Record<string, Promise<Response>> }).early ?? {};
+
 export async function load(): Promise<{ data: Data; layout: Layout }> {
   const get = async (f: string) => {
-    const r = await fetch(`${import.meta.env.BASE_URL}data/${f}`, { cache: "no-store" });
+    const asked = early[f]; delete early[f];
+    const r = await (asked ?? fetch(`${import.meta.env.BASE_URL}data/${f}`, { cache: "no-store" }));
     if (!r.ok) throw new Error(`${f} (${r.status})`);
     return r.json();
   };

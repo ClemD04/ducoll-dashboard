@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { Vector3 } from "three";
+import { Vector3, type Group, type Object3D } from "three";
 import { type Layout, type Telescopic } from "../data";
 import { Pills } from "../ui";
 import { actors, DURATION } from "./actors";
 import { at, build } from "./build";
-import { loadModels, type Models } from "./models";
+import { loadModels, loadStaff, type Models, type Staff } from "./models";
 import { office } from "./office";
 import { trolleyAisles, workAisles, type Goods, type V3 } from "./model";
 import type { ActId } from "./sim";
@@ -57,28 +57,47 @@ const CLEAR = 0.6, TILT = Math.PI * 0.62;
 const retreat = (w: number, h: number) => Math.max(1, Math.min((1.5 * h) / w, 2.2));
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function Rig({ layout, view, closed, showStock, size, active, tags, act, playing, onEnd, veil, models, option }: {
+function Rig({ layout, view, closed, showStock, size, active, tags, act, playing, onEnd, veil, models, staff, option, onShown }: {
   layout: Layout; view: { id: View; n: number }; closed: boolean; showStock: boolean; size: Goods; active: boolean; tags: RefObject<HTMLDivElement | null>;
-  act: ActId; playing: boolean; onEnd: () => void; veil: RefObject<HTMLDivElement | null>; models: Models | null; option: Telescopic | null;
+  act: ActId; playing: boolean; onEnd: () => void; veil: RefObject<HTMLDivElement | null>; models: Models | null; staff: Staff | null; option: Telescopic | null; /** La scène est affichée, engins et équipe compris. */ onShown: () => void;
 }) {
   const { camera, gl, scene, invalidate, size: px } = useThree();
   const built = useMemo(() => build(layout, size), [layout, size]);
-  const cast = useMemo(() => models && actors(layout, size, models, option), [layout, size, models, option]);
-  const desks = useMemo(() => models && office(layout, models), [layout, models]);
-  const area = useMemo(() => surroundings(layout, models), [layout, models]);
+  // trois temps : le bâtiment et son décor (0), les engins et l'équipe (1), les bureaux (2). Le suivant se calcule une fois le précédent dessiné.
+  const [step, setStep] = useState(0);
+  const cast = useMemo(() => (step > 0 ? models && actors(layout, size, models, option) : null), [layout, size, models, option, step > 0]); // eslint-disable-line
+  const desks = useMemo(() => (step > 1 ? staff && office(layout, staff) : null), [layout, staff, step > 1]); // eslint-disable-line
+  const area = useMemo(() => surroundings(layout), [layout]);
   const clock = useRef(START), opening = useRef(true), road = useRef(0);
   const narrow = px.width < 560, cams = useMemo(() => shots(layout, narrow), [layout, narrow]);
   const controls = useRef<OrbitControls | null>(null);
   const trip = useRef<{ t: number; p: Vector3; q: Vector3; P: Vector3; Q: Vector3 } | null>(null);
-  const first = useRef(true), moved = useRef(false);
+  const first = useRef(true), moved = useRef(false), ready = useRef(false);
 
   useEffect(() => {
-    scene.add(built.group); gl.shadowMap.autoUpdate = false; gl.shadowMap.needsUpdate = true; invalidate();
+    // relire les erreurs de chaque programme graphique bloque la page : utile en développement seulement
+    gl.debug.checkShaderErrors = import.meta.env.DEV;
+    scene.add(built.group); gl.shadowMap.autoUpdate = false;
     return () => { scene.remove(built.group); built.dispose(); };
-  }, [built, gl, scene, invalidate]);
-  useEffect(() => { if (!cast) return; scene.add(cast.group); gl.shadowMap.needsUpdate = true; return () => { scene.remove(cast.group); cast.dispose(); }; }, [cast, gl, scene]);
-  useEffect(() => { if (!desks) return; scene.add(desks.group); gl.shadowMap.needsUpdate = true; return () => { scene.remove(desks.group); desks.dispose(); }; }, [desks, gl, scene]);
+  }, [built, gl, scene]);
   useEffect(() => { scene.add(area.land, area.town); return () => { scene.remove(area.land, area.town); area.dispose(); }; }, [area, scene]);
+  /**
+   * Ajoute un groupe quand la carte graphique a préparé ses programmes. Elle les prépare en parallèle, sans bloquer la page :
+   * affiché tout de suite, chaque programme ferait attendre le suivant.
+   */
+  const enter = (group: Group, shown?: () => void, parent: Object3D = scene) => {
+    let on = true; const show = () => { if (!on) return; group.visible = true; gl.shadowMap.needsUpdate = true; invalidate(); shown?.(); };
+    group.visible = false; parent.add(group); gl.compileAsync(group, camera, scene).then(show, show);
+    return () => { on = false; parent.remove(group); };
+  };
+  useEffect(() => {
+    let on = true; const go = () => { if (!on) return; ready.current = true; gl.shadowMap.needsUpdate = true; invalidate(); };
+    ready.current = false; gl.compileAsync(scene, camera).then(go, go);
+    return () => { on = false; };
+  }, [built, area, gl, scene, camera, invalidate]);
+  useEffect(() => { if (!cast) return; const leave = enter(cast.group, onShown); return () => { leave(); cast.dispose(); }; }, [cast, gl, scene]); // eslint-disable-line
+  useEffect(() => { if (!desks) return; const leave = enter(desks.group); return () => { leave(); desks.dispose(); }; }, [desks, gl, scene]); // eslint-disable-line
+  useEffect(() => { if (models && step > 0) return enter(area.fleet(models), undefined, area.town); }, [area, models, gl, scene, step > 0]); // eslint-disable-line
   useEffect(() => { clock.current = playing ? 0 : START; opening.current = !cast; invalidate(); }, [act, invalidate]); // eslint-disable-line
   useEffect(() => { invalidate(); }, [playing, cast, invalidate]);
   useEffect(() => {
@@ -172,6 +191,12 @@ function Rig({ layout, view, closed, showStock, size, active, tags, act, playing
       if (on) el.style.transform = `translate(-50%, -50%) translate(${sx}px, ${sy}px)`;
     }
   });
+  // une priorité donne le dessin à cette fonction : rien n'est dessiné avant que le décor soit prêt
+  useFrame(() => {
+    if (!ready.current) return;
+    gl.render(scene, camera);
+    const next = cast?.group.visible ? 2 : 1; if (step < next) setTimeout(() => setStep(next));
+  }, 1);
   return null;
 }
 
@@ -215,8 +240,11 @@ export default function Warehouse({ layout: l, size, telescopic = null }: { layo
   const [view, setView] = useState<{ id: View; n: number }>({ id: "above", n: 0 });
   const [closed, setClosed] = useState(false), [showStock, setStock] = useState(true), [active, setActive] = useState(false), [option, setOption] = useState(false);
   const [act, setAct] = useState<ActId>("morning"), [playing, setPlaying] = useState(() => !still()), [seen, setSeen] = useState(true);
-  const [models, setModels] = useState<Models | null>(null), [failed, setFailed] = useState(false);
-  useEffect(() => { let on = true; loadModels().then((m) => on && setModels(m), () => on && setFailed(true)); return () => { on = false; }; }, []);
+  const [models, setModels] = useState<Models | null>(null), [staff, setStaff] = useState<Staff | null>(null), [failed, setFailed] = useState(false), [shown, setShown] = useState(false);
+  useEffect(() => { let on = true; loadModels().then((m) => on && setModels(m), () => on && setFailed(true));
+    // les bureaux arrivent après ; s'ils manquent, le reste de la scène fonctionne
+    loadStaff().then((m) => on && setStaff(m), (e: Error) => console.warn("Offices unavailable:", e.message)); return () => { on = false; }; }, []);
+  const show = useCallback(() => setShown(true), []);
   const veil = useRef<HTMLDivElement>(null), frame = useRef<HTMLDivElement>(null);
   // rien ne tourne quand la scène est hors de l'écran
   useEffect(() => { const o = new IntersectionObserver(([e]) => setSeen(e.isIntersecting)); o.observe(frame.current!); return () => o.disconnect(); }, []);
@@ -257,10 +285,10 @@ export default function Warehouse({ layout: l, size, telescopic = null }: { layo
           <color attach="background" args={[HORIZON]} />
           <fog attach="fog" args={[HORIZON, 180, 900]} />
           <hemisphereLight args={["#f4f7ff", "#4a4d55", 1.5]} />
-          <Rig models={models} option={option ? telescopic : null} layout={l} view={view} closed={closed} showStock={showStock} size={size} active={active || full.big} tags={tags}
+          <Rig models={models} staff={staff} onShown={show} option={option ? telescopic : null} layout={l} view={view} closed={closed} showStock={showStock} size={size} active={active || full.big} tags={tags}
             act={act} playing={playing && seen} onEnd={() => setAct((a) => (a === "morning" ? "afternoon" : "morning"))} veil={veil} />
         </Canvas>
-        {!models && <p className="scene-wait" role="status">{failed ? "The 3D models could not be loaded. Reload the page to try again." : "Loading the trucks and the team"}</p>}
+        {!shown && <p className="scene-wait" role="status">{failed ? "The 3D models could not be loaded. Reload the page to try again." : "Loading the trucks and the team"}</p>}
         <div className="scene-veil" ref={veil} aria-hidden="true" />
         <div className="scene-tags" ref={tags} aria-hidden="true">{labels.map((t) => <span key={t.name} data-at={t.at.join(",")} className={/^D\d/.test(t.name) ? "dock" : undefined}>{t.name}</span>)}</div>
         <button type="button" className="scene-full" onClick={full.toggle}>

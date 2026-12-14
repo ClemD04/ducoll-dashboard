@@ -5,4 +5,8 @@ export const PLANET_SITE = "https://cdn.jsdelivr.net/gh/fadeichev2121/planet@b3f
 export const PLANET_FILES = ["whimsical-world.glb", "courier.glb"];
 
 export const SCENE_DIR = "models/scene/";
-export const SCENE_FILES = ["container", "truck64", "jack", "traffic", "worker", "worker_woman", "office", "clerk", "clerk_woman"].map((n) => `${n}.glb`);
+const glb = (n: string) => `${n}.glb`;
+/** Les engins et l'équipe du hall d'abord, les bureaux ensuite : la scène vit sans attendre la mezzanine. */
+export const CAST_FILES = ["container", "truck64", "jack", "worker", "worker_woman", "traffic"].map(glb), STAFF_FILES = ["office", "clerk", "clerk_woman"].map(glb);
+export const SCENE_FILES = [...CAST_FILES, ...STAFF_FILES];
+export const DATA_FILES = ["ducoll.json", "warehouse_layout.json"];

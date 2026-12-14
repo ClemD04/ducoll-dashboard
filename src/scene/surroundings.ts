@@ -142,9 +142,9 @@ function pylon() {
   return join(s);
 }
 
-export interface Surroundings { land: T.Group; town: T.Group; update: (t: number) => void; dispose: () => void }
+export interface Surroundings { land: T.Group; town: T.Group; /** Les voitures, garées et sur l'A6, une fois leurs modèles arrivés. Le groupe est à ajouter à `town`. */ fleet: (models: Models) => T.Group; update: (t: number) => void; dispose: () => void }
 
-export function surroundings(l: Layout, models: Models | null): Surroundings {
+export function surroundings(l: Layout): Surroundings {
   const land = new T.Group(), zone = new T.Group(), made: { dispose: () => void }[] = [], own = <X extends { dispose: () => void }>(x: X) => { made.push(x); return x; };
   const low = l.outside.truck_apron.y0, g = (x: number, y: number) => ground(x, y, low), { width_x: W, depth_y: D } = l.building;
   // les couches posées au sol sont presque au même niveau : ce décalage évite qu'elles clignotent de loin
@@ -276,17 +276,6 @@ export function surroundings(l: Layout, models: Models | null): Surroundings {
   // rien entre 40 et 130 : la caméra « Road » se trouve là
   for (let x = -330; x < 430; x += 34) if (x < 40 || x > 130) lamps.push({ x, y: low + ROAD.public - ROAD.width / 2 - 1, z: YARD, turn: Math.PI / 2 });
   many(own(lamp()), solid, lamps);
-  // les voitures arrivent avec les modèles ; sans eux, le décor est déjà là
-  // une série par modèle : la forme et la texture sont celles du fichier, partagées avec la route
-  const kinds = [...new Set(FLEET)].map((name) => { let m: T.Mesh | undefined; models?.traffic.getObjectByName(name)?.traverse((o) => { if (o instanceof T.Mesh) m ??= o; }); return { name, m }; }).filter((k): k is { name: string; m: T.Mesh<T.BufferGeometry, T.Material> } => !!k.m);
-  let last = "";
-  const parked = cars.map((c, i) => { let name = pick(FLEET, i * 3.3); if (name === last) name = FLEET[(FLEET.indexOf(name) + 1) % FLEET.length]; last = name; return { ...c, name, turn: (c.turn ?? 0) + (rnd(i) < 0.5 ? Math.PI : 0) }; });
-  for (const { name, m } of kinds) {
-    // une voiture sur quatre garde sa couleur d'origine, les autres prennent des teintes courantes
-    const list = parked.filter((c) => c.name === name).map((c, i) => ({ ...c, i })), plainOnes = list.filter((c) => c.i % 4 === 0), others = list.filter((c) => c.i % 4);
-    if (plainOnes.length) many(m.geometry, m.material, plainOnes);
-    if (others.length) many(m.geometry, own(repaint(m.material)), others.map((c) => ({ ...c, c: pick(PAINT, c.i * 2.7 + name.length) })));
-  }
   if (trailers.length) many(own(dressed(trailer(), trailers.map((_, i) => i * 5 + 2))), liveries().far, trailers);
 
   // --- ligne électrique
@@ -322,11 +311,13 @@ export function surroundings(l: Layout, models: Models | null): Surroundings {
   });
   const moving = (big: boolean) => flows.flatMap((f) => f.list.filter((c) => c.big === big).map((c) => ({ f, c })));
   const small = moving(false), heavy = moving(true), truck = own(dressed(lorry(), heavy.map((_, i) => i * 3 + 1)));
-  const movers = [...kinds.map(({ m }, k) => { const list = small.filter((_, i) => i % kinds.length === k); return { list, mesh: many(m.geometry, m.material, list.map(() => ({ x: 0, y: 0, z: 0 }))) }; }), { list: heavy, mesh: many(truck, liveries().far, heavy.map(() => ({ x: 0, y: 0, z: 0 }))) }];
-  for (const q of movers) { q.mesh.frustumCulled = false; q.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage); }
-  const o = new T.Object3D();
+  const movers: { list: typeof small; mesh: T.InstancedMesh }[] = [], drive = (geo: T.BufferGeometry, m: T.Material, list: typeof small, into: T.Group) => {
+    const mesh = many(geo, m, list.map(() => ({ x: 0, y: 0, z: 0 })), into); mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(T.DynamicDrawUsage); movers.push({ list, mesh });
+  };
+  drive(truck, liveries().far, heavy, zone);
+  const o = new T.Object3D(); let now = 0;
   const update = (t: number) => {
-    heaven.update(t);
+    now = t; heaven.update(t);
     for (const { list, mesh: q } of movers) {
       list.forEach(({ f, c }, i) => {
         // les poids lourds restent sur la voie de droite ; tous les véhicules d'une voie vont à la même vitesse
@@ -337,5 +328,22 @@ export function surroundings(l: Layout, models: Models | null): Surroundings {
     }
   };
   update(0);
-  return { land, town: zone, update, dispose: () => made.forEach((x) => x.dispose()) };
+  // les voitures arrivent avec les modèles ; sans eux, le décor est déjà là
+  let cohort: T.Group | null = null;
+  const fleet = (models: Models) => {
+    if (cohort) return cohort; const into = (cohort = new T.Group());
+    // une série par modèle : la forme et la texture sont celles du fichier, partagées avec la route
+    const kinds = [...new Set(FLEET)].map((name) => { let m: T.Mesh | undefined; models.traffic.getObjectByName(name)?.traverse((o) => { if (o instanceof T.Mesh) m ??= o; }); return { name, m }; }).filter((k): k is { name: string; m: T.Mesh<T.BufferGeometry, T.Material> } => !!k.m);
+    let last = "";
+    const parked = cars.map((c, i) => { let name = pick(FLEET, i * 3.3); if (name === last) name = FLEET[(FLEET.indexOf(name) + 1) % FLEET.length]; last = name; return { ...c, name, turn: (c.turn ?? 0) + (rnd(i) < 0.5 ? Math.PI : 0) }; });
+    for (const { name, m } of kinds) {
+      // une voiture sur quatre garde sa couleur d'origine, les autres prennent des teintes courantes
+      const list = parked.filter((c) => c.name === name).map((c, i) => ({ ...c, i })), plainOnes = list.filter((c) => c.i % 4 === 0), others = list.filter((c) => c.i % 4);
+      if (plainOnes.length) many(m.geometry, m.material, plainOnes, into);
+      if (others.length) many(m.geometry, own(repaint(m.material)), others.map((c) => ({ ...c, c: pick(PAINT, c.i * 2.7 + name.length) })), into);
+    }
+    kinds.forEach(({ m }, k) => drive(m.geometry, m.material, small.filter((_, i) => i % kinds.length === k), into));
+    update(now); return into;
+  };
+  return { land, town: zone, fleet, update, dispose: () => made.forEach((x) => x.dispose()) };
 }

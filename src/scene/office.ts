@@ -1,6 +1,6 @@
 import * as T from "three";
 import type { Layout } from "../data";
-import { crew, piece, type Models, type Person, type Stance } from "./models";
+import { crew, piece, type Person, type Staff, type Stance } from "./models";
 import { box, C, join, rod, tint, type Part } from "./parts";
 import type { ActId } from "./sim";
 
@@ -171,7 +171,7 @@ function outfits(base: T.MeshStandardMaterial) {
 
 export interface Office { group: T.Group; update: (act: ActId, t: number) => void; dispose: () => void }
 
-export function office(l: Layout, models: Models): Office {
+export function office(l: Layout, models: Staff): Office {
   const m = l.mezzanine, U = m.x1 - m.x0, V = m.y1 - m.y0, group = new T.Group(), desks = deskPlan(l), f = fittings(U, V, desks), images = screens();
   group.position.set(m.x0, m.z, -m.y0);
   const paint = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, metalness: 0.04 }), pane = new T.MeshStandardMaterial({ color: "#d6e6f5", transparent: true, opacity: 0.2, roughness: 0.1, depthWrite: false });

@@ -3,6 +3,7 @@ import group from "../../config/groupe.json";
 import { DotBoard } from "../charts";
 import { warm3D } from "../warm";
 
+const fetchScene = () => warm3D();
 const Planet = lazy(() => import("./Planet")) as unknown as React.ComponentType<{ paused: boolean; onReady: (ok: boolean) => void; onDone: () => void }>;
 
 /** Sans Internet ou sans carte graphique, la page de garde reste utilisable, seulement sans planète. */
@@ -19,7 +20,7 @@ export function Cover() {
     <main className={ready ? "cover ready" : "cover"}>
       <h1 className="cover-title"><DotBoard text={group.titre} /></h1>
       <div className="cover-glow" aria-hidden="true" />
-      <Quiet><Suspense fallback={null}><Planet paused={paused} onReady={setReady} onDone={warm3D} /></Suspense></Quiet>
+      <Quiet><Suspense fallback={null}><Planet paused={paused} onReady={setReady} onDone={fetchScene} /></Suspense></Quiet>
       <div className="cover-head"><p>{group.sujet}</p><p>{group.site}</p></div>
       <div className="cover-team">
         <h2>Created by</h2>

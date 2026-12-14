@@ -36,7 +36,7 @@ export function App() {
   }, [tab, state]);
 
   // sur la page de garde, c'est la planète qui passe d'abord : Cover s'en charge
-  useEffect(() => { if (state && tab !== "cover" && tab !== "3d") warm3D(); }, [state, tab]);
+  useEffect(() => { if (state && tab !== "cover" && tab !== "3d") warm3D(true); }, [state, tab]);
 
   if (tab === "cover") return <Cover />;
   if (error) return (

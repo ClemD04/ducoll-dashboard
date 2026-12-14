@@ -84,6 +84,7 @@ Les trois convoyeurs télescopiques sont une option. Elle reste à part : aucun 
 - `src/scene/sim.ts` calcule les trajets des camions, des chariots et des opérateurs. Un engin attend si son chemin n'est pas libre.
 - `src/scene/models.ts` charge les modèles de `public/models/scene/` (2,6 Mo) et calcule les gestes des opérateurs. Auteurs et licences : `CREDITS.md`.
 - Vitesse : `scripts/compress_models.mjs` compresse un nouveau modèle (`node scripts/compress_models.mjs fichier.glb`). `vite.config.ts` fait télécharger la 3D dès l'ouverture de la page, et `src/warm.ts` prépare la vue 3D pendant que le visiteur lit un autre onglet.
+- Ordre d'affichage (`Rig` dans `Warehouse.tsx`) : le bâtiment et son décor, puis les engins, l'équipe et les voitures, puis les bureaux. Chaque groupe apparaît quand la carte graphique a préparé ses programmes, sans bloquer la page.
 - `src/scene/actors.ts` assemble les engins : modèles pour les camions, les transpalettes manuels et les opérateurs, code pour le reste.
 - `src/scene/machines.ts` dessine le chariot Toyota BT Reflex, le transpalette électrique Manutan Expert, la nacelle, l'autolaveuse et les postes de charge. Leur nombre vient de `equipment` dans le plan. Les transpalettes manuels qui ne servent pas sont garés en zone d'expédition : ces places sont notre proposition.
 - `src/scene/parts.ts` contient les formes de base des engins dessinés en code.
