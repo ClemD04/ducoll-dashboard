@@ -75,12 +75,14 @@ function stepPlanet(m, dt, auto, reduced, autoRoll = -0.032) {
   m.planetAngle += m.planetVelocity * dt;
 }
 // --- src/globeMotion.ts
+/* `route` : direction de la marche. -π/2 : vers l'écran, 0 : vers la droite, π/2 : de dos, π : vers la gauche. */
 function createGlobeMotion() {
-  return { delta: new Quaternion(), orientation: new Quaternion().setFromEuler(new Euler(0.1, 0.5, 0)), angular: new Vector3(), route: 0 };
+  return { delta: new Quaternion(), orientation: new Quaternion().setFromEuler(new Euler(0.1, 0.5, 0)), angular: new Vector3(), route: -Math.PI / 2 };
 }
-function stepGlobeMotion(globe, m, dt, auto, reduced) {
+function stepGlobeMotion(globe, m, dt, auto, reduced, walking) {
   const roaming = auto && !reduced && !m.dragging && m.time - m.lastInteraction > 3.5;
-  if (roaming) globe.route += 0.24 * dt;
+  // il part de face dès qu'il est là, puis tourne : trois fois plus lentement de face que de dos
+  if (roaming && walking) globe.route += 0.24 * (1 + 0.5 * Math.sin(globe.route)) * dt;
   stepPlanet(m, dt, auto, reduced, -0.24 * Math.cos(globe.route));
   if (!auto) {
     globe.angular.set(0, 0, 0);
@@ -599,7 +601,7 @@ function Courier({ motion, paused, reduced, onReady }) {
     const dt = Math.min(delta, 0.05), m = motion.current;
     if (!paused) greetingTurn.current = false;
     else if (m.activity < 0.06) greetingTurn.current = true;
-    const desired = paused ? greetingTurn.current ? m.cameraHeading ?? 0 : facing.current.rotation.y : (m.heading ?? 0) + Math.PI / 2;
+    const desired = paused ? greetingTurn.current ? m.cameraHeading ?? 0 : facing.current.rotation.y : (m.heading ?? -Math.PI / 2) + Math.PI / 2;
     const turn = Math.atan2(Math.sin(desired - facing.current.rotation.y), Math.cos(desired - facing.current.rotation.y));
     if (paused) {
       const acceleration = MathUtils.clamp(18 * turn - 8.5 * turnVelocity.current, -5.5, 5.5);
@@ -628,7 +630,7 @@ function Courier({ motion, paused, reduced, onReady }) {
     asset.bag.update(dt, activity, m.phase, turnVelocity.current, reduced, lean.current.rotation.x);
   });
   if (error) throw error;
-  return <group ref={facing} rotation={[0, Math.PI / 2, 0]}><group ref={lean}><group scale={MODEL_SCALE}>{asset && <primitive object={asset.scene} dispose={null} />}</group></group></group>;
+  return <group ref={facing}><group ref={lean}><group scale={MODEL_SCALE}>{asset && <primitive object={asset.scene} dispose={null} />}</group></group></group>;
 }
 
 // --- src/renderQuality.ts
@@ -720,7 +722,7 @@ function World({ motion, auto, reduced, onReady, onDone }) {
     frame.screenUp.copy(up3).applyQuaternion(camera.quaternion);
     for (let i = 0; i < count; i++) {
       const dt = elapsed / count;
-      stepGlobeMotion(globe, m, dt, auto, reduced);
+      stepGlobeMotion(globe, m, dt, auto, reduced, courierReady);
       stepSurface(surface2.current, m, globe.orientation, frame.screenUp, dt, reduced, !auto);
     }
     planet.current.quaternion.copy(globe.orientation);
