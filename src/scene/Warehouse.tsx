@@ -23,15 +23,15 @@ const VIEWS: { id: View; label: string }[] = [
 function shots(l: Layout, narrow: boolean): Record<View, [V3, V3]> {
   const { width_x: W } = l.building, mid = (a: { x0: number; x1: number }) => (a.x0 + a.x1) / 2;
   const cross = l.zones.find((z) => z.id === "cross_aisle") ?? { y0: 14, y1: 18 }, cy = (cross.y0 + cross.y1) / 2;
-  const rack = mid(workAisles(l)[1] ?? l.racks.aisles[0]), mass = mid(l.mass_storage.access_aisles[1] ?? l.mass_storage.access_aisles[0]);
+  const rack = mid(workAisles(l)[1] ?? l.racks.aisles[0]), mass = mid(l.mass_storage.access_aisles[0]);
   // face aux engins qui travaillent à l'entrée des allées, sans être sur leur trajet
   const deep = l.racks.row_y0 + 12.5, { items, collector: { end_station: end, gated_crossing: gate } } = l.conveyors.belt_modules;
   const trolley = mid(trolleyAisles(l)[0] ?? l.racks.aisles[0]);
   return {
     // au-dessus du collecteur, dans l'axe de l'allée du tapis
     belts: [[items[0].x_center + 0.5, cross.y0 - 1, 3.6], [items[0].x_center, cross.y1 + 7, 0.5]],
-    // depuis la zone d'expédition : le poste des commandes, puis le passage dans l'allée principale
-    crossing: [[end.x + 7, end.y + 1, 4.2], [gate.x - 3, gate.y1, 0.4]],
+    // depuis la zone de palettisation : le poste des commandes, puis le passage dans l'allée principale
+    crossing: [[end.x + 8.2, end.y + 0.2, 5], [gate.x - 0.6, gate.y0 - 0.4, 0.3]],
     // une allée de picking sans tapis, depuis l'allée principale
     trolley: [[trolley, cross.y1 - 1.6, 1.9], [trolley, cross.y1 + 12, 1.2]],
     // depuis la voie du quai 4, face aux trois remorques
@@ -250,7 +250,9 @@ export default function Warehouse({ layout: l, size, telescopic = null }: { layo
       </div>
       </div>
       <p className="note">The picking belt is part of the base offer and serves tier A references only. It has its own {l.belt_aisles[0].width} m aisle, for walking only, between gravity lanes: an open pallet in front, a full one behind it, refilled from the truck aisle at the rear. The other references are picked with trolleys. The collector belt crosses the main aisle once, at the marked crossing. The gate opens while the belt is stopped, in the morning here, and stays closed while it runs. Belt height and gate design are our assumptions.</p>
-      <p className="note">At floor level, the collector belt closes the front of {closedAisles} truck aisles. Trucks can only enter them from the rear aisle, which is tight, so none uses them in this scene.</p>
+      {closedAisles > 0
+        ? <p className="note">At floor level, the collector belt closes the front of {closedAisles} truck aisles. Trucks can only enter them from the rear aisle, which is tight, so none uses them in this scene.</p>
+        : <p className="note">The crossing is west of every mass storage aisle, so the reach trucks enter all of them from the main cross aisle. The belt ends in the palletizing area, next to the wrapper: the order pallets are built there.</p>}
       <p className="note">Pallets with stretch film are complete. Open pallets without film are the picking slots, two references side by side. Boxes are drawn at {BOX.l * 100} × {BOX.w * 100} × {BOX.h * 100} cm, our assumption, so that {size.boxes} fit on a pallet. The yard shows {heaps.shown.eur} of {heaps.need.eur} stacks of empty EUR pallets and {heaps.shown.wide} of {heaps.need.wide} stacks of 100×120 pallets for resale, {size.yard.stack} pallets each: the full stock would block the way to the door. The type of wrapper and pallet changer is our choice.</p>
       {option && <p className="scene-option"><strong>Telescopic conveyor option, not part of the base offer.</strong> Three conveyors unload the bulk boxes at docks D1 to D3. The base layout does not include them, so their positions are our proposal. <a href="#costs">See the figures</a></p>}
       <p className="note">Drag to turn, use the arrow keys or right-drag to move. Click the scene first to zoom with the wheel. Movements are sped up, so the pace is not the one in the workbook.</p>

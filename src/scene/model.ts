@@ -139,7 +139,7 @@ export function stock(l: Layout, size: PalletSize, f = frame(l)) {
   const lanes = m.lane_blocks.flatMap((b, bi) => Array.from({ length: b.lanes }, (_, i) => ({ b, y: b.y0 + ((i + 0.5) * (b.y1 - b.y0)) / b.lanes, rank: rnd(bi * 100 + i + 0.3) })));
   const cans: Pallet[] = [];
   // deux couloirs gardent leur première pile vide : c'est là que le chariot de la scène animée range ses palettes
-  const free: Pallet[] = [], view = m.access_aisles[1] ?? m.access_aisles[0];
+  const free: Pallet[] = [], view = m.access_aisles[0];
   const kept = lanes.filter(({ b, y }) => b.access_from === "east" && Math.abs(b.x1 - view.x0) < 0.1 && y > b.y0 + 3 && !f.ys.some((c) => Math.abs(c - y) < 1)).filter((_, i) => i === 0 || i === 4);
   for (const k of kept) k.rank = -1;
   for (const lane of [...lanes].sort((a, c) => a.rank - c.rank)) {

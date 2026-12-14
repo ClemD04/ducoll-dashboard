@@ -86,9 +86,11 @@ export function conveyors(telescopic: Telescopic | null, l: Layout, acts: Record
     for (const k of [-1, 1]) hang(arm, gate.x + k * 1.1, gate.y0 - 0.02, 1, NORTH);
   }
   const pickers = items.map(() => hand(evening)), packer = hand(evening), picked = stream(evening, items.length * 16), station = acts.afternoon.builders[0];
+  // au bout du tapis, une personne debout à l'est prend les cartons à `desk` et les pose sur les palettes, au sud
+  const desk = { x: end.x + 1.1, y: p2[1] + 0.75 };
   // chaque préparateur sert les couloirs à gravité des deux côtés de son tapis : il monte d'un côté, contourne le bout du tapis, redescend de l'autre
   const first = l.racks.row_y0 + 2.2, stops = Math.max(1, Math.floor((Math.min(...items.map((b) => b.y1 - 1.5), ...gravityLanes(l).slice(-1).map((q) => q.y)) - first) / STOP));
-  const tail = (x: number) => p1[0] - x + (p1[1] - p2[1]);
+  const tail = (x: number) => p1[0] - x + (p1[1] - desk.y);
   /** La tournée : les arrêts côté ouest (`side` -1), un bloc entier pour contourner le bout du tapis (`trip`), puis le côté est. Il revient par le même chemin, car le collecteur ferme l'autre bout. */
   const bank = (side: number) => Array.from({ length: stops + 1 }, (_, k) => ({ side, y: first + k * STOP, trip: false })), west = bank(-1), east = bank(1), trip = { side: 0, y: 0, trip: true };
   const tour = [...west, trip, ...[...east].reverse(), ...east.slice(1), trip, ...west.slice(1).reverse()];
@@ -139,7 +141,7 @@ export function conveyors(telescopic: Telescopic | null, l: Layout, acts: Record
       } else { stand(h, x, from, side > 0 ? Math.PI * swing(u) : Math.PI * (1 - swing(u)), holding(u)); h.p.walk(0, 0); }
       for (let k = n; k > n - 16; k--) {
         const q = Math.floor(k / 4), t0 = k * PICK + phase[i]; if (k - q * 4 === 3 || stop(i, q).trip || t < t0) continue;
-        const down = stop(i, q).y - b.y0, d = (t - t0) * SLOW, across = p1[0] - b.x_center, south = p1[1] - p2[1];
+        const down = stop(i, q).y - b.y0, d = (t - t0) * SLOW, across = p1[0] - b.x_center, south = p1[1] - desk.y;
         if (d < down) picked.put(b.x_center, b.y0 + down - d, TOP - (TOP - LOW) * ease((d - down + 0.5) / 0.4), NORTH);
         else if (d < down + across) picked.put(b.x_center + d - down, p0[1], LOW, 0);
         else if (d < down + across + south) picked.put(p1[0], p1[1] - (d - down - across), LOW, NORTH);
@@ -148,7 +150,8 @@ export function conveyors(telescopic: Telescopic | null, l: Layout, acts: Record
     });
     picked.done();
     const v = Math.min(1, 0.12 + (t - last) / (PICK / items.length)), { side } = builderAt(station, t);
-    stand(packer, end.x, end.y + 0.7, NORTH - side * (Math.PI / 2 + 0.35) * swing(v), holding(v));
+    const step = station.x + side * (station.side ?? 0) - desk.x, moved = swing(v);
+    stand(packer, desk.x + step * moved, desk.y, Math.PI + NORTH * moved, holding(v)); packer.p.walk((desk.x + step * moved) * 4.2, Math.abs(step) > 0.5 && moved > 0.02 && moved < 0.98 ? 0.8 : 0);
   }
 
   return {

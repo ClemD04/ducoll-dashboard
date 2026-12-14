@@ -1,5 +1,5 @@
 {
-  "_note": "Charpente proposée pour la scène 3D. Elle n'est ni dans le classeur ni dans warehouse_layout_v7.json, qui ne prévoient aucun poteau. Les proportions viennent du modèle « Warehouse #7 » (iliayurchenkov, CC BY 4.0). Ce n'est pas un calcul de structure.",
+  "_note": "Charpente proposée pour la scène 3D. Elle n'est ni dans le classeur ni dans warehouse_layout_v8.json, qui ne prévoient aucun poteau. Les proportions viennent du modèle « Warehouse #7 » (iliayurchenkov, CC BY 4.0). Ce n'est pas un calcul de structure.",
   "column_lines_after": ["R08", "R12", "M1", "M5"],
   "_column_lines_after": "Chaque ligne de poteaux passe juste après cet élément : R = rangée de racks du JSON, M = bloc de stockage de masse (M1 = le premier).",
   "storage_only": ["R12", "M1"],

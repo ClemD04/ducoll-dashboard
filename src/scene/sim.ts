@@ -120,7 +120,7 @@ export function touch(a: P2[], b: P2[]) {
  * Un opérateur monte deux palettes à tour de rôle, au bout d'un tapis : la palette n est finie à `(n + 1) * every - ahead`.
  * Le rythme est celui de la scène, pas celui du classeur.
  */
-export interface Builder { x: number; y: number; every: number; ahead: number }
+export interface Builder { x: number; y: number; every: number; ahead: number; /** Écart entre le milieu et chaque palette, `SIDE` par défaut. */ side?: number }
 export const SIDE = 1.1;
 export const builderAt = (b: Builder, t: number) => { const n = Math.floor((t + b.ahead) / b.every); return { n, side: n % 2 ? 1 : -1 }; };
 
@@ -232,7 +232,7 @@ export function plan(l: Layout, size: Goods, tele: Telescopic | null = null): Re
 
     /** Palettes vides en pile, puis deux palettes en cours au bout du tapis. `next` rend la palette finie n, `refill` en remet une vide à sa place. */
     const station = (b: Builder, stack: P2, goal: number) => {
-      const spot = (n: number): P2 => [b.x + (n % 2 ? SIDE : -SIDE), b.y], slots = new Map<number, Cargo>();
+      const spot = (n: number): P2 => [b.x + (n % 2 ? 1 : -1) * (b.side ?? SIDE), b.y], slots = new Map<number, Cargo>();
       const fill = (c: Cargo, n: number) => { const t0 = n * b.every - b.ahead; for (let i = 1; i <= goal; i++) c.fill.push({ t: t0 + (i * b.every) / goal, load: i }); c.film = Infinity; slots.set(n, c); };
       for (let i = 0; i < 9; i++) add(cargo("box", { x: stack[0], y: stack[1], z: i * DECK }, 0));
       for (const n of [0, 1]) { const [x, y] = spot(n); fill(add(cargo("box", { x, y }, 0)), n); }
@@ -319,7 +319,7 @@ export function plan(l: Layout, size: Goods, tele: Telescopic | null = null): Re
       // filmeuse : les palettes montées ici y passent avant le stockage. Celles des fournisseurs arrivent déjà filmées.
       const built: typeof staged = [];
       const wrapping = () => {
-        const w = new Track("jack", 0, table[0], pause, NORTH), way = 6.65, turn = table[0] - 4, exit = rowsY.slice(0, 4).map((y, row) => ({ x: bulk.x0 + 1.2, y, row, dock: -1 })); movers.push(w);
+        const w = new Track("jack", 0, table[0], pause, NORTH), way = 6.65, turn = table[0] - 4, exit = rowsY.slice(0, 4).map((y, row) => ({ x: bulk.x0 + 1.9, y, row, dock: -1 })); movers.push(w);
         let on = add({ ...cargo("box", { x: table[0], y: table[1], z: 0.08, spin: true }), film: 0 }), since = 0;
         for (const p of exit) {
           let at = 0; const done = on;
@@ -417,8 +417,8 @@ export function plan(l: Layout, size: Goods, tele: Telescopic | null = null): Re
         const lay = inside(deep - Math.floor(count[i] / 3), count[i] % 3); c.moves.push({ t: e.end.t - 0.05, on: list[i].track, ...lay });
         q.gone = true; count[i]++;
       }
-      // les commandes arrivent par le tapis, sont montées sur palette au bout, puis filmées
-      const end = collector.end_station, b: Builder = { ...end, every: 54, ahead: 40 }, s = station(b, [ship.x0 + 0.9, end.y], size.mixed); builders.push(b);
+      // les commandes arrivent par le tapis dans la zone de palettisation. Les palettes montées et la pile de vides sont à l'est du tapis, comme sur le plan
+      const end = collector.end_station, b: Builder = { x: end.x + 1.6, y: end.y - 0.6, every: 54, ahead: 40, side: 0.55 }, s = station(b, [end.x + 3.5, end.y - 0.6], size.mixed); builders.push(b);
       const w = new Track("jack", 0, table[0], middle, NORTH); movers.push(w);
       const park = [6.6, 8].map((q) => ship.x0 + q).flatMap((x) => [rowsY[0], rowsY[1], rowsY[2]].map((y): P2 => [x, y]));
       let on = add({ ...cargo("box", { x: table[0], y: table[1], z: 0.08, spin: true }, size.mixed), film: 0 }), since = 0;
@@ -430,7 +430,7 @@ export function plan(l: Layout, size: Goods, tele: Telescopic | null = null): Re
         if (!s.refill(w, n + 2, -1, middle)) break;
       }
       // les canettes vont aux quais au transpalette, par la bande avant : elles contournent le poste des commandes et la filmeuse
-      const bend: P2[] = [[end.x + 2.8, low], [table[0] - 3.4, low], [table[0] - 5.4, hall]], back = ship.x0 + 17, h = new Track("jack", 0, back, hall, Math.PI); movers.push(h);
+      const bend: P2[] = [[table[0] + 5.4, hall], [table[0] + 3.4, low], [end.x + 0.4, low], [end.x - 1.6, hall]], back = ship.x0 + 17, h = new Track("jack", 0, back, hall, Math.PI); movers.push(h);
       relay.sort((a, c) => a.t - c.t).forEach((q, i) => {
         const x = doors[docks[1]] + 0.62, y = rowsY[i];
         if (y != null) mission(h, () => {
