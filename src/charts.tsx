@@ -76,10 +76,10 @@ function monthTable(series: Series[], digits: number) {
   );
 }
 
-/** Graphique mensuel : colonnes en capsule ou courbes. Un seul axe. `peak` : colonne mise en avant. */
+/** Graphique mensuel : colonnes en capsule ou courbes. Un seul axe. `peak` : mois mis en avant. `miss` : sur une courbe, les mois à marquer d'une croix. */
 export function Monthly(p: {
   series: Series[]; kind: "stack" | "line"; unit: string; height?: number; digits?: number;
-  min?: number; max?: number; target?: { value: number; label: string }; peak?: number;
+  min?: number; max?: number; target?: { value: number; label: string }; peak?: number; miss?: (v: number) => boolean;
 }) {
   const [ref, w] = useWidth();
   const uid = useId().replace(/[^\w-]/g, "");
@@ -94,7 +94,7 @@ export function Monthly(p: {
   const y = (v: number) => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
   const bar = Math.min(26, band * 0.62);
   const tipRows = (i: number) => [
-    ...p.series.map((s) => ({ name: s.name, color: p.peak === i ? ACCENT : s.color, value: num(s.values[i], d) })),
+    ...p.series.map((s) => ({ name: s.name, color: p.peak === i && p.kind === "stack" ? ACCENT : s.color, value: num(s.values[i], d) })),
     ...(p.kind === "stack" && p.series.length > 1 ? [{ name: "Total", value: num(stacks[i], d) }] : []),
     ...(p.target ? [{ name: p.target.label, value: num(p.target.value, d) }] : []),
   ];
@@ -138,7 +138,10 @@ export function Monthly(p: {
                   <linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={s.color} stopOpacity=".26" /><stop offset="1" stopColor={s.color} stopOpacity="0" /></linearGradient>
                   {p.series.length === 1 && lo === 0 && <path d={`${smooth(pts)}L${cx(11)} ${y(lo)}L${cx(0)} ${y(lo)}Z`} fill={`url(#${id})`} />}
                   <path d={smooth(pts)} fill="none" stroke={s.color} strokeWidth={2.4} strokeLinecap="round" />
-                  {hover != null && <circle cx={cx(hover)} cy={y(s.values[hover] ?? lo)} r={4.5} fill={s.color} className="ring" />}
+                  {p.miss && pts.map(([x, v], i) => (p.miss!(s.values[i] ?? lo)
+                    ? <g key={i} transform={`translate(${x} ${v})`} className="miss"><circle r={8} /><path d="M-3.5-3.5 3.5 3.5M3.5-3.5-3.5 3.5" /></g>
+                    : <circle key={i} cx={x} cy={v} r={4} fill={s.color} className="ring" />))}
+                  {hover != null && !p.miss?.(s.values[hover] ?? lo) && <circle cx={cx(hover)} cy={y(s.values[hover] ?? lo)} r={4.5} fill={s.color} className="ring" />}
                 </g>
               );
             })}

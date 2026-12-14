@@ -42,6 +42,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && npm instal
 ## Ce qui ne vient pas du classeur
 
 - `config/kpi.json` : liste des KPI, cibles et valeurs de démonstration, reprises de l'exhibit 5.
+- `src/tabs/KpiRoute.tsx` : les KPI placés sur le trajet d'une palette, et ce que chaque cible veut dire. Les volumes viennent du classeur (moyenne par mois = volume annuel ÷ 12). Un nouveau KPI s'ajoute dans `STAGES`, sinon il va à la dernière étape.
 - `config/activities.json` : activité de secours, si la colonne Activity de Chosen Tasks est vide.
 - Plan de l'entrepôt : `Exhibits/exhibit_3_layout/warehouse_layout_v4.json`.
 - Option télescopique : `Conveyor option/`. Voir plus bas.
