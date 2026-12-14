@@ -31,7 +31,7 @@ export function App() {
     return () => removeEventListener("hashchange", h);
   }, []);
   useEffect(() => {
-    document.title = [TABS.find((t) => t.id === tab)?.label, "Ducoll Essonne"].filter(Boolean).join(", ");
+    document.title = [TABS.find((t) => t.id === tab)?.label, "Ducoll"].filter(Boolean).join(", ");
     document.querySelector("nav [aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
   }, [tab, state]);
 
@@ -45,15 +45,11 @@ export function App() {
   );
   if (!state) return <main className="solo"><p>Loading data…</p></main>;
   const { data, layout } = state;
-  const stamp = new Date(data.meta.exportedAt).toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short" });
 
   return (
     <>
       <header>
-        <div className="top">
-          <p className="brand"><a href="#cover" title="Cover page">Ducoll Essonne</a><span>Response to the logistics tender</span></p>
-          <p className="stamp">Figures exported on {stamp} from {data.meta.workbook}</p>
-        </div>
+        <p className="brand"><a href="#cover" title="Cover page">Ducoll</a></p>
         <nav aria-label="Tabs">
           {TABS.map((t) => <a key={t.id} href={`#${t.id}`} aria-current={tab === t.id ? "page" : undefined}>{t.label}</a>)}
         </nav>

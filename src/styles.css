@@ -30,10 +30,7 @@ header { padding-top: 22px; }
 main { padding-bottom: 64px; }
 .solo { padding-top: 64px; }
 
-.top { display: flex; align-items: center; justify-content: space-between; gap: 8px 24px; flex-wrap: wrap; }
 .brand { font-size: 1.75rem; font-weight: 700; letter-spacing: -.03em; line-height: 1.2; }
-.brand span { font-size: .9375rem; font-weight: 500; letter-spacing: -.01em; color: var(--encre-2); margin-left: 12px; }
-.stamp { font-size: .8125rem; color: var(--encre-2); }
 nav { display: flex; gap: 2px; overflow-x: auto; margin-top: 16px; padding: 4px; width: fit-content; max-width: 100%; border-radius: 18px; background: rgb(255 255 255 / .08); border: 1px solid var(--trait); scrollbar-width: none; }
 nav a { padding: 8px 16px; border-radius: 14px; text-decoration: none; color: var(--encre-2); font-size: .9375rem; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; transition: background .25s, color .25s; }
 nav a:hover { color: #fff; }
@@ -365,7 +362,6 @@ summary:hover, .link:hover { color: #fff; }
 }
 @media (max-width: 620px) {
   header, main { padding-left: 12px; padding-right: 12px; }
-  .brand span { display: block; margin: 2px 0 0; }
   .bento, .flow { gap: 12px; }
   .tile { padding: 18px; border-radius: 24px; }
   .kpi { grid-column: span 12; min-height: 150px; }
