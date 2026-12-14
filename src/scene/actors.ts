@@ -74,7 +74,7 @@ function fuse(parts: { g: T.BufferGeometry; tint?: string }[]) {
 /** Teintes des tracteurs et des bandes de remorque : aucune marque. */
 const CABS = ["#2f4a7a", "#e4e7ec", "#8e1f2c", "#3d4a52", "#d9dde3", "#1f5a4c", "#b9772a", "#2b2f38"];
 
-export interface Actors { group: T.Group; doors: (act: ActId, t: number) => number[]; update: (act: ActId, t: number) => void; dispose: () => void }
+export interface Actors { group: T.Group; doors: (act: ActId, t: number) => number[]; update: (act: ActId, t: number) => void; dispose: () => void; hands: Record<ActId, number> }
 
 export function actors(l: Layout, size: Goods, models: Models, option: Telescopic | null = null): Actors {
   const group = new T.Group(), g = shapes(), acts = plan(l, size, option), made: T.BufferGeometry[] = [];
@@ -89,8 +89,8 @@ export function actors(l: Layout, size: Goods, models: Models, option: Telescopi
   // le timon du modèle est vertical : on l'incline vers l'opérateur
   const handle = piece(models.jack, "handle").geometry.clone().translate(0.53, -0.3, 0).rotateZ(0.2).translate(-0.53, 0.3, 0);
   const jack = own(fuse([{ g: piece(models.jack, "body").geometry }, { g: handle }])); handle.dispose();
-  const person = crew(models.worker), people: Person[] = [], road = traffic(l, models, (...a) => shadow(...a)); group.add(road.group);
-  const worker = (into: T.Object3D, stance: Stance) => { const p = person(stance); people.push(p); if (stance !== "sit") shadow(p.body, -0.22, 0.22, 0.46, 0.016); into.add(p.body); return p; };
+  /* une femme, un homme, à tour de rôle, dans l'ordre où la scène les crée */ const team = [crew(models.workerWoman, 1.75), crew(models.worker)], people: Person[] = [], road = traffic(l, models, (...a) => shadow(...a)); group.add(road.group);
+  const worker = (into: T.Object3D, stance: Stance) => { const p = team[people.length % 2](stance); people.push(p); if (stance !== "sit") shadow(p.body, -0.22, 0.22, 0.46, 0.016); into.add(p.body); return p; };
   const tins = new T.MeshStandardMaterial({ map: cans(), roughness: 0.35 }), lid = new T.MeshStandardMaterial({ color: "#b9d9dd", roughness: 0.4 });
   const skins = { film: boxSkin(true), bare: boxSkin(false), can: [tins, tins, lid, lid, tins, tins] }, layers = Math.ceil(size.boxes / 8), tall = size.h - DECK;
   const wood = own(palletWood(size.l, size.w, DECK)), broad = own(palletWood(size.l, WIDE, DECK, "#a9a08f", "#7d7568")), shadeOf = new T.Color("#ffffff");
@@ -167,7 +167,7 @@ export function actors(l: Layout, size: Goods, models: Models, option: Telescopi
         if (a > 0.01 && a < 0.99) m.walker.walk(a * 9, 0.9); else stride(m.walker, m.k, t, p);
       }
     }
-    s.idle.forEach((w, i) => { w.body.rotation.y = Math.sin(t * 0.8 + i * 2) * 0.55; });
+    s.idle.forEach((w, i) => { w.body.rotation.y = s.a.people[i].h + Math.sin(t * 0.8 + i * 2) * 0.55; });
     const { eur, wide, film, bare, can } = s.sets, all = [eur, wide, film, bare, can];
     for (const { m } of all) m.count = 0;
     for (const c of s.a.cargo) {
@@ -198,6 +198,8 @@ export function actors(l: Layout, size: Goods, models: Models, option: Telescopi
     for (const s of Object.values(stages)) Object.values(s.sets).forEach((k) => k.m.dispose());
     for (const m of [...new Set(Object.values(skins).flat()), paint, shade] as T.MeshStandardMaterial[]) { m.map?.dispose(); m.dispose(); }
   };
-  return { group, doors, update, dispose };
+  /** Personnes au travail dans le hall, par équipe. */
+  const hands = (id: ActId) => acts[id].movers.length + acts[id].people.length + belts.hands[id];
+  return { group, doors, update, dispose, hands: { morning: hands("morning"), afternoon: hands("afternoon") } as Record<ActId, number> };
 }
 export { DURATION };

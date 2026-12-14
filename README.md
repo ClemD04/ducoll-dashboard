@@ -82,7 +82,7 @@ Les trois convoyeurs télescopiques sont une option. Elle reste à part : aucun 
 - `src/scene/build.ts` crée les objets 3D. `src/scene/Warehouse.tsx` gère la caméra et les boutons.
 - Le bouton « Full screen » met la scène en plein écran (`useFullScreen` dans `Warehouse.tsx`). Si le navigateur refuse, comme sur iPhone, la scène couvre toute la page.
 - `src/scene/sim.ts` calcule les trajets des camions, des chariots et des opérateurs. Un engin attend si son chemin n'est pas libre.
-- `src/scene/models.ts` charge les modèles de `public/models/scene/` (2,1 Mo) et calcule les gestes des opérateurs. Auteurs et licences : `CREDITS.md`.
+- `src/scene/models.ts` charge les modèles de `public/models/scene/` (2,6 Mo) et calcule les gestes des opérateurs. Auteurs et licences : `CREDITS.md`.
 - Vitesse : `scripts/compress_models.mjs` compresse un nouveau modèle (`node scripts/compress_models.mjs fichier.glb`). `vite.config.ts` fait télécharger la 3D dès l'ouverture de la page, et `src/warm.ts` prépare la vue 3D pendant que le visiteur lit un autre onglet.
 - `src/scene/actors.ts` assemble les engins : modèles pour les camions, les transpalettes manuels et les opérateurs, code pour le reste.
 - `src/scene/parts.ts` contient les formes de base des engins dessinés en code.

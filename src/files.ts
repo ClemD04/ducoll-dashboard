@@ -5,4 +5,4 @@ export const PLANET_SITE = "https://cdn.jsdelivr.net/gh/fadeichev2121/planet@b3f
 export const PLANET_FILES = ["whimsical-world.glb", "courier.glb"];
 
 export const SCENE_DIR = "models/scene/";
-export const SCENE_FILES = ["container", "truck64", "jack", "traffic", "worker", "office", "clerk"].map((n) => `${n}.glb`);
+export const SCENE_FILES = ["container", "truck64", "jack", "traffic", "worker", "worker_woman", "office", "clerk", "clerk_woman"].map((n) => `${n}.glb`);

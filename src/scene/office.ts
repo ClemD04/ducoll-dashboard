@@ -130,6 +130,23 @@ function fittings(U: number, V: number, desks: Desk[]) {
   return { solid: join(p), glass, lamps, table: { x: tx, y: ty }, tv: { x: 0.365, y: ty } };
 }
 
+/** Chemisier et jupe des employées. Le chemisier reste clair : la même teinte touche le blanc des yeux, sur la même image. */
+const BLOUSES = [{ top: "#ffffff", skirt: "#17181d", belt: "#b0447f" }, { top: "#bcd3ee", skirt: "#262d42", belt: "#262d42" }, { top: "#f3d3cf", skirt: "#3a3034", belt: "#3a3034" }, { top: "#cfe6d6", skirt: "#2b3a38", belt: "#2b3a38" }];
+function blouses(base: T.MeshStandardMaterial) {
+  const src = base.map!.image as CanvasImageSource & { width: number }, rgb = (s: string) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
+  return BLOUSES.map((k) => {
+    const n = src.width, e = document.createElement("canvas"); e.width = e.height = n; const c = e.getContext("2d", { willReadFrequently: true })!; c.drawImage(src, 0, 0);
+    const im = c.getImageData(0, 0, n, n), d = im.data, top = rgb(k.top), belt = rgb(k.belt);
+    for (let i = 0; i < d.length; i += 4) {
+      const hi = Math.max(d[i], d[i + 1], d[i + 2]), lo = Math.min(d[i], d[i + 1], d[i + 2]);
+      if (lo > 110 && hi - lo < 30) for (let j = 0; j < 3; j++) d[i + j] = (d[i + j] * top[j]) / 255;
+      else if (d[i] > 90 && d[i + 2] > d[i + 1] * 1.3 && d[i + 2] > 60) for (let j = 0; j < 3; j++) d[i + j] = (belt[j] * hi) / 190;
+    }
+    c.putImageData(im, 0, 0); c.fillStyle = k.skirt; c.fillRect(0, n * 0.583, n * 0.408, n * 0.35);
+    const t = new T.CanvasTexture(e); t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; const m = base.clone(); m.map = t; return m;
+  });
+}
+
 /** Tenues : l'employé du modèle, avec une autre chemise, un autre pantalon, d'autres cheveux, avec ou sans lunettes. L'image réunit ses textures, voir CREDITS.md. */
 const LOOKS = [
   { shirt: null, trousers: null, hair: "#1c1714", glasses: true }, { shirt: "#e9edf2", trousers: "#48506a", hair: "#5a3d27", glasses: false }, { shirt: "#8a3f4d", trousers: null, hair: "#7d7a76", glasses: true },
@@ -152,7 +169,7 @@ function outfits(base: T.MeshStandardMaterial) {
   });
 }
 
-export interface Office { group: T.Group; update: (act: ActId, t: number) => void; dispose: () => void }
+export interface Office { group: T.Group; update: (act: ActId, t: number) => void; dispose: () => void; /** Personnes présentes, par équipe. */ hands: Record<ActId, number> }
 
 export function office(l: Layout, models: Models): Office {
   const m = l.mezzanine, U = m.x1 - m.x0, V = m.y1 - m.y0, group = new T.Group(), desks = deskPlan(l), f = fittings(U, V, desks), images = screens();
@@ -174,21 +191,22 @@ export function office(l: Layout, models: Models): Office {
   place("phone", desks.filter((_, i) => i % 3 !== 1)); place("statue", desks.slice(-1));
   images.forEach((_, k) => place("screen", desks.filter((_, i) => (i * 2 + 1) % images.length === k), lit[k]));
 
-  // le matin et l'après-midi : les administratifs sont là, les superviseurs se relaient. L'un est à son bureau, l'autre regarde les quais.
+  // l'effectif du plan, chaque personne une seule fois : une équipe le matin, l'autre l'après-midi. Un superviseur est à son bureau, l'autre regarde les quais.
   const admin = desks.filter((d) => d.role === "admin").slice(0, l.staff.admin), boss = desks.filter((d) => d.role === "supervisor"), shift = Math.ceil(l.staff.supervisors / 2);
   const busy: Record<ActId, Desk[]> = { morning: boss.slice(0, shift), afternoon: boss.slice(shift, l.staff.supervisors) };
-  const skins = outfits(piece(models.clerk, "clerk").material), person = crew(models.clerk, 1.76), shade = new T.MeshBasicMaterial({ color: "#000000", transparent: true, opacity: 0.28, depthWrite: false }), flat = new T.PlaneGeometry(0.5, 0.5).rotateX(-Math.PI / 2);
-  const people: { p: Person; n: number; act: ActId | null; h: number }[] = [];
-  const hire = (stance: Stance, s: Spot, look: number, act: ActId | null) => {
-    const p = person(stance); p.body.position.set(s.x, s.z ?? 0, -s.y); p.body.rotation.y = s.h; p.body.traverse((o) => { if ((o as T.Mesh).isMesh) (o as T.Mesh).material = skins[look % skins.length]; });
+  const men = outfits(piece(models.clerk, "clerk").material), women = blouses(piece(models.clerkWoman, "lady").material), man = crew(models.clerk, 1.76), woman = crew(models.clerkWoman, 1.7), shade = new T.MeshBasicMaterial({ color: "#000000", transparent: true, opacity: 0.28, depthWrite: false }), flat = new T.PlaneGeometry(0.5, 0.5).rotateX(-Math.PI / 2);
+  const people: { p: Person; n: number; act: ActId; lady: boolean }[] = [];
+  const hire = (stance: Stance, s: Spot, lady: boolean, act: ActId) => {
+    const n = people.length, look = people.filter((w) => w.lady === lady).length, skins = lady ? women : men, p = (lady ? woman : man)(stance); p.body.position.set(s.x, s.z ?? 0, -s.y); p.body.rotation.y = s.h; p.body.traverse((o) => { if ((o as T.Mesh).isMesh) (o as T.Mesh).material = skins[look % skins.length]; });
     if (stance === "stand") { const d = new T.Mesh(flat, shade); d.position.y = 0.03; p.body.add(d); }
-    group.add(p.body); people.push({ p, n: people.length, act, h: s.h });
+    group.add(p.body); people.push({ p, n, act, lady });
   };
   const seat = (d: Desk): Spot => ({ x: d.x + Math.cos(d.h) * 0.14, y: d.y, h: d.h, z: 0.5 });
-  admin.forEach((d, i) => hire("desk", seat(d), i, null));
+  admin.forEach((d, i) => hire("desk", seat(d), i % 2 === 0, i < Math.ceil(admin.length / 2) ? "morning" : "afternoon"));
   for (const act of ["morning", "afternoon"] as const) busy[act].forEach((d, i) => {
-    if (i === busy[act].length - 1 && busy[act].length > 1) hire("stand", { x: U - 0.75, y: V * (act === "morning" ? 0.5 : 0.62), h: act === "morning" ? -0.25 : 0.3, z: 0.02 }, boss.indexOf(d) + 1, act);
-    else hire("desk", seat(d), boss.indexOf(d) + 1, act);
+    const lady = (i + (act === "morning" ? 1 : 0)) % 2 === 0;
+    if (i === busy[act].length - 1 && busy[act].length > 1) hire("stand", { x: U - 0.75, y: V * (act === "morning" ? 0.5 : 0.62), h: act === "morning" ? -0.25 : 0.3, z: 0.02 }, lady, act);
+    else hire("desk", seat(d), lady, act);
   });
   // un siège vide est un peu tourné et reculé. Autour de la table de réunion, six sièges.
   const away = desks.filter((d) => !admin.includes(d) && d !== busy.morning[0] && d !== busy.afternoon[0]).map((d, i): Spot => ({ x: d.x - Math.cos(d.h) * 0.12, y: d.y, h: d.h + (i % 2 ? 0.5 : -0.6) }));
@@ -197,18 +215,19 @@ export function office(l: Layout, models: Models): Office {
   const tv = new T.PlaneGeometry(1.62, 0.92); { const uv = tv.getAttribute("uv"); for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); }
   const wall = add(tv, lit[1], false); wall.position.set(f.tv.x, 1.52, -f.tv.y); wall.rotation.y = Math.PI / 2;
 
+  const hands = (act: ActId) => people.filter((w) => w.act === act).length;
   return {
-    group,
+    group, hands: { morning: hands("morning"), afternoon: hands("afternoon") },
     update: (act, t) => {
       for (const w of people) {
-        w.p.body.visible = !w.act || w.act === act; if (!w.p.body.visible) continue;
+        w.p.body.visible = w.act === act; if (!w.p.body.visible) continue;
         w.p.live(t + w.n * 7.3);
       }
     },
     dispose: () => {
       for (const g of [f.solid, f.glass, f.lamps, tv, flat]) g.dispose();
-      for (const x of [paint, pane, glow, shade, ...lit, ...skins]) x.dispose();
-      for (const x of [...images, ...skins.map((s) => s.map!)]) x.dispose();
+      for (const x of [paint, pane, glow, shade, ...lit, ...men, ...women]) x.dispose();
+      for (const x of [...images, ...[...men, ...women].map((s) => s.map!)]) x.dispose();
       sets.forEach((s) => s.dispose()); people.forEach((w) => w.p.dispose());
     },
   };

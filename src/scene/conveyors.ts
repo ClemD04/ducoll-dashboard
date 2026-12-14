@@ -22,7 +22,7 @@ const swing = (u: number) => (u < 0.5 ? ease((u - 0.14) / 0.32) : 1 - ease((u - 
 const holding = (u: number) => u > 0.1 && u < 0.5;
 const SOUTH = -Math.PI / 2, NORTH = Math.PI / 2;
 
-export interface Moving { group: T.Group; update: (id: ActId, t: number) => void; dispose: () => void }
+export interface Moving { group: T.Group; update: (id: ActId, t: number) => void; dispose: () => void; /** Personnes qui travaillent aux tapis. */ hands: Record<ActId, number> }
 interface Hand { p: Person; load: T.Mesh }
 
 export function conveyors(telescopic: Telescopic | null, l: Layout, acts: Record<ActId, Act>, o: {
@@ -156,6 +156,7 @@ export function conveyors(telescopic: Telescopic | null, l: Layout, acts: Record
 
   return {
     group,
+    hands: { morning: arms.length * 3, afternoon: pickers.length + 1 },
     update: (id, t) => { day.visible = open.visible = id === "morning"; evening.visible = !day.visible; (day.visible ? morning : afternoon)(t); },
     dispose: () => { made.forEach((g) => g.dispose()); unloaded.m.dispose(); picked.m.dispose(); },
   };

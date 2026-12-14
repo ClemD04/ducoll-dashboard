@@ -421,6 +421,8 @@ export function plan(l: Layout, size: Goods, tele: Telescopic | null = null): Re
       const end = collector.end_station, b: Builder = { x: end.x + 1.6, y: end.y - 0.6, every: 54, ahead: 40, side: 0.55 }, s = station(b, [end.x + 3.5, end.y - 0.6], size.mixed); builders.push(b);
       const w = new Track("jack", 0, table[0], middle, NORTH); movers.push(w);
       const park = [6.6, 8].map((q) => ship.x0 + q).flatMap((x) => [rowsY[0], rowsY[1], rowsY[2]].map((y): P2 => [x, y]));
+      // deux personnes contrôlent et étiquettent les palettes prêtes à partir, hors du passage des engins
+      people.push({ x: ship.x0 + 5.3, y: rowsY[1], h: 0 }, { x: doors[6] + 1.55, y: rowsY[2], h: Math.PI });
       let on = add({ ...cargo("box", { x: table[0], y: table[1], z: 0.08, spin: true }, size.mixed), film: 0 }), since = 0;
       for (let n = 0; n < park.length && s.get(n); n++) {
         const p = park[n], prev = on, turned = since + 7, c = s.get(n)!, [x, y] = s.spot(n); let t = 0;

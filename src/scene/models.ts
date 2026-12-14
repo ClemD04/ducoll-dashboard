@@ -8,14 +8,14 @@ import { SCENE_DIR, SCENE_FILES } from "../files";
  * Les modèles 3D fournis par l'équipe, allégés et remis au repère des engins : x vers l'avant, y vers le haut, en mètres.
  * Auteurs et licences : CREDITS.md.
  */
-export interface Models { container: T.Object3D; truck: T.Object3D; jack: T.Object3D; traffic: T.Object3D; worker: T.Object3D; office: T.Object3D; clerk: T.Object3D }
+export interface Models { container: T.Object3D; truck: T.Object3D; jack: T.Object3D; traffic: T.Object3D; worker: T.Object3D; workerWoman: T.Object3D; office: T.Object3D; clerk: T.Object3D; clerkWoman: T.Object3D }
 
 let cache: Promise<Models> | null = null;
 /** Charge les fichiers une seule fois pour toute la visite. Un échec peut être retenté. */
 export function loadModels(): Promise<Models> {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), get = (n: string) => loader.loadAsync(`${import.meta.env.BASE_URL}${SCENE_DIR}${n}`).then((g) => g.scene);
   return (cache ??= Promise.all(SCENE_FILES.map(get))
-    .then(([container, truck, jack, traffic, worker, office, clerk]) => ({ container, truck, jack, traffic, worker, office, clerk }))
+    .then(([container, truck, jack, traffic, worker, workerWoman, office, clerk, clerkWoman]) => ({ container, truck, jack, traffic, worker, workerWoman, office, clerk, clerkWoman }))
     .catch((e) => { cache = null; throw e; }));
 }
 export const piece = (o: T.Object3D, name: string) => o.getObjectByName(name) as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;

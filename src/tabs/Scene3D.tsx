@@ -26,7 +26,7 @@ export function Scene3D({ data: d, layout: l }: { data: Data; layout: Layout }) 
       <h1>The warehouse to scale, with its stock at peak</h1>
       <div className="bento">
       <Tile span={12} className="scene-tile">
-        {size ? <Fallback><Suspense fallback={<div className="scene-view" />}><Warehouse layout={l} size={size} telescopic={d.telescopic?.scene} /></Suspense></Fallback>
+        {size ? <Fallback><Suspense fallback={<div className="scene-view" />}><Warehouse layout={l} size={size} team={{ average: d.opening.people_avg.value, peak: d.opening.people_peak.value }} telescopic={d.telescopic?.scene} /></Suspense></Fallback>
           : <p className="note">The pallet figures are missing from the workbook, so the scene cannot be drawn.</p>}
       </Tile>
       {st && <Tile title="Columns, our proposal" span={12}
