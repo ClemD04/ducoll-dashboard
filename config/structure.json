@@ -1,9 +1,12 @@
 {
-  "_note": "Charpente proposée pour la scène 3D. Elle n'est ni dans le classeur ni dans warehouse_layout_v5.json, qui ne prévoient aucun poteau. Les proportions viennent du modèle « Warehouse #7 » (iliayurchenkov, CC BY 4.0). Ce n'est pas un calcul de structure.",
-  "column_lines_after": ["R06", "R12", "R22", "M4"],
+  "_note": "Charpente proposée pour la scène 3D. Elle n'est ni dans le classeur ni dans warehouse_layout_v6.json, qui ne prévoient aucun poteau. Les proportions viennent du modèle « Warehouse #7 » (iliayurchenkov, CC BY 4.0). Ce n'est pas un calcul de structure.",
+  "column_lines_after": ["R08", "R12", "M1", "M5"],
   "_column_lines_after": "Chaque ligne de poteaux passe juste après cet élément : R = rangée de racks du JSON, M = bloc de stockage de masse (M1 = le premier).",
+  "storage_only": ["R12"],
+  "_storage_only": "Ces lignes s'arrêtent aux racks : plus loin, elles tomberaient dans une porte de quai. Une poutre porte alors le toit jusqu'à la façade.",
   "frame_spacing_m": 7.2,
-  "column_width_m": 0.3,
+  "column_width_m": 0.18,
+  "_column_width_m": "Assez fin pour tenir dans les 20 cm entre deux rangées dos à dos, sans perdre une place de palette.",
   "truss_depth_m": 1.3,
   "low_wall_m": 0.6,
   "yard_level_m": -1.2

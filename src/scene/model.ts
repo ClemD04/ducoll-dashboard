@@ -30,10 +30,11 @@ const steps = (a: number, b: number, n: number) => Array.from({ length: n + 1 },
 export function frame(l: Layout) {
   const { width_x: W, depth_y: D, clear_height_m: H } = l.building;
   const els = [...l.racks.rows, ...l.mass_storage.lane_blocks.map((b, i) => ({ id: `M${i + 1}`, x0: b.x0, x1: b.x1 }))];
-  const inner = cfg.column_lines_after.flatMap((id) => {
+  const lines = cfg.column_lines_after.flatMap((id) => {
     const i = els.findIndex((e) => e.id === id);
-    return i < 0 || !els[i + 1] ? [] : [(els[i].x1 + els[i + 1].x0) / 2];
+    return i < 0 || !els[i + 1] ? [] : [{ x: (els[i].x1 + els[i + 1].x0) / 2, from: cfg.storage_only.includes(id) ? l.racks.row_y0 : 0 }];
   });
+  const inner = lines.map((q) => q.x);
   const xs = [0, ...inner, W];
   // un portique tombe sur la limite entre la bande avant et l'allée, pour ne pas gêner la circulation
   const front = l.zones.find((z) => z.id === "cross_aisle")?.y0 ?? 0;
@@ -41,7 +42,9 @@ export function frame(l: Layout) {
   const ys = front ? [...steps(0, front, n(front)), ...steps(front, D, n(D - front)).slice(1)] : steps(0, D, n(D));
   const c = cfg.column_width_m / 2;
   const column = (x: number, y: number): Box => [x - c, x + c, y - c, y + c, 0, H];
-  return { xs, ys, inner, columns: inner.flatMap((x) => ys.map((y) => column(x, y))), edge: [0, W].flatMap((x) => ys.map((y) => column(x, y))) };
+  // une ligne arrêtée aux racks est reprise par une poutre, de son premier poteau à la façade
+  const girders = lines.filter((q) => q.from).map((q) => ({ x: q.x, y: ys.find((y) => y >= q.from) ?? D }));
+  return { xs, ys, inner, girders, columns: lines.flatMap(({ x, from }) => ys.filter((y) => y >= from).map((y) => column(x, y))), edge: [0, W].flatMap((x) => ys.map((y) => column(x, y))) };
 }
 
 /** Une ferme par portée et par portique : deux membrures et des diagonales en W. */
@@ -55,6 +58,7 @@ export function trusses(l: Layout, f = frame(l)): { chords: Box[]; webs: Bar[]; 
       p.slice(1).forEach((x, k) => webs.push({ a: [p[k], y, k % 2 ? H + 0.08 : T - 0.08], b: [x, y, k % 2 ? T - 0.08 : H + 0.08], s: 0.09 }));
     });
   }
+  for (const { x, y } of f.girders) chords.push([x - 0.12, x + 0.12, 0, y, H, H + 0.3], [x - 0.12, x + 0.12, 0, y, T - 0.16, T]);
   f.xs.slice(1).forEach((x1, i) => steps(f.xs[i], x1, Math.round((x1 - f.xs[i]) / 3)).forEach((x) => purlins.push([x - 0.06, x + 0.06, 0, l.building.depth_y, T, T + 0.18])));
   // contreventements en croix, comme sur le modèle : dans les deux pignons, sur une travée vers le milieu
   const k = Math.min(Math.floor(last / 2) + 1, last - 1);
@@ -64,18 +68,44 @@ export function trusses(l: Layout, f = frame(l)): { chords: Box[]; webs: Bar[]; 
   return { chords, webs, purlins, braces };
 }
 
+type Row = Layout["racks"]["rows"][number];
+/** Nombre de palettes dans la profondeur : deux pour les racks à gravité. */
+const depth = (row: Row) => (row.kind === "gravity" ? 2 : 1);
+/** Travées le long de l'allée. Le plan compte deux travées pour une rangée à gravité, une par palette de profondeur. */
+const along = (row: Row) => row.bays / depth(row);
+/** Le bord de la rangée qui touche une allée de tapis : le côté où l'on prélève. */
+const front = (l: Layout, row: Row) => (l.belt_aisles.some((a) => Math.abs(a.x0 - row.x1) < 0.1) ? row.x1 : row.x0);
+
+/** Les couloirs à gravité au pied des tapis, remplis depuis l'avant : même nombre par rangée, à un près. */
+export function gravityLanes(l: Layout) {
+  const r = l.racks, rows = r.rows.filter((q) => q.kind === "gravity"), n = r.gravity_lanes.references, per = r.pallets_per_bay_per_level;
+  return rows.flatMap((row, i) => Array.from({ length: Math.floor(n / rows.length) + (i < n % rows.length ? 1 : 0) }, (_, k) => {
+    const bay = Math.floor(k / per), face = front(l, row);
+    return { row: row.id, k, face, rear: face === row.x1 ? row.x0 : row.x1, y: row.y0 + (bay + 0.5) * r.bay_width + ((k % per) - (per - 1) / 2) * 0.9 };
+  }));
+}
+
 export function rackSteel(l: Layout) {
   const r = l.racks, posts: Box[] = [], beams: { box: Box; picking: boolean }[] = [], braces: Bar[] = [];
-  const top = r.beam_heights[r.beam_heights.length - 1] + 1, n = r.bays_per_row, p = 0.05;
+  const top = r.beam_heights[r.beam_heights.length - 1] + 1, p = 0.05;
   for (const row of r.rows) {
-    const picking = row.ground_level.startsWith("picking");
-    for (const y of steps(r.row_y0, r.row_y1, n)) {
-      posts.push([row.x0, row.x0 + 2 * p, y - p, y + p, 0, top], [row.x1 - 2 * p, row.x1, y - p, y + p, 0, top]);
-      steps(0.2, top - 0.2, 5).forEach((z, i, a) => { if (i) braces.push({ a: [i % 2 ? row.x0 + p : row.x1 - p, y, a[i - 1]], b: [i % 2 ? row.x1 - p : row.x0 + p, y, z], s: 0.035 }); });
+    const picking = row.kind === "gravity" || row.ground_level.startsWith("picking"), n = depth(row), wide = (row.x1 - row.x0) / n;
+    for (let d = 0; d < n; d++) {
+      const x0 = row.x0 + d * wide, x1 = x0 + wide;
+      for (const y of steps(row.y0, row.y1, along(row))) {
+        posts.push([x0, x0 + 2 * p, y - p, y + p, 0, top], [x1 - 2 * p, x1, y - p, y + p, 0, top]);
+        steps(0.2, top - 0.2, 5).forEach((z, i, a) => { if (i) braces.push({ a: [i % 2 ? x0 + p : x1 - p, y, a[i - 1]], b: [i % 2 ? x1 - p : x0 + p, y, z], s: 0.035 }); });
+      }
+      for (const z of r.beam_heights) if (z > 0) for (const x of [x0, x1 - 0.05]) beams.push({ box: [x, x + 0.05, row.y0, row.y1, z - 0.1, z], picking });
     }
-    for (const z of r.beam_heights) if (z > 0) for (const x of [row.x0, row.x1 - 0.05]) beams.push({ box: [x, x + 0.05, r.row_y0, r.row_y1, z - 0.1, z], picking });
   }
   return { posts, beams, braces };
+}
+
+/** Les deux allées où travaille le chariot des racks : celle qui recharge les couloirs à gravité par l'arrière, libre à l'avant, et une autre plus à l'ouest. */
+export function workAisles(l: Layout) {
+  const { aisles, rows } = l.racks, i = aisles.findIndex((a) => rows.some((r) => r.kind === "gravity" && Math.abs(r.x0 - a.x1) < 0.1));
+  return [aisles[i], aisles[i - 2]].filter(Boolean);
 }
 
 /** Les allées entre deux rangées de picking qui n'ont pas de tapis : on y prépare les commandes au chariot. */
@@ -89,15 +119,18 @@ export function stock(l: Layout, size: PalletSize, f = frame(l)) {
   const r = l.racks, m = l.mass_storage, lost = { racks: 0, picking: 0, mass: 0 };
   const blocked = (b: Box) => f.columns.some((c) => hit(b, c));
   type Slot = Pallet & { rank: number };
-  const high: Slot[] = [], pick: Slot[] = [], perBay = r.pallets_per_bay_per_level, pitch = 0.9;
+  const high: Slot[] = [], pick: Slot[] = [], perBay = r.pallets_per_bay_per_level, pitch = 0.9, tierA = gravityLanes(l);
   let id = 0;
-  for (const row of r.rows) for (let bay = 0; bay < r.bays_per_row; bay++) for (const z of r.beam_heights) for (let i = 0; i < perBay; i++) {
-    const x = (row.x0 + row.x1) / 2, y = r.row_y0 + (bay + 0.5) * r.bay_width + (i - (perBay - 1) / 2) * pitch;
-    const ground = z === 0 && row.ground_level.startsWith("picking"), k = ++id;
+  for (const row of r.rows) for (let d = 0; d < depth(row); d++) for (let bay = 0; bay < along(row); bay++) for (const z of r.beam_heights) for (let i = 0; i < perBay; i++) {
+    const wide = (row.x1 - row.x0) / depth(row), x = row.x0 + (d + 0.5) * wide, y = row.y0 + (bay + 0.5) * r.bay_width + (i - (perBay - 1) / 2) * pitch;
+    const ground = z === 0 && (row.kind === "gravity" || row.ground_level.startsWith("picking")), k = ++id;
     if (blocked([x - size.l / 2, x + size.l / 2, y - size.w / 2, y + size.w / 2, z, z + size.h])) { lost[ground ? "picking" : "racks"]++; continue; }
     const full = size.h - DECK, part = (n: number) => 0.15 + 0.75 * rnd(k + n), s = { x, y, z, kind: "box" as const, tone: rnd(k + 0.5), rank: rnd(k) };
-    if (ground) pick.push({ ...s, load: full, open: [part(0.2), part(0.7)] });
-    else high.push({ ...s, load: full });
+    if (!ground) { high.push({ ...s, load: full }); continue; }
+    // un couloir à gravité ne tient qu'une référence : une palette entamée devant, une pleine derrière
+    const lane = row.kind === "gravity" && tierA.find((q) => q.row === row.id && q.k === bay * perBay + i), facing = Math.abs(x - (lane ? lane.face : 0)) < wide, left = part(0.2);
+    if (lane) pick.push({ ...s, load: full, rank: -1, ...(facing ? { open: [left, left] as [number, number] } : {}) });
+    else pick.push({ ...s, load: full, rank: row.kind === "gravity" ? 1 + s.rank : s.rank, open: [left, part(0.7)] });
   }
   const lanes = m.lane_blocks.flatMap((b, bi) => Array.from({ length: b.lanes }, (_, i) => ({ b, y: b.y0 + ((i + 0.5) * (b.y1 - b.y0)) / b.lanes, rank: rnd(bi * 100 + i + 0.3) })));
   const cans: Pallet[] = [];
@@ -118,12 +151,20 @@ export function stock(l: Layout, size: PalletSize, f = frame(l)) {
       }
     }
   }
-  const first = (a: Slot[], n: number): Pallet[] => a.sort((p, q) => p.rank - q.rank).slice(0, n);
-  const racked = first(high, l.needs_at_peak.rack_storage);
+  // les places de picking d'abord. Au sol, celles qui restent servent au stockage, comme dans le calcul du classeur
+  const need = l.needs_at_peak, order = (a: Slot[]) => a.sort((p, q) => p.rank - q.rank);
+  order(pick); const spare: Slot[] = pick.slice(need.picking_slots).map((s) => ({ ...s, open: undefined })), picking = pick.slice(0, need.picking_slots);
+  // une palette attend en hauteur, au-dessus du couloir à gravité qu'elle va recharger
+  const work = workAisles(l).map((a) => (a.x0 + a.x1) / 2), near = (s: Pallet, i: number) => Math.abs(s.x - work[i]) < 2.3 && s.y < r.row_y0 + 22;
+  const to = picking.find((s) => s.rank === -1 && !s.open && near(s, 0) && s.y > r.row_y0 + 6), from = to && high.find((s) => s.x === to.x && Math.abs(s.y - to.y) < 0.01 && s.z === r.beam_heights[1]);
+  // les places libres au pic sont celles où le chariot de la scène range ses palettes
+  const all = [...high, ...spare], empty = Math.max(0, all.length - need.rack_storage);
+  const open = order(high.filter((s) => s !== from && s.z > 0 && (near(s, 0) || near(s, 1)))), half = Math.ceil(empty / 2);
+  const free0 = [...open.filter((s) => near(s, 0)).slice(0, half), ...open.filter((s) => near(s, 1)).slice(0, empty - half)], skip = new Set<Slot | undefined>([...free0, from, to]);
   return {
-    free: { racks: high.slice(l.needs_at_peak.rack_storage) as Pallet[], cans: free },
-    pallets: [...racked, ...first(pick, l.needs_at_peak.picking_slots), ...cans],
-    lost, left: { racks: high.length, picking: pick.length, mass: m.capacity_positions - lost.mass },
+    free: { racks: free0 as Pallet[], cans: free }, refill: from && to ? { from, to } as { from: Pallet; to: Pallet } : null,
+    pallets: [...all.filter((s) => !skip.has(s)), ...picking.filter((s) => !skip.has(s)), ...cans] as Pallet[],
+    lost, left: { racks: all.length, picking: picking.length, mass: m.capacity_positions - lost.mass },
   };
 }
 

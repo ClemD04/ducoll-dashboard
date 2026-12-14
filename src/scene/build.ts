@@ -3,7 +3,7 @@ import { ACCENT, ACTIVITIES, type Layout } from "../data";
 import { ZONE } from "../Plan";
 import { LIGHT } from "./sky";
 import { plot } from "../../config/surroundings.json";
-import { BOX, DECK, frame, LEG_INSET, pile, rackSteel, ROAD, stock, trusses, TRUSS, walls, WIDE, YARD, yardStacks, type Bar, type Box, type Goods, type Pallet, type Side, type Slab, type V3 } from "./model";
+import { BOX, DECK, frame, gravityLanes, LEG_INSET, pile, rackSteel, ROAD, stock, trusses, TRUSS, walls, WIDE, YARD, yardStacks, type Bar, type Box, type Goods, type Pallet, type Side, type Slab, type V3 } from "./model";
 import { palletWood } from "./parts";
 
 /** Repère du JSON (z vers le haut) vers repère three.js (y vers le haut). */
@@ -159,12 +159,24 @@ export function build(l: Layout, size: Goods): Built {
   for (const z of l.zones) {
     const i = ZONE[z.id], other = !i || i.act === "Other", color = ACTIVITIES[i?.act ?? "Other"].color, t = 0.1;
     if (!other) add(boxes([[z.x0, z.x1, z.y0, z.y1, 0, 0.006]], mat(color, { transparent: true, opacity: 0.42 }), false));
+    if (z.id === "collector_strip") continue; // le tapis le montre déjà, voir conveyors.ts
     if (z.id === "cross_aisle" || z.id === "rear_aisle") {
       add(boxes([[z.x0, z.x1, z.y0 - t / 2, z.y0 + t / 2, 0, 0.012], [z.x0, z.x1, z.y1 - t / 2, z.y1 + t / 2, 0, 0.012]], mat("#f2f3f5"), false));
     } else {
       add(boxes([[z.x0, z.x1, z.y0, z.y0 + t, 0, 0.012], [z.x0, z.x1, z.y1 - t, z.y1, 0, 0.012], [z.x0, z.x0 + t, z.y0, z.y1, 0, 0.012], [z.x1 - t, z.x1, z.y0, z.y1, 0, 0.012]], mat(other ? "#c9ccd2" : color), false));
     }
   }
+
+  // allées de tapis, réservées aux piétons : sol teinté et bandes blanches
+  const walk = l.belt_aisles, { y0: ry0, y1: ry1 } = l.racks.rows.find((q) => q.kind === "gravity") ?? { y0: l.racks.row_y0, y1: l.racks.row_y1 };
+  add(boxes(walk.map((a): Box => [a.x0, a.x1, ry0, ry1, 0, 0.006]), mat("#2f9e6e", { transparent: true, opacity: 0.5 }), false));
+  add(boxes(walk.flatMap((a): Box[] => [[a.x0 + 0.02, a.x0 + 0.1, ry0, ry1, 0, 0.012], [a.x1 - 0.1, a.x1 - 0.02, ry0, ry1, 0, 0.012]]), mat("#f2f3f5"), false));
+  // passage du collecteur dans l'allée principale : bandes jaunes et noires au sol
+  const G = l.conveyors.belt_modules.collector.gated_crossing, bands = 16, band = (G.y1 - G.y0) / bands;
+  for (const k of [0, 1]) add(boxes(Array.from({ length: bands / 2 }, (_, i): Box => [G.x - 1.5, G.x + 1.5, G.y0 + (2 * i + k) * band, G.y0 + (2 * i + k + 1) * band, 0, 0.013]), k ? black : mat(ACCENT), false));
+  // couloirs à gravité : deux rails à rouleaux par couloir et une butée à l'avant
+  const lanes = gravityLanes(l), rails = lanes.flatMap((q) => [-0.43, 0.43].map((d): Box => [Math.min(q.face, q.rear) + 0.06, Math.max(q.face, q.rear) - 0.06, q.y + d - 0.02, q.y + d + 0.02, 0, 0.16]));
+  add(boxes(rails, mat("#c3c9d2", { metalness: 0.5, roughness: 0.4 }), false), boxes(lanes.map((q): Box => { const s = Math.sign(q.rear - q.face); return [Math.min(q.face, q.face + s * 0.05), Math.max(q.face, q.face + s * 0.05), q.y - 0.4, q.y + 0.4, 0, 0.1]; }), mat(ACCENT), false));
 
   // charpente. Les poteaux intérieurs sont notre proposition : ils sont en jaune, avec une protection au pied.
   add(boxes(f.columns, mat(ACCENT, { roughness: 0.5 })), boxes(f.edge, steel));
@@ -190,7 +202,7 @@ export function build(l: Layout, size: Goods): Built {
     add(boxes(s.base, low)); if (s.exits.length) add(boxes(s.exits, green));
     sides[s.side] = g; group.add(g);
   }
-  const doors = l.dock_doors, post = 0.15, half = (d: (typeof doors)[number]) => d.width / 2 - post; // dans le plan v5 les portes se touchent : un poteau de 30 cm les sépare
+  const doors = l.dock_doors, post = 0.15, half = (d: (typeof doors)[number]) => d.width / 2 - post; // dans le plan les portes se touchent : un poteau de 30 cm les sépare
   // porte sectionnelle : les panneaux montent et disparaissent derrière le linteau. Le pont de quai se baisse dans la remorque.
   const leaf = (d: (typeof doors)[number], up: number) => Array.from({ length: 9 }, (_, i): Box => {
     const z0 = Math.min(d.height, (i * d.height) / 9 + 0.02 + up * d.height), z1 = Math.min(d.height + 0.001, ((i + 1) * d.height) / 9 + up * d.height);
@@ -249,7 +261,7 @@ export function build(l: Layout, size: Goods): Built {
   const T0 = H + TRUSS;
   roof.add(boxes(tr.purlins, steel, false), boxes([[-0.3, W + 0.3, -0.3, D + 0.3, T0 + 0.18, T0 + 0.4]], mat("#8f959e", { emissive: "#6a7079" }), false));
   const lights: Box[] = [];
-  const lit = [...l.racks.aisles, ...l.mass_storage.access_aisles].map((a) => (a.x0 + a.x1) / 2);
+  const lit = [...l.racks.aisles, ...l.belt_aisles, ...l.mass_storage.access_aisles].map((a) => (a.x0 + a.x1) / 2);
   for (const x of lit) lights.push([x - 0.12, x + 0.12, l.racks.row_y0, l.racks.row_y1, H - 0.12, H - 0.06]);
   for (let x = 4; x < W; x += 8) lights.push([x - 2, x + 2, 8, 8.25, H - 0.12, H - 0.06], [x - 2, x + 2, 16, 16.25, H - 0.12, H - 0.06]);
   roof.add(boxes(lights, new T.MeshBasicMaterial({ color: "#fffdf2" }), false));

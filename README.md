@@ -30,6 +30,8 @@ Le classeur lu par défaut est `Warehouse Project Master Copy.xlsm` (version fin
 npm run export -- "/chemin/vers/autre-classeur.xlsm"
 ```
 
+Un classeur enregistré par un script garde ses formules, mais leurs résultats peuvent être vides ou périmés. `scripts/recalc.py` refait donc tous les calculs en mémoire avant la lecture, avec les formules du classeur. Le fichier n'est jamais modifié. Le nombre de cellules corrigées est dans `meta.recalculated` de `public/data/ducoll.json` : il tombe à 0 quand le classeur a été rouvert puis enregistré dans Excel. Une cellule dont la formule n'est pas prise en charge, et dont une donnée a changé, est traitée comme introuvable.
+
 L'export cherche les valeurs par leur libellé. Une valeur introuvable s'affiche « not in the workbook ».
 Le prix, les frais généraux et la marge (EBIT) viennent de la feuille Pricing. Aux mois de pointe, des manutentionnaires viennent de nos autres sites : heures et coût dans Personnel Costs. Il n'y a plus d'intérimaires.
 La date de l'export et celle du classeur sont au bas de chaque page.
@@ -45,7 +47,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && npm instal
 - `config/kpi.json` : liste des KPI, cibles et valeurs de démonstration, reprises de l'exhibit 5.
 - `src/tabs/KpiRoute.tsx` : les KPI placés sur le trajet d'une palette, et ce que chaque cible veut dire. Les volumes viennent du classeur (moyenne par mois = volume annuel ÷ 12). Un nouveau KPI s'ajoute dans `STAGES`, sinon il va à la dernière étape.
 - `config/activities.json` : activité de secours, si la colonne Activity de Chosen Tasks est vide.
-- Plan de l'entrepôt : `Exhibits/exhibit_3_layout/warehouse_layout_v5.json`.
+- Plan de l'entrepôt : `Exhibits/exhibit_3_layout/warehouse_layout_v6.json`.
 - Option télescopique : `Conveyor option/`. Voir plus bas.
 
 ## Carte de France (onglet Network)
@@ -57,23 +59,25 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && npm instal
 
 ## Tapis et convoyeurs
 
-Les deux tapis de picking font partie de l'offre de base. Ils servent les références de classe A stockées en rack. Les autres se préparent au chariot. Leur coût est dans Equipment & Inventory Costs, leur position dans le plan v5, le partage des boîtes dans References_SKU Calculator.
+Les deux tapis de picking font partie de l'offre de base. Ils servent les références de classe A stockées en rack. Les autres se préparent au chariot. Leur coût est dans Equipment & Inventory Costs, leur position dans le plan v6, le partage des boîtes dans References_SKU Calculator.
 
 - Le plan ne donne pas la hauteur des tapis. 0,92 m est notre choix (`TOP` dans `src/scene/conveyors.ts`).
-- Au sol, les tapis ferment l'allée principale aux chariots. Dans la scène, aucun engin ne les traverse.
+- Chaque tapis a son allée de 2 m, réservée aux piétons, entre deux rangées de racks à gravité (`belt_aisles`, et `kind: gravity` dans `racks.rows`). `gravityLanes` (`model.ts`) place les 89 couloirs depuis l'avant : une palette entamée devant, une pleine derrière.
+- Le collecteur longe les racks puis traverse l'allée principale une seule fois, au passage marqué (`gated_crossing`). Dans la scène, le passage est ouvert le matin, quand les tapis sont à l'arrêt, et fermé l'après-midi. La forme du passage (tronçons relevables et barrières) est notre choix.
+- Au sol, le collecteur ferme l'avant de trois allées de chariots (x = 45,8, 55,5 et 65,6 m). Elles ne s'ouvrent plus que par l'allée du fond, large de 2,70 m pour un besoin de 2,94 m. L'export le signale, et aucun chariot n'y entre dans la scène.
 
 Les trois convoyeurs télescopiques sont une option. Elle reste à part : aucun chiffre du cas de base ne change.
 
 - `telescopic_option` (`scripts/export_data.py`) recalcule l'économie à chaque export, avec les hypothèses de la feuille Bulk Unloading et les salaires chargés de Personnel Costs.
-- Le texte de l'encadré et la fourchette de prix viennent de `Conveyor_option_report_text.md`. Une coquille y est corrigée à l'export (`TEXT_FIXES`).
-- `warehouse_layout_v3.json` donne seulement le nom des quais (D1 à D3) et la largeur des convoyeurs. Ses coordonnées sont ignorées : la scène place les convoyeurs aux portes du plan v5 (`HEAD` et `FAR` dans `conveyors.ts`).
+- Le texte de l'encadré et la fourchette de prix viennent de `Conveyor_option_report_text.md`. Une coquille y est corrigée à l'export (`TEXT_FIXES`), et le gain des tapis de picking est relu dans le classeur.
+- `warehouse_layout_v3.json` donne seulement le nom des quais (D1 à D3) et la largeur des convoyeurs. Ses coordonnées sont ignorées : la scène place les convoyeurs aux portes du plan v6 (`HEAD` et `FAR` dans `conveyors.ts`).
 - L'encadré est dans l'onglet Costs and price (`src/tabs/ConveyorPanel.tsx`).
 - En 3D, la case « Telescopic conveyor option » est décochée au départ.
 - Si le plan v3 est absent, l'encadré et la case disparaissent.
 
 ## Vue 3D
 
-- `src/scene/model.ts` calcule toute la géométrie à partir de `warehouse_layout_v5.json`. Si le plan change, relancer `npm run export` suffit.
+- `src/scene/model.ts` calcule toute la géométrie à partir de `warehouse_layout_v6.json`. Si le plan change, relancer `npm run export` suffit.
 - `src/scene/build.ts` crée les objets 3D. `src/scene/Warehouse.tsx` gère la caméra et les boutons.
 - `src/scene/sim.ts` calcule les trajets des camions, des chariots et des opérateurs. Un engin attend si son chemin n'est pas libre.
 - `src/scene/models.ts` charge les modèles de `public/models/scene/` (1,8 Mo) et calcule les gestes des opérateurs. Auteurs et licences : `CREDITS.md`.
@@ -86,16 +90,16 @@ Les trois convoyeurs télescopiques sont une option. Elle reste à part : aucun 
 - `src/scene/sky.ts` dessine le ciel, les nuages et le soleil, et donne la direction de la lumière. La position du soleil est choisie pour l'image : elle ne suit ni l'heure ni l'orientation du terrain.
 - Deux camions du matin portent un conteneur (`true` à la fin de `truck(...)` dans `sim.ts`). C'est notre hypothèse : le dossier ne donne pas l'origine des fournisseurs.
 - Deux moments s'enchaînent, 150 secondes chacun : réception le matin (7 quais), expédition l'après-midi (quais 5 à 7 dans la scène : le classeur en demande 3).
-- Le collecteur ferme l'allée principale devant les quais 4 à 7. Les canettes arrivent donc aux quais 5 à 7 et passent par le couloir des quais (`hall` dans `sim.ts`) jusqu'à la zone d'expédition, libre le matin.
-- Dans le plan v5, les portes font 3,70 m de large pour un pas de 3,70 m : elles se touchent. La scène met un poteau de 30 cm entre deux portes (`post` dans `build.ts`).
-- La filmeuse (1,90 m) est plus large que sa zone (1,31 m) : elle déborde un peu sur la zone d'expédition.
+- Le matin, les canettes arrivent aux quais 5 à 7 et un chariot les emmène au stockage de masse par le passage du collecteur. L'après-midi, le passage est fermé : les canettes vont aux quais par la bande avant, au transpalette.
+- L'après-midi, un chariot recharge un couloir à gravité par l'arrière (`refill` dans `model.ts`).
+- Dans le plan v6, les portes font 3,70 m de large pour un pas de 3,70 m : elles se touchent. La scène met un poteau de 30 cm entre deux portes (`post` dans `build.ts`).
 - Boîtes : 40 × 30 × 16 cm (`BOX` dans `model.ts`). C'est notre hypothèse, pour que les 70 boîtes du classeur tiennent sur une palette de 1,60 m. Le classeur ne donne pas leurs dimensions.
 - Palette filmée = complète. Palette sans film = entamée (picking) ou montée sur place, avant la filmeuse.
 - Cour à palettes : `yardStacks` garde un passage vers la porte ouest et la proportion du classeur entre piles EUR et piles 100×120. Le stock complet (82 et 26 piles) ne tient pas avec ce passage.
 - Filmeuse à plateau et changeur de palettes à pinces : notre choix, le classeur ne donne pas leur type. Les emplacements dans la zone de transfert sont aussi notre choix.
 - Les gestes sont accélérés et le nombre de palettes déplacées est réduit. Ce n'est pas une simulation des temps du classeur.
 - La voie des camions et la route publique sont notre proposition : le JSON ne donne pas d'accès routier. Leurs positions sont dans `ROAD`, dans `model.ts`.
-- `config/structure.json` : poteaux et charpente. C'est notre proposition : le JSON et le classeur n'ont aucun poteau. Ce n'est pas un calcul de structure.
+- `config/structure.json` : poteaux et charpente. C'est notre proposition : le JSON et le classeur n'ont aucun poteau. Ils font 18 cm, pour tenir entre deux rangées dos à dos sans perdre de place : le plan n'a que 8 places de rack de marge. Ce n'est pas un calcul de structure.
 - Le stock affiché est le besoin au pic (`needs_at_peak`). Les emplacements remplis sont choisis au hasard, toujours les mêmes.
 - Les pieds de la mezzanine sont placés par nous (`LEG_INSET`) : le plan n'en donne pas.
 - La cour est à -1,20 m, pour mettre les remorques à niveau. Cette valeur n'est pas dans le JSON (`yard_level_m`).

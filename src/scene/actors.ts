@@ -127,7 +127,7 @@ export function actors(l: Layout, size: Goods, models: Models, option: Telescopi
     const sets = { eur: batch(new T.InstancedMesh(wood, paint, n)), wide: batch(new T.InstancedMesh(broad, paint, n)), film: blocks("film", 3), bare: blocks("bare", 3), can: blocks("can", 1) };
     for (const { m } of Object.values(sets)) { m.setColorAt(0, shadeOf); m.frustumCulled = false; m.receiveShadow = true; m.instanceMatrix.setUsage(T.DynamicDrawUsage); root.add(m); }
     // filmeuse, présente toute la journée
-    const wrap = new T.Group(); wrap.position.set(a.table[0], 0, -a.table[1]); wrap.rotation.y = -Math.PI / 2; /* mât côté quais, ouverte vers le couloir */ mesh(g.base, wrap); const disc = mesh(g.disc, wrap), film = mesh(g.film, wrap); root.add(wrap);
+    const wrap = new T.Group(); wrap.position.set(a.table[0], 0, -a.table[1]); wrap.rotation.y = Math.PI / 2; /* mât côté racks, ouverte vers les quais */ mesh(g.base, wrap); const disc = mesh(g.disc, wrap), film = mesh(g.film, wrap); root.add(wrap);
     const press = new T.Group(); press.position.set(a.changer.at[0], 0, -a.changer.at[1]); press.rotation.y = Math.PI / 2; mesh(g.press, press); root.add(press);
     const plates = [1, -1].map((k) => { const m = mesh(g.plate, press); m.scale.z = k; return m; });
     return { a, root, trucks, movers, idle, sets, disc, film, plates };

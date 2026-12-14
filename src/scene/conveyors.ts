@@ -1,6 +1,6 @@
 import * as T from "three";
 import type { Layout, Telescopic } from "../data";
-import { BOX } from "./model";
+import { BOX, gravityLanes } from "./model";
 import type { Person, Stance } from "./models";
 import { box, C, join, pair, rod, wheel } from "./parts";
 import { builderAt, type Act, type ActId, type Truck } from "./sim";
@@ -67,15 +67,27 @@ export function conveyors(telescopic: Telescopic | null, l: Layout, acts: Record
     const len = along ? x1 - x0 : y1 - y0, n = Math.max(1, Math.round(len / 3)), legs = Array.from({ length: n + 1 }, (_, k) => (along ? x0 : y0) + 0.12 + (k * (len - 0.24)) / n);
     return [box(x0, x1, y0, y1, z - 0.05, z, C.dark), ...rails, ...legs.flatMap((s) => (along ? [y0, y1] : [x0, x1]).map((q) => (along ? rod([s, q, 0], [s, q, z - 0.1], 0.025, C.steel) : rod([q, s, 0], [q, s, z - 0.1], 0.025, C.steel))))];
   };
-  const [p0, p1, p2] = collector.path;
+  const [p0, p1, p2] = collector.path, gate = collector.gated_crossing;
   const inset = 0.05;
   mesh(own(join([
     ...items.flatMap((b) => run(b.x_center - b.width / 2 + inset, b.x_center + b.width / 2 - inset, b.y0 + w2, b.y1, TOP)),
-    ...run(p0[0] - w2, p1[0] - w2, p0[1] - w2 + inset, p0[1] + w2 - inset, LOW), ...low(p1[0] - w2, p1[0] + w2, p1[1] - w2, p1[1] + w2 - inset), ...run(p2[0] - w2 + inset, p2[0] + w2 - inset, p2[1], p1[1] - w2, LOW),
+    ...run(p0[0] - w2, p1[0] - w2, p0[1] - w2 + inset, p0[1] + w2 - inset, LOW), ...low(p1[0] - w2, p1[0] + w2, p1[1] - w2, p1[1] + w2 - inset), ...run(p2[0] - w2 + inset, p2[0] + w2 - inset, p2[1], gate.y0, LOW),
   ])), group);
   const evening = new T.Group(); group.add(evening);
+  // le passage dans l'allée principale : deux tronçons relevables, articulés à chaque bord. Baissés quand les tapis tournent, levés sinon.
+  // Des barrières suivent le même mouvement. Le plan demande un passage fermé, sa forme est notre choix.
+  const leaf = (gate.y1 - gate.y0) / 2, hinge = LOW - 0.1, open = new T.Group(); group.add(open);
+  const flap = own(join([box(0, leaf - 0.02, -w2 + inset, w2 - inset, 0.05, 0.1, C.dark), ...pair(0, leaf - 0.02, w2 - inset, w2, -0.08, 0.15, C.orange), ...[0.3, 1, 1.7].map((x) => box(x - 0.03, x + 0.03, -w2 + inset, w2 - inset, -0.05, 0.05, C.steel))]));
+  const arm = own(join(Array.from({ length: 8 }, (_, i) => box((i * (leaf * 2 - 0.1)) / 8, ((i + 1) * (leaf * 2 - 0.1)) / 8, -0.04, 0.04, -0.05, 0.05, i % 2 ? C.light : C.red))));
+  mesh(own(join([-1, 1].flatMap((k) => [box(gate.x + k * 1.1 - 0.09, gate.x + k * 1.1 + 0.09, gate.y0 - 0.2, gate.y0 - 0.02, 0, 1.12, C.orange), box(gate.x + k * 1.1 - 0.05, gate.x + k * 1.1 + 0.05, gate.y1 - 0.02, gate.y1 + 0.08, 0, 0.95, C.grey)]))), group);
+  for (const [into, up] of [[evening, 0], [open, 1.45]] as const) {
+    const hang = (g: T.BufferGeometry, x: number, y: number, z: number, way: number) => { const at = new T.Group(), m = mesh(g, at); at.position.set(x, z, -y); at.rotation.y = way; m.rotation.z = up; into.add(at); };
+    hang(flap, gate.x, gate.y0, hinge, NORTH); hang(flap, gate.x, gate.y1, hinge, SOUTH);
+    for (const k of [-1, 1]) hang(arm, gate.x + k * 1.1, gate.y0 - 0.02, 1, NORTH);
+  }
   const pickers = items.map(() => hand(evening)), packer = hand(evening), picked = stream(evening, items.length * 16), station = acts.afternoon.builders[0];
-  const first = l.racks.row_y0 + 2.2, stops = Math.floor((Math.min(...items.map((b) => b.y1)) - 1.5 - first) / STOP);
+  // chaque préparateur reste devant les couloirs à gravité de classe A
+  const first = l.racks.row_y0 + 2.2, stops = Math.max(1, Math.floor((Math.min(...items.map((b) => b.y1 - 1.5), ...gravityLanes(l).slice(-1).map((q) => q.y)) - first) / STOP));
   const tail = (x: number) => p1[0] - x + (p1[1] - p2[1]);
   /** Arrêt du préparateur i pendant son bloc b : il remonte l'allée puis redescend. */
   const stop = (i: number, b: number) => { const n = 2 * stops, k = (((b + i * 3) % n) + n) % n; return first + (k < stops ? k : n - k) * STOP; };
@@ -109,12 +121,12 @@ export function conveyors(telescopic: Telescopic | null, l: Layout, acts: Record
     for (const { L, at, sections } of arms) { at.position.z = -(L + 0.05); sections.forEach((m, k) => { m.position.x = -k * 0.004; }); }
     picked.begin(); let last = -9;
     items.forEach((b, i) => {
-      const s = (t - phase[i]) / PICK + 0.5, n = Math.floor(s), u = s - n, block = Math.floor(n / 4), x = b.x_center + b.width / 2 + 0.42, walking = n - block * 4 === 3;
+      const s = (t - phase[i]) / PICK + 0.5, n = Math.floor(s), u = s - n, block = Math.floor(n / 4), side = i % 2 ? -1 : 1, x = b.x_center + side * (b.width / 2 + 0.3), walking = n - block * 4 === 3;
       const from = stop(i, block), to = stop(i, block + 1), h = pickers[i];
       if (walking) {
         const turn = Math.min(ease(u / 0.14), ease((1 - u) / 0.14)), y = from + (to - from) * ease((u - 0.1) / 0.8);
         stand(h, x, y, turn * Math.sign(to - from) * NORTH, false); h.p.walk(y * 4.2, u > 0.12 && u < 0.88 ? 0.9 : 0);
-      } else { stand(h, x, from, Math.PI * swing(u), holding(u)); h.p.walk(0, 0); }
+      } else { stand(h, x, from, side > 0 ? Math.PI * swing(u) : Math.PI * (1 - swing(u)), holding(u)); h.p.walk(0, 0); }
       for (let k = n; k > n - 16; k--) {
         const q = Math.floor(k / 4), t0 = k * PICK + phase[i]; if (k - q * 4 === 3 || t < t0) continue;
         const down = stop(i, q) - b.y0, d = (t - t0) * SLOW, across = p1[0] - b.x_center, south = p1[1] - p2[1];
@@ -131,7 +143,7 @@ export function conveyors(telescopic: Telescopic | null, l: Layout, acts: Record
 
   return {
     group,
-    update: (id, t) => { day.visible = id === "morning"; evening.visible = !day.visible; (day.visible ? morning : afternoon)(t); },
+    update: (id, t) => { day.visible = open.visible = id === "morning"; evening.visible = !day.visible; (day.visible ? morning : afternoon)(t); },
     dispose: () => { made.forEach((g) => g.dispose()); unloaded.m.dispose(); picked.m.dispose(); },
   };
 }
