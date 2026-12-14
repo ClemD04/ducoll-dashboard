@@ -237,10 +237,13 @@ export function build(l: Layout, size: Goods): Built {
   // bureaux en mezzanine
   const m = l.mezzanine, violet = ACTIVITIES.Administration.color, top = m.z + 2.7;
   const legs = [m.x0 + 0.2, (2 * m.x0 + m.x1) / 3, (m.x0 + 2 * m.x1) / 3, m.x1 - 0.2].flatMap((x) => [m.y0 + LEG_INSET, m.y1 - 0.2].map((y): Box => [x - 0.1, x + 0.1, y - 0.1, y + 0.1, 0, m.z - 0.2]));
-  add(boxes([[m.x0, m.x1, m.y0, m.y1, m.z - 0.2, m.z]], mat("#c4c7ce")), boxes(legs, steel));
+  add(boxes([[m.x0, m.x1, m.y0, m.y1, m.z - 0.2, m.z]], mat("#c4c7ce", { emissive: "#4a4d55" })), boxes(legs, steel));
   const edge = (z0: number, z1: number, t: number): Box[] => [[m.x0, m.x1, m.y0, m.y0 + t, z0, z1], [m.x0, m.x1, m.y1 - t, m.y1, z0, z1], [m.x0, m.x0 + t, m.y0, m.y1, z0, z1], [m.x1 - t, m.x1, m.y0, m.y1, z0, z1]];
-  add(boxes([...edge(m.z, m.z + 0.9, 0.1), ...edge(top - 0.15, top, 0.1)], mat(violet)));
-  add(boxes(edge(m.z + 0.9, top - 0.15, 0.04), mat("#cfe0f2", { transparent: true, opacity: 0.28, roughness: 0.1 }), false));
+  // une façade vitrée de bas en haut, entre deux bandes violettes : on voit les bureaux depuis le hall. Le mobilier est dans office.ts.
+  add(boxes([...edge(m.z - 0.24, m.z + 0.12, 0.1).map(([a, b, c, d, e, g]): Box => [a - 0.03, b + 0.03, c - 0.03, d + 0.03, e, g]), ...edge(top - 0.15, top, 0.1)], mat(violet)));
+  const split = (a: number, b: number) => Array.from({ length: 8 }, (_, i) => a + 0.05 + (i * (b - a - 0.1)) / 7);
+  add(boxes([...split(m.x0, m.x1).flatMap((x) => [m.y0 + 0.05, m.y1 - 0.05].map((y): Box => [x - 0.03, x + 0.03, y - 0.03, y + 0.03, m.z + 0.12, top - 0.15])), ...split(m.y0, m.y1).slice(1, -1).flatMap((y) => [m.x0 + 0.05, m.x1 - 0.05].map((x): Box => [x - 0.03, x + 0.03, y - 0.03, y + 0.03, m.z + 0.12, top - 0.15]))], mat("#2b2f38")));
+  add(boxes(edge(m.z + 0.12, top - 0.15, 0.04), mat("#cfe0f2", { transparent: true, opacity: 0.16, roughness: 0.1, depthWrite: false }), false));
 
   // vestiaires, sanitaires et salle de pause : une cloison basse
   const F = l.zones.find((z) => z.id === "facil");

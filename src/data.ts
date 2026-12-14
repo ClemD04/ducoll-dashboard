@@ -67,6 +67,7 @@ export interface Layout {
   fire_exits: { x: number; y: number }[];
   fire_exit_max_gap_m: number;
   zones: (Rect & { id: string; name: string; area_m2?: number })[];
+  staff: { total: number; admin: number; supervisors: number };
   mezzanine: Rect & { z: number };
   racks: {
     /** `bays` compte les travées réelles : une rangée à gravité en a deux dans la profondeur. */

@@ -8,15 +8,16 @@ import { Pills } from "../ui";
 import { actors, DURATION } from "./actors";
 import { at, build } from "./build";
 import { loadModels, type Models } from "./models";
+import { office } from "./office";
 import { BOX, trolleyAisles, workAisles, yardStacks, type Goods, type V3 } from "./model";
 import type { ActId } from "./sim";
 import { HORIZON } from "./sky";
 import { surroundings } from "./surroundings";
 
-type View = "above" | "docks" | "road" | "aisle" | "racks" | "mass" | "belts" | "crossing" | "trolley" | "arms";
+type View = "above" | "docks" | "road" | "aisle" | "racks" | "mass" | "belts" | "crossing" | "trolley" | "office" | "arms";
 const VIEWS: { id: View; label: string }[] = [
   { id: "above", label: "From above" }, { id: "docks", label: "Docks" }, { id: "road", label: "Road" }, { id: "aisle", label: "Main aisle" },
-  { id: "racks", label: "Racks" }, { id: "mass", label: "Mass storage" }, { id: "belts", label: "Picking belt" }, { id: "crossing", label: "Belt crossing" }, { id: "trolley", label: "Picking trolleys" },
+  { id: "racks", label: "Racks" }, { id: "mass", label: "Mass storage" }, { id: "belts", label: "Picking belt" }, { id: "crossing", label: "Belt crossing" }, { id: "trolley", label: "Picking trolleys" }, { id: "office", label: "Offices" },
 ];
 
 /** Position et cible de la caméra, calculées sur le plan. À l'intérieur, on est à hauteur d'œil. */
@@ -26,7 +27,7 @@ function shots(l: Layout, narrow: boolean): Record<View, [V3, V3]> {
   const rack = mid(workAisles(l)[1] ?? l.racks.aisles[0]), mass = mid(l.mass_storage.access_aisles[0]);
   // face aux engins qui travaillent à l'entrée des allées, sans être sur leur trajet
   const deep = l.racks.row_y0 + 12.5, { items, collector: { end_station: end, gated_crossing: gate } } = l.conveyors.belt_modules;
-  const trolley = mid(trolleyAisles(l)[0] ?? l.racks.aisles[0]);
+  const m = l.mezzanine, trolley = mid(trolleyAisles(l)[0] ?? l.racks.aisles[0]);
   return {
     // au-dessus du collecteur, dans l'axe de l'allée du tapis
     belts: [[items[0].x_center + 0.5, cross.y0 - 1, 3.6], [items[0].x_center, cross.y1 + 7, 0.5]],
@@ -34,6 +35,8 @@ function shots(l: Layout, narrow: boolean): Record<View, [V3, V3]> {
     crossing: [[end.x + 8.2, end.y + 0.2, 5], [gate.x - 0.6, gate.y0 - 0.4, 0.3]],
     // une allée de picking sans tapis, depuis l'allée principale
     trolley: [[trolley, cross.y1 - 1.6, 1.9], [trolley, cross.y1 + 12, 1.2]],
+    // depuis le coin café de la mezzanine : les bureaux, puis les quais derrière la vitre
+    office: [[m.x0 + 5.9, m.y0 + 1, m.z + 2.1], [m.x0 + 11.2, m.y0 + 8, m.z + 0.9]],
     // depuis la voie du quai 4, face aux trois remorques
     arms: [[l.dock_doors[2].x_center + 3.3, 6.4, 3.2], [l.dock_doors[0].x_center + 1, 0.4, 0.6]],
     // de trois quarts pour voir le soleil ; de face sur téléphone, sinon les étiquettes se chevauchent
@@ -58,6 +61,7 @@ function Rig({ layout, view, closed, showStock, size, active, tags, act, playing
   const { camera, gl, scene, invalidate, size: px } = useThree();
   const built = useMemo(() => build(layout, size), [layout, size]);
   const cast = useMemo(() => models && actors(layout, size, models, option), [layout, size, models, option]);
+  const desks = useMemo(() => models && office(layout, models), [layout, models]);
   const area = useMemo(() => surroundings(layout, models), [layout, models]);
   const clock = useRef(START), opening = useRef(true), road = useRef(0);
   const narrow = px.width < 560, cams = useMemo(() => shots(layout, narrow), [layout, narrow]);
@@ -70,6 +74,7 @@ function Rig({ layout, view, closed, showStock, size, active, tags, act, playing
     return () => { scene.remove(built.group); built.dispose(); };
   }, [built, gl, scene, invalidate]);
   useEffect(() => { if (!cast) return; scene.add(cast.group); gl.shadowMap.needsUpdate = true; return () => { scene.remove(cast.group); cast.dispose(); }; }, [cast, gl, scene]);
+  useEffect(() => { if (!desks) return; scene.add(desks.group); gl.shadowMap.needsUpdate = true; return () => { scene.remove(desks.group); desks.dispose(); }; }, [desks, gl, scene]);
   useEffect(() => { scene.add(area.land, area.town); return () => { scene.remove(area.land, area.town); area.dispose(); }; }, [area, scene]);
   useEffect(() => { clock.current = playing ? 0 : START; opening.current = !cast; invalidate(); }, [act, invalidate]); // eslint-disable-line
   useEffect(() => { invalidate(); }, [playing, cast, invalidate]);
@@ -125,7 +130,7 @@ function Rig({ layout, view, closed, showStock, size, active, tags, act, playing
       invalidate();
     }
     const now = clock.current;
-    cast?.update(act, now); built.doors(cast ? cast.doors(act, now) : layout.dock_doors.map(() => 0));
+    cast?.update(act, now); desks?.update(act, now); built.doors(cast ? cast.doors(act, now) : layout.dock_doors.map(() => 0));
     if (veil.current) veil.current.style.opacity = playing ? String(Math.max(0, 1 - Math.min(opening.current ? DURATION : now, DURATION - now) / 0.6)) : "0";
     // vue de l'extérieur : on retire le toit et les murs qui cachent l'intérieur, sauf bâtiment fermé
     const { width_x: W, depth_y: D, clear_height_m: H } = layout.building, p = camera.position;
@@ -254,9 +259,10 @@ export default function Warehouse({ layout: l, size, telescopic = null }: { layo
         ? <p className="note">At floor level, the collector belt closes the front of {closedAisles} truck aisles. Trucks can only enter them from the rear aisle, which is tight, so none uses them in this scene.</p>
         : <p className="note">The crossing is west of every mass storage aisle, so the reach trucks enter all of them from the main cross aisle. The belt ends in the palletizing area, next to the wrapper: the order pallets are built there.</p>}
       <p className="note">Pallets with stretch film are complete. Open pallets without film are the picking slots, two references side by side. Boxes are drawn at {BOX.l * 100} × {BOX.w * 100} × {BOX.h * 100} cm, our assumption, so that {size.boxes} fit on a pallet. The yard shows {heaps.shown.eur} of {heaps.need.eur} stacks of empty EUR pallets and {heaps.shown.wide} of {heaps.need.wide} stacks of 100×120 pallets for resale, {size.yard.stack} pallets each: the full stock would block the way to the door. The type of wrapper and pallet changer is our choice.</p>
+      <p className="note">The plan gives the offices a size and a place, not a layout. Furniture and rooms are our proposal, with one desk for each of the {l.staff.admin} admin employees and {l.staff.supervisors} supervisors{(l.staff.admin + l.staff.supervisors) % 2 ? ", plus a spare one" : ""}. The supervisors work in two shifts, so half of them are there at a time.</p>
       {option && <p className="scene-option"><strong>Telescopic conveyor option, not part of the base offer.</strong> Three conveyors unload the bulk boxes at docks D1 to D3. The base layout does not include them, so their positions are our proposal. <a href="#costs">See the figures</a></p>}
       <p className="note">Drag to turn, use the arrow keys or right-drag to move. Click the scene first to zoom with the wheel. Movements are sped up, so the pace is not the one in the workbook.</p>
-      <p className="note">The surroundings copy the street plan of the Bois Chaland business park in Lisses, Essonne (<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>). They are scenery, not the chosen site: heights and colours are ours. The road, its traffic and the two container trucks are our assumptions. 3D models, lightened for this page: container truck by Alien1974555, white trucks by ULS Freight, hand pallet truck by ROY, worker by LasquetiSpice (all Sketchfab, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Road traffic: pack shared by ModelzRipper on Sketchfab (CC BY-NC 4.0). <a href={CREDITS}>Links and changes made</a></p>
+      <p className="note">The surroundings copy the street plan of the Bois Chaland business park in Lisses, Essonne (<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>). They are scenery, not the chosen site: heights and colours are ours. The road, its traffic and the two container trucks are our assumptions. 3D models, lightened for this page: container truck by Alien1974555, white trucks by ULS Freight, hand pallet truck by ROY, worker by LasquetiSpice, office furniture by 78652552anans, office employee by BELAZ (all Sketchfab, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Road traffic: pack shared by ModelzRipper on Sketchfab (CC BY-NC 4.0). <a href={CREDITS}>Links and changes made</a></p>
     </div>
   );
 }

@@ -82,7 +82,7 @@ Les trois convoyeurs télescopiques sont une option. Elle reste à part : aucun 
 - `src/scene/build.ts` crée les objets 3D. `src/scene/Warehouse.tsx` gère la caméra et les boutons.
 - Le bouton « Full screen » met la scène en plein écran (`useFullScreen` dans `Warehouse.tsx`). Si le navigateur refuse, comme sur iPhone, la scène couvre toute la page.
 - `src/scene/sim.ts` calcule les trajets des camions, des chariots et des opérateurs. Un engin attend si son chemin n'est pas libre.
-- `src/scene/models.ts` charge les modèles de `public/models/scene/` (1,8 Mo) et calcule les gestes des opérateurs. Auteurs et licences : `CREDITS.md`.
+- `src/scene/models.ts` charge les modèles de `public/models/scene/` (2,1 Mo) et calcule les gestes des opérateurs. Auteurs et licences : `CREDITS.md`.
 - Vitesse : `scripts/compress_models.mjs` compresse un nouveau modèle (`node scripts/compress_models.mjs fichier.glb`). `vite.config.ts` fait télécharger la 3D dès l'ouverture de la page, et `src/warm.ts` prépare la vue 3D pendant que le visiteur lit un autre onglet.
 - `src/scene/actors.ts` assemble les engins : modèles pour les camions, les transpalettes manuels et les opérateurs, code pour le reste.
 - `src/scene/parts.ts` contient les formes de base des engins dessinés en code.
@@ -104,6 +104,8 @@ Les trois convoyeurs télescopiques sont une option. Elle reste à part : aucun 
 - `config/structure.json` : poteaux et charpente. C'est notre proposition : le JSON et le classeur n'ont aucun poteau. Ils font 18 cm, pour tenir entre deux rangées dos à dos sans perdre de place : le plan n'a que 8 places de rack de marge. Ce n'est pas un calcul de structure.
 - Le stock affiché est le besoin au pic (`needs_at_peak`). Les emplacements remplis sont choisis au hasard, toujours les mêmes.
 - Les pieds de la mezzanine sont placés par nous (`LEG_INSET`) : le plan n'en donne pas.
+- `src/scene/office.ts` meuble la mezzanine : postes de travail, salle de réunion, coin café, rangements. Le plan ne donne que la surface, donc la disposition est notre proposition. Le nombre de postes suit `staff` dans le JSON (administratifs et superviseurs), arrondi au nombre pair.
+- Le plan met l'escalier dans la zone « Staff entrance, stairs » (x = 86,6 à 94,1 m), loin de la mezzanine (x = 7 à 21 m). Aucun escalier n'est donc dessiné.
 - La cour est à -1,20 m, pour mettre les remorques à niveau. Cette valeur n'est pas dans le JSON (`yard_level_m`).
 
 ## Crédits
