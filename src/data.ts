@@ -41,10 +41,26 @@ export interface Data {
   networkStats: { mean_hours: number; population: number; farthest: { department: string; hours: number }; source: string };
   kpi: { list: Kpi[]; demo: { month: string; values: Record<string, number>; series: Record<string, number[]> } };
   checks: Check[];
-  /** `parts` : les morceaux d'une swimlane, plus lisibles que le schéma entier. */
-  exhibits: Record<string, { file: string; date: string; parts?: string[] }>;
+  /** `parts` : les morceaux d'une swimlane, plus lisibles que le schéma entier. `numbers` : les numéros dans le rapport, un par partie (un seul pour tout le schéma, parfois). */
+  exhibits: Record<string, ExhibitFile>;
   telescopic: TelescopicOption | null;
+  /** Heures limites de commande : normales, urgentes, et départ du dernier camion. */
+  cutoff: Record<"normal" | "urgent" | "last_truck" | "office_closes", Fact> & { source: string };
 }
+
+export interface ExhibitFile { file: string; date: string; parts?: string[]; title: string | null; numbers: string[] }
+/** « exhibit 16 » ou « exhibits 3 to 5 » : le numéro du schéma dans le rapport, pas celui de son fichier. */
+export const exhibitName = (e: ExhibitFile | undefined, part?: number) => {
+  const n = e?.numbers ?? [];
+  if (!n.length) return "exhibit";
+  if (part != null) return `Exhibit ${n[part] ?? n[0]}`;
+  return n.length > 1 ? `Exhibits ${n[0]} to ${n[n.length - 1]}` : `Exhibit ${n[0]}`;
+};
+/** Plusieurs schémas, « exhibits 3 to 12 » : du plus petit au plus grand numéro. */
+export const exhibitRange = (list: (ExhibitFile | undefined)[]) => {
+  const n = list.flatMap((e) => e?.numbers ?? []).map(Number).sort((a, b) => a - b);
+  return n.length ? `exhibits ${n[0]} to ${n[n.length - 1]}` : "exhibits";
+};
 
 /** Les tapis de picking du plan : ils font partie de l'offre de base. */
 export interface Belts {

@@ -40,8 +40,8 @@ export function Flows({ data: d }: { data: Data }) {
           <Mirror height={240} unit="trucks" upLabel="Inbound" downLabel="Outbound"
             up={[{ name: "Inbound", color: ACTIVITIES.Receiving.color, values: f.trucks_in }]} down={[{ name: "Outbound", color: ACTIVITIES.Shipping.color, values: f.trucks_out }]} />
         </Tile>
-        <Tile title="Annual flow diagram" span={12} note="Exhibit 1 of the report.">
-          <Exhibit {...d.exhibits["1"]} alt="Diagram of annual pallet and box flows, from suppliers to carriers" />
+        <Tile title="Annual flow diagram" span={12}>
+          <Exhibit e={d.exhibits["1"]} alt="Diagram of annual pallet and box flows, from suppliers to carriers" />
         </Tile>
       </div>
     </>

@@ -1,6 +1,40 @@
-import { clear, eur, MIX, MONTHS_LONG, num, PAIR, pct, sum, type Data } from "../data";
+import type { CSSProperties } from "react";
+import { clear, eur, exhibitName, MIX, MONTHS_LONG, num, PAIR, pct, sum, type Data } from "../data";
 import { Crew, DotNumber, Monthly } from "../charts";
-import { Exhibit, fact, Facts, Table, Tile } from "../ui";
+import { fact, Facts, Table, Tile } from "../ui";
+
+/** Ce que fait chaque métier, repris du texte de l'organigramme du rapport. Les effectifs viennent du classeur. */
+const ROLE: Record<string, string> = {
+  supervisor: "Run both shifts, planning, KPIs, non-compliance, maintenance",
+  handler: "Unloading, palletizing, put-away support, wrapping",
+  driver: "Put-away, destocking, replenishment",
+  picker: "Picking (belt for tier A, trolleys for the rest), loading, shipping",
+  admin: "Receipts, packing lists, billing, inventory",
+};
+
+/** L'organigramme : les superviseurs en haut, les quatre équipes en dessous. */
+function OrgChart({ d }: { d: Data }) {
+  const color = (id: string) => MIX[d.staff.findIndex((s) => s.id === id) % MIX.length];
+  const box = (id: string) => {
+    const s = d.staff.find((x) => x.id === id);
+    return s && (
+      <li key={id} style={{ "--c": color(id) } as CSSProperties}>
+        <b>{s.label}</b><span className="org-n">{num(s.employees)}</span><small>{ROLE[id]}</small>
+      </li>
+    );
+  };
+  const ops = d.staff.filter((s) => ["handler", "driver", "picker"].includes(s.id));
+  return (
+    <figure className="org">
+      <ul className="org-top">{box("supervisor")}</ul>
+      <ul className="org-teams">{["handler", "driver", "picker", "admin"].map(box)}</ul>
+      <figcaption>
+        Warehouse operations: {num(sum(ops.map((s) => s.employees)))} people ({ops.map((s) => num(s.employees)).join(" + ")}). Office: {num(d.staff.find((s) => s.id === "admin")?.employees)}. Supervision: {num(d.staff.find((s) => s.id === "supervisor")?.employees)}.
+        {" "}Two shifts: {num(d.opening.people_avg.value)} people per shift on an average day, {num(d.opening.people_peak.value)} on the busiest day with lent handlers.
+      </figcaption>
+    </figure>
+  );
+}
 
 export function Resources({ data: d }: { data: Data }) {
   const o = d.opening, f = d.forklift;
@@ -26,8 +60,8 @@ export function Resources({ data: d }: { data: Data }) {
             fact("People per shift, average day", o.people_avg, num, "permanent staff"), fact("People per shift, busiest day", o.people_peak, num, "lent handlers included"),
           ]} />
         </Tile>
-        <Tile title="Organisation chart" span={12}>
-          <Exhibit {...d.exhibits["6a"]} alt="Organisation chart: supervisors, and the four teams they run" />
+        <Tile title="Organisation chart" span={12} source={`Personnel Costs, Opening Hours. Same chart as ${exhibitName(d.exhibits["6a"]).toLowerCase()} of the report, with the headcount of the final workbook`}>
+          <OrgChart d={d} />
         </Tile>
         <Tile title="Reach trucks" source={f.source} span={12} hue="blue"
           note={`${num(f.count)} ${f.model.replace(/ \(.*/, "")}, for ${num(f.hours)} driving hours per year.`}>

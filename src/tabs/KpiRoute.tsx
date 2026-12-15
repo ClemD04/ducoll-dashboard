@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ACTIVITIES, hour, num, withUnit, type Activity, type Data, type Kpi } from "../data";
+import { ACTIVITIES, exhibitName, hour, num, withUnit, type Activity, type Data, type Kpi } from "../data";
 import { DotNumber } from "../charts";
 import { DataDetails, Table, Tile } from "../ui";
 
@@ -73,8 +73,8 @@ function meaning(k: Kpi, d: Data): Meaning | null {
     case "stock_accuracy": return percent("wrong location", "location", "locations", i.locations.value, "to count");
     case "ean": {
       if (base == null) return null;
-      const lit = Math.round((FIELD * base) / 100), bulk = i.bulk_boxes.value;
-      return { title: `About ${lit} boxes to relabel in ${FIELD}`, text: `Each dot is one bulk box in ${FIELD}. The bright dots need a new label before storage.${bulk == null ? "" : ` That is ${num((bulk * base) / 100)} of ${num(bulk)} bulk boxes a year.`}`, view: <Field lit={lit} label={`${lit} bright dots in ${FIELD}`} /> };
+      const lit = Math.round((FIELD * base) / 100), all = i.boxes_in.value;
+      return { title: `About ${lit} boxes to relabel in ${FIELD}`, text: `Each dot is one box received in ${FIELD}. The bright dots need a new label before storage.${all == null ? "" : ` That is about ${num(Math.round((all * base) / 100 / 100) * 100)} of the ${num(all)} boxes received a year.`}`, view: <Field lit={lit} label={`${lit} bright dots in ${FIELD}`} /> };
     }
     case "dock_to_stock": {
       const w = d.timetable.find((r) => /reception window/i.test(r.activity));
@@ -107,7 +107,7 @@ export function KpiRoute({ data: d }: { data: Data }) {
   const head = k.target ?? k.baseline?.value ?? null;
   return (
     <Tile title="Where we measure, from the dock to the customer" span={12} hue={ACTIVITIES[stage.act].hue} className="route-tile" note="Choose an indicator to see what its target means in the warehouse."
-      source="targets proposed by the team (exhibit 5), volumes and model values from the workbook">
+      source={`targets proposed by the team (${exhibitName(d.exhibits["5"]).toLowerCase()}), volumes and model values from the workbook`}>
       <div className="scroll-x" ref={line}>
         <ol className="route">
           {stages.map((s) => (

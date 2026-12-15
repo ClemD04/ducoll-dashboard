@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { FIRST, MONTHS_LONG, num, withUnit, type Data, type Kpi } from "../data";
+import { exhibitName, FIRST, MONTHS_LONG, num, withUnit, type Data, type Kpi } from "../data";
 import { DotNumber, Monthly } from "../charts";
 import { Tile } from "../ui";
 import { KpiRoute, target } from "./KpiRoute";
@@ -23,7 +23,7 @@ export function Kpis({ data: d }: { data: Data }) {
   const { list, demo } = d.kpi;
   const serie = (id: string) => list.find((k) => k.id === id)!;
   const otd = serie("otd3"), pick = serie("picking");
-  const pickLow = Math.min(pick.target!, ...demo.series.picking);
+  const pickLow = Math.min(pick.target!, ...demo.series.picking), pickHigh = Math.max(pick.target!, ...demo.series.picking);
   const shown = list.filter((k) => k.id in demo.values), judged = shown.filter((k) => met(k, demo.values[k.id]) != null);
   const bad = judged.filter((k) => !met(k, demo.values[k.id])), missed = (k: Kpi, id: string) => demo.series[id].filter((v) => !met(k, v)).length;
   const month = MONTHS_LONG.indexOf(demo.month);
@@ -32,7 +32,7 @@ export function Kpis({ data: d }: { data: Data }) {
       <h1>{list.length} indicators reviewed every month with Ducoll</h1>
       <div className="bento">
       <KpiRoute data={d} />
-      <Tile title={`The monthly report, ${demo.month}`} span={12} className="demo" source="exhibit 5">
+      <Tile title={`The monthly report, ${demo.month}`} span={12} className="demo" source={exhibitName(d.exhibits["5"]).toLowerCase()}>
         <p className="chip">Example: demo values, made up to show the format</p>
         <div className="hero-line">
           <DotNumber text={num(judged.length - bad.length)} />
@@ -56,7 +56,7 @@ export function Kpis({ data: d }: { data: Data }) {
             <Monthly kind="line" unit="%" digits={1} min={96} max={100} height={220} peak={month} miss={(v) => !met(otd, v)} target={{ value: otd.target!, label: "Target" }}
               series={[{ name: "On-time D+3", color: FIRST, values: demo.series.otd3 }]} /></div>
           <div><h3>Picking productivity (boxes per hour)</h3><p className="note">{missed(pick, "picking")} months under {num(pick.target)} boxes, marked ✕</p>
-            <Monthly kind="line" unit="boxes per hour" digits={1} min={Math.floor(pickLow / 2) * 2 - 2} max={Math.floor(pickLow / 2) * 2 + 6} height={220} peak={month} miss={(v) => !met(pick, v)} target={{ value: pick.target!, label: "Target" }}
+            <Monthly kind="line" unit="boxes per hour" digits={1} min={Math.floor(pickLow / 2) * 2 - 2} max={Math.ceil(pickHigh / 2) * 2 + 2} height={220} peak={month} miss={(v) => !met(pick, v)} target={{ value: pick.target!, label: "Target" }}
               series={[{ name: "Boxes per hour", color: FIRST, values: demo.series.picking }]} /></div>
         </div>
       </Tile>

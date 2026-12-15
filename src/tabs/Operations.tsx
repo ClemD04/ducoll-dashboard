@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { ACCENT, ACTIVITIES, clear, eur, hour, MIX, num, pct, type Activity, type Data, type Layout } from "../data";
+import { useState, type CSSProperties } from "react";
+import { ACCENT, ACTIVITIES, clear, eur, exhibitRange, hour, MIX, num, pct, type Activity, type Data, type Layout } from "../data";
 import { DataDetails, Exhibit, fact, Facts, Pills, Table, Tile } from "../ui";
 
 const LANES: { id: string; act: Activity; label: string }[] = [
@@ -14,13 +14,24 @@ const lineColor = (a: string) =>
 
 const METHOD: Record<string, string> = { "Belt conveyor (rack refs); trolley (cans)": "Belt for rack references, trolley for cans" };
 
-function Gantt({ rows }: { rows: Data["timetable"] }) {
+/** Une heure limite : un trait sur toute la hauteur du planning, et son nom dans une ligne à part. */
+interface Mark { label: string; at: number }
+
+function Gantt({ rows, marks = [] }: { rows: Data["timetable"]; marks?: Mark[] }) {
   const from = Math.min(...rows.map((r) => r.start)), to = Math.max(...rows.map((r) => r.end)), n = to - from;
   const at = (h: number) => `${((h - from) / n) * 100}%`;
   return (
     <div className="scroll-x" tabIndex={0} role="group" aria-label="Daily schedule">
       <div className="gantt">
         <div className="gantt-head"><span /><div>{Array.from({ length: n + 1 }, (_, i) => from + i).map((h) => <span key={h} style={{ left: at(h) }}>{h}</span>)}</div></div>
+        {marks.length > 0 && (
+          <div className="gantt-row gantt-marks" style={{ "--n": marks.length } as CSSProperties}>
+            <span>Order cut-offs</span>
+            <div style={{ backgroundSize: `${100 / n}% 100%` }}>
+              {marks.map((m, i) => <b key={m.label} style={{ left: at(m.at), top: 4 + i * 22 }}>{m.label} {hour(m.at)}</b>)}
+            </div>
+          </div>
+        )}
         {rows.map((r) => (
           <div className="gantt-row" key={r.activity}>
             <span>{clear(r.activity)}</span>
@@ -30,6 +41,7 @@ function Gantt({ rows }: { rows: Data["timetable"] }) {
             </div>
           </div>
         ))}
+        {marks.length > 0 && <div className="gantt-lines" aria-hidden="true"><span /><div>{marks.map((m) => <i key={m.label} style={{ left: at(m.at) }} />)}</div></div>}
       </div>
     </div>
   );
@@ -39,15 +51,16 @@ export function Operations({ data: d, layout: l }: { data: Data; layout: Layout 
   const [lane, setLane] = useState(LANES[0]);
   const tasks = d.tasks.filter((t) => t.activity === lane.act);
   const hours = tasks.reduce((s, t) => s + t.hours, 0), cost = tasks.reduce((s, t) => s + (t.cost ?? 0), 0);
-  const open = d.timetable[0], p = d.picking, belt = l.conveyors.belt_modules;
+  const open = d.timetable[0], p = d.picking, belt = l.conveyors.belt_modules, c = d.cutoff;
+  const marks = ([["Normal orders", c.normal.value], ["Urgent orders", c.urgent.value]] as const).flatMap(([label, at]) => (at == null ? [] : [{ label, at }]));
   return (
     <>
       <h1>Reception in the morning, shipping in the afternoon, on the same {num(d.quays.needed.value)} docks</h1>
       <div className="bento">
-      <Tile title="Daily schedule" span={12} source="Timetable"
-        note={`Monday to Friday, ${hour(open.start)} to ${hour(open.end)}. The two shifts overlap for one hour to hand over.`}>
-        <Gantt rows={d.timetable} />
-        <DataDetails label="Show the report diagram"><Exhibit {...d.exhibits["6b"]} alt="Daily timetable, Monday to Friday" /></DataDetails>
+      <Tile title="Daily schedule" span={12} source={`Timetable, ${c.source}`}
+        note={`Monday to Friday, ${hour(open.start)} to ${hour(open.end)}. The two shifts overlap for one hour to hand over.${c.normal.value != null && c.urgent.value != null ? ` Orders received by ${hour(c.normal.value)} (normal) or ${hour(c.urgent.value)} (urgent) are picked and shipped the same day${c.last_truck.value != null ? `, on the last truck at ${hour(c.last_truck.value)}` : ""}.` : ""}`}>
+        <Gantt rows={d.timetable} marks={marks} />
+        <DataDetails label="Show the report diagram"><Exhibit e={d.exhibits["6b"]} alt="Daily timetable, Monday to Friday" /></DataDetails>
       </Tile>
       <Tile title="Process by activity" span={12} hue={ACTIVITIES[lane.act].hue} action={
         <Pills label="Choose an activity" value={lane.id} onChange={(id) => setLane(LANES.find((l) => l.id === id)!)}
@@ -57,7 +70,7 @@ export function Operations({ data: d, layout: l }: { data: Data; layout: Layout 
           <p className="big">{num(hours)} <small>h</small><span>of work per year</span></p>
           <p className="big">{eur(cost)}<span>of staff cost per year</span></p>
         </div>
-        <Exhibit key={lane.id} {...d.exhibits[lane.id]} alt={`Swimlane diagram by role, ${lane.label} activity`} />
+        <Exhibit key={lane.id} e={d.exhibits[lane.id]} alt={`Swimlane diagram by role, ${lane.label} activity`} />
         <DataDetails label={`Show the ${tasks.length} tasks`}>
           <Table rows={[...tasks].sort((a, b) => b.hours - a.hours)} cols={[
             { head: "Task", cell: (t) => clear(t.name) },
@@ -68,10 +81,10 @@ export function Operations({ data: d, layout: l }: { data: Data; layout: Layout 
             { head: "Staff cost", num: true, cell: (t) => eur(t.cost) },
           ]} />
         </DataDetails>
-        <p className="source">Source: Chosen Tasks, Personnel Cost Calculator. Tasks grouped by activity from Key Task Info and exhibits 2a to 2d.</p>
+        <p className="source">Source: Chosen Tasks, Personnel Cost Calculator. Tasks grouped by activity from Key Task Info and {exhibitRange(LANES.map((x) => d.exhibits[x.id]))}.</p>
       </Tile>
       <Tile title="Order picking: one belt for tier A, trolleys for the rest" span={12} hue="amber" source={p.source}
-        note="Tier A is the small group of references picked most often. The belt serves the tier A references stored in racks. Cans and all other references are picked with trolleys. The split is our assumption: the case gives no figures per reference.">
+        note="Tier A is the small group of references picked most often. Tier A references, cans included, are on the belt; tiers B and C are picked with trolleys. The split is our assumption: the case gives no figures per reference.">
         <div className="duo">
           <Facts items={[
             fact("Boxes picked per year", d.inputs.boxes_picked, num),

@@ -1,6 +1,6 @@
 {
   "meta": {
-    "name": "Ducoll warehouse, Essonne – layout v8, workbook of 14 Dec after the one-belt decision (7 docks, 246 rack bays, 1 picking belt in a walking-only aisle; proposal, not yet validated by the group)",
+    "name": "Ducoll warehouse, Essonne – layout v8, workbook of 15 Dec (order-picker briefing dropped, cans in tier A) (7 docks, 246 rack bays, 1 picking belt in a walking-only aisle; proposal, not yet validated by the group)",
     "units": "metres",
     "origin": "front-left inside corner of the building",
     "axes": {
@@ -8,14 +8,14 @@
       "y": "north, into the building",
       "z": "up"
     },
-    "sources": "Warehouse Project Master Copy.xlsm (14 Dec 13:45, per Peter's handoff): Inputs, Storage or Picking Calc B27:B35, Quay Size Calculator, Admin & Spec Areas Calc, Footprint Cost Calculator C7, Forklift Selector, Equipment & Inventory Costs J22:J23, Timetable"
+    "sources": "Warehouse Project Master Copy.xlsm (15 Dec, per Peter's handoff): Inputs, Storage or Picking Calc B27:B35, Quay Size Calculator, Admin & Spec Areas Calc, Footprint Cost Calculator C7, Forklift Selector, Equipment & Inventory Costs J22:J23, Timetable"
   },
   "building": {
     "width_x": 100.0,
     "depth_y": 60.0,
     "area_m2": 6000.0,
     "fire_cell_m2": 6000,
-    "ground_area_need_m2": 4608.0,
+    "ground_area_need_m2": 4588,
     "clear_height_m": 8.0,
     "clear_height_note": "group assumption: top beam 5.1 m + pallet 1.6 m (case) + sprinkler clearance"
   },
@@ -259,11 +259,11 @@
     "x1": 21.02,
     "y1": 14.8,
     "z": 3.5,
-    "note": "offices 200 m² on a mezzanine, not in the 4,690 m² ground area; structure not costed"
+    "note": "offices 200 m² on a mezzanine, not in the 4,588 m² ground area; structure not costed"
   },
   "racks": {
     "pallet": "EUR 80x120, 800 side facing the aisle, 1.6 m high on average (case)",
-    "bay_width": 3.1,
+    "bay_width": 3.1000000000000005,
     "pallets_per_bay_per_level": 3,
     "rack_depth": 1.19,
     "flue_space": 0.2,
@@ -477,7 +477,7 @@
         "faces_aisle": "east",
         "kind": "gravity",
         "bays": 24,
-        "ground_level": "gravity lanes, 2 pallets deep, facing the belt aisle (tier-A pick faces, first 27.9 m from the front)"
+        "ground_level": "gravity lanes, 2 pallets deep, facing the belt aisle (tier-A pick faces, first 17.8 m from the front)"
       },
       {
         "id": "R19",
@@ -488,7 +488,7 @@
         "faces_aisle": "west",
         "kind": "gravity",
         "bays": 24,
-        "ground_level": "gravity lanes, 2 pallets deep, facing the belt aisle (tier-A pick faces, first 27.9 m from the front)"
+        "ground_level": "gravity lanes, 2 pallets deep, facing the belt aisle (tier-A pick faces, first 17.8 m from the front)"
       }
     ],
     "aisles": [
@@ -545,10 +545,10 @@
     ],
     "capacity_positions": 2952,
     "gravity_lanes": {
-      "references": 36,
-      "places": 72,
-      "lane_section_m": 27.9,
-      "note": "ground level of the two rows next to the belt aisle (Inputs B73: 9 bays per face); refilled from the reach-truck aisle behind; upper levels served from the reach-truck aisles"
+      "references": 23,
+      "places": 46,
+      "lane_section_m": 17.8,
+      "note": "ground level of the two rows next to the belt aisle (Inputs B73: 6 bays per face); refilled from the reach-truck aisle behind; upper levels served from the reach-truck aisles"
     }
   },
   "belt_aisles": [
@@ -563,7 +563,7 @@
       "note": "no reach trucks in these aisles"
     }
   ],
-  "note_on_aisles": "the belt runs in its own walking-only pick aisle, 2 m wide and 27.9 m long (Inputs B72:B73); reach trucks never enter these aisles. Tier B, tier C and cans are picked with trolleys",
+  "note_on_aisles": "the belt runs in its own walking-only pick aisle, 2 m wide and 17.8 m long (Inputs B72:B73); reach trucks never enter these aisles. Tier A references, cans included, are picked on the belt; tiers B and C are picked with trolleys",
   "mass_storage": {
     "product": "cans",
     "lane_width": 0.9,
@@ -724,12 +724,12 @@
     "empty_pallet_trucks_unload": "in the pallet yard, not at the docks"
   },
   "staff": {
-    "total": 43,
+    "total": 36,
     "drivers_reach_truck": 5,
     "manual_laborers": 20,
-    "packers": 11,
+    "packers": 5,
     "admin": 3,
-    "supervisors": 4
+    "supervisors": 3
   },
   "conveyors": {
     "belt_modules": {
@@ -739,12 +739,12 @@
           "id": "B1",
           "x_center": 51.94,
           "y0": 19.7,
-          "y1": 48.0,
+          "y1": 37.9,
           "width": 0.8,
           "pickers": 1,
           "aisle_width": 2.0,
           "walking_only": true,
-          "note": "belt module in its own walking-only pick aisle (2 m wide, 34.5 m long, Inputs B72:B73), one picker per module, tier-A references only, boxes picked per order"
+          "note": "belt module in its own walking-only pick aisle (2 m wide, 17.8 m long, Inputs B72:B73), one picker per module, tier-A references (cans included) only, boxes picked per order"
         }
       ],
       "collector": {

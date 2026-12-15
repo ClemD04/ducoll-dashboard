@@ -1,5 +1,5 @@
 import { type CSSProperties, type ReactNode, useState } from "react";
-import { ABSENT, day, type Fact, type Hue } from "./data";
+import { ABSENT, day, exhibitName, type ExhibitFile, type Fact, type Hue } from "./data";
 import { Diagram } from "./Diagram";
 
 /** Une tuile du bento. `span` : largeur sur 12 colonnes. `hue` : dégradé de couleur, sinon verre sombre. */
@@ -68,13 +68,16 @@ export function Pills<T extends string | number>({ value, options, onChange, lab
   );
 }
 
-/** Un schéma du rapport. Le visionneur est dans `Diagram.tsx`. */
-export function Exhibit({ file, date, parts = [], alt }: { file?: string; date?: string; parts?: string[]; alt: string }) {
+/** Un schéma du rapport, sous son numéro dans le rapport. Le visionneur est dans `Diagram.tsx`. */
+export function Exhibit({ e, alt }: { e: ExhibitFile | undefined; alt: string }) {
   const [part, setPart] = useState(0);
-  if (!file) return <p className="note">Diagram not found in the Exhibits folder at export time.</p>;
+  if (!e?.file) return <p className="note">Diagram not found in the Exhibits folder at export time.</p>;
+  const { file, date, parts = [], title } = e, one = parts[part] != null;
+  const name = exhibitName(e, one ? part : undefined) + (one && e.numbers.length < parts.length ? `, part ${part + 1} of ${parts.length}` : "");
   return (
-    <figure className={parts[part] ? "exhibit in-parts" : "exhibit"}>
+    <figure className={one ? "exhibit in-parts" : "exhibit"}>
       {parts.length > 0 && <Pills label="Choose a part of the diagram" value={part} onChange={setPart} options={[...parts.map((_, i) => ({ id: i, label: `Part ${i + 1}` })), { id: parts.length, label: "Whole diagram" }]} />}
+      <p className="exhibit-title"><b>{name}</b>{title && ` – ${title}`}</p>
       <Diagram key={part} file={parts[part] ?? file} alt={parts[part] ? `${alt}, part ${part + 1} of ${parts.length}` : alt} />
       {date && <figcaption>Diagram of {day(date)}, shown in inverted colours. Its figures are frozen: if they differ, the workbook prevails.</figcaption>}
     </figure>

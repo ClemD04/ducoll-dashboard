@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, useState, type ReactNode } from "react";
 import map from "@svg-maps/france.departments";
 import type { CSSProperties } from "react";
-import { ACCENT, num, pct, type Data } from "../data";
+import { ACCENT, exhibitName, num, pct, type Data } from "../data";
 import { bin, hm, key, LABELS, RAMP, tone, VOID } from "../map/scale";
 import { DataDetails, fact, Facts, Table, Tile } from "../ui";
 
@@ -64,7 +64,7 @@ export function Network({ data: d }: { data: Data }) {
               fact("Customers to serve", d.inputs.customers, num),
             ]} />
           </Tile>
-          <Tile title="From order to delivery" source="Timetable and exhibit 4">
+          <Tile title="From order to delivery" source={`Timetable and ${exhibitName(d.exhibits["4"]).toLowerCase()}`}>
             <ol className="cycle">{cycle.map((c) => <li key={c.d} className={c.t.startsWith("Delivery") ? "end" : undefined}><b>{c.d}</b><span>{c.t}</span></li>)}</ol>
           </Tile>
         </div>

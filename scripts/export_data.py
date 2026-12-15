@@ -25,6 +25,7 @@ from pathlib import Path
 
 import openpyxl
 
+from exhibits import png_without_title, svg_without_title
 from recalc import Recalc
 
 warnings.filterwarnings("ignore", module="openpyxl")
@@ -195,7 +196,7 @@ def picking_split(book: Book):
     """Classes ABC : les tapis servent les références de classe A stockées en rack, les chariots servent les autres."""
     sheet = "References_SKU Calculator"
     rows = [r for r in book.table(sheet, "Tier", end=lambda r: r[0] not in ("A", "B", "C"))]
-    return {"belt_boxes": book.find(sheet, "A", "F"), "belt_references": book.find("Inputs", "References on belts"),
+    return {"belt_boxes": book.find("Conveyor Conclusion", "Volume today (boxes / year)"), "belt_references": book.find("Inputs", "References on belts"),
             "belt_share": book.find("Inputs", "Belt share of picked boxes"), "belt_saving": book.find("Conveyor Conclusion", "Net saving today (€ / year)"),
             "tiers": [{"tier": r["Tier"], "references": r["Share of references"], "boxes": r["Share of boxes picked"], "method": r["Picking method"]} for r in rows],
             "source": f"{sheet}, Inputs, Conveyor Conclusion"}
@@ -225,7 +226,14 @@ def racking(book: Book):
     return out
 
 
-def option_text(book: Book):
+def order_cutoff(book: Book):
+    """Heures limites de commande (feuille Order Cutoff Calculator) : commandes normales, urgentes, dernier camion."""
+    g = lambda l: book.find("Order Cutoff Calculator", l)
+    return {"normal": g("Normal cut-off"), "urgent": g("Urgent cut-off"), "last_truck": g("Last truck leaves"),
+            "office_closes": g("Office closes"), "source": "Order Cutoff Calculator"}
+
+
+def option_text(book: Book, racks: dict):
     """Le texte écrit par l'équipe : les lignes de l'encadré, et la section du rapport. Il est repris tel quel,
     sauf les coquilles de TEXT_FIXES et le gain des tapis de picking, relu dans le classeur."""
     if not OPTION_TEXT.exists():
@@ -237,6 +245,13 @@ def option_text(book: Book):
     belts = book.find("Conveyor Conclusion", "Net saving today (€ / year)")["value"]
     if belts is not None:
         raw = re.sub(r"(net saving is about |already in the base offer, about )[\d,]+( EUR per year)", lambda m: f"{m[1]}{round(belts):,.0f}{m[2]}", raw)
+    # le texte date du classeur du 14 déc. : le nombre de références et les places à gravité sont relus
+    refs = book.find("Inputs", "References on belts")["value"]
+    if refs is not None:
+        raw = re.sub(r"\b\d+( tier-A references\b|( references)(?=, [\d,]+ boxes a year))", lambda m: f"{round(refs)}{m[1]}", raw)
+    lanes = next((r for r in racks["items"] if re.search("gravity", r["name"], re.I)), None)
+    if lanes and lanes["cost"] is not None:
+        raw = re.sub(r"[\d,]+ gravity-lane places \([\d,]+ EUR per year\)", f"{round(lanes['units']):,} gravity-lane places ({round(lanes['cost']):,} EUR per year)", raw)
     sections = {norm(t): body.strip() for t, body in re.findall(r"^## (.+)\n([\s\S]*?)(?=^## |\Z)", raw, re.M)}
     panel = next((v for k, v in sections.items() if k.startswith("dashboard panel")), "")
     lines = dict(re.findall(r"^- ([^:\n]+): (.+)$", panel, re.M))
@@ -250,10 +265,10 @@ def option_text(book: Book):
             "prices": sorted(int(p.replace(",", "")) for p in prices.groups())}
 
 
-def telescopic_option(book: Book, staff: list[dict], layout: dict):
+def telescopic_option(book: Book, staff: list[dict], layout: dict, racks: dict):
     """Option télescopique, recalculée avec les hypothèses de Bulk Unloading et les salaires chargés de Personnel Costs.
     Le texte vient du rapport. Les convoyeurs vont aux portes du plan en cours : les coordonnées du plan v3 sont ignorées."""
-    text = option_text(book)
+    text = option_text(book, racks)
     if not OPTION_LAYOUT.exists() or not text:
         return None
     b = lambda l, **k: book.find("Bulk Unloading", l, **k)["value"]
@@ -317,6 +332,7 @@ def main() -> None:
         "pallets_per_truck": inp("Pallets/Truck"),
         "bulk_boxes_per_truck": inp("Bulk Boxes/Truck"),
         "freed_pallets": inp("Received pallets 100x120 / year"),
+        "boxes_in": inp("Total inbound boxes / year"),
         "kpi_dashboards": inp("KPI dashboards per year"),
     }
 
@@ -461,8 +477,8 @@ def main() -> None:
         "destroyed": derived(div(destroyed, 12), "pallets destroyed per year ÷ 12 (Chosen Tasks)"),
         "trucks_per_quay": derived(div(div(trucks, opening["days"]["value"]), quays["needed"]["value"]),
                                    "(inbound + outbound trucks) ÷ opening days ÷ quays"),
-        "ean": derived(None if relabel is None else 100 * relabel / inputs["bulk_boxes"]["value"],
-                       "boxes relabelled ÷ bulk boxes received"),
+        "ean": derived(None if relabel is None or not inputs["boxes_in"]["value"] else 100 * relabel / inputs["boxes_in"]["value"],
+                       "boxes relabelled ÷ all boxes received"),
     }
     for k in kpi["list"]:
         k["baseline"] = base.get(k["id"])
@@ -573,25 +589,27 @@ def main() -> None:
               f"x = {', '.join(f'{(a['x0'] + a['x1']) / 2:.1f}' for a in closed)} m from the rear aisle"
               + (f", which is {width:.1f} m wide. The truck needs {need} m." if width < need else "."), LAYOUT.name)
 
-    conveyors = telescopic_option(book, staff, layout)
+    conveyors = telescopic_option(book, staff, layout, racks)
     shown = f("Conveyor Conclusion", "Net saving today (€ / year)", "C")["value"]
     if conveyors and shown is not None and abs(shown - conveyors["saving"]) > 1:
         check("costs", "ecart", "Telescopic option: two results", f"Conveyor Conclusion gives €{n0(shown)} a year, our calculation €{n0(conveyors['saving'])}.", "Conveyor Conclusion / Bulk Unloading")
 
     # --- exhibits
     EXHIBITS_OUT.mkdir(parents=True, exist_ok=True)
-    exhibits = {}
+    exhibits, numbers = {}, json.loads((DASH / "config" / "exhibits.json").read_text())["numbers"]
     for k, rel in EXHIBITS.items():
         p = ROOT / "Exhibits" / rel
         if not p.exists():
             book.missing.append(f"exhibit {k}")
             continue
-        shutil.copyfile(p, EXHIBITS_OUT / f"exhibit_{k}.svg")
-        exhibits[k] = {"file": f"exhibits/exhibit_{k}.svg", "date": dt.date.fromtimestamp(p.stat().st_mtime).isoformat()}
+        # le titre dessiné porte l'ancien numéro : le site l'affiche lui-même, avec le numéro du rapport
+        title = svg_without_title(p, EXHIBITS_OUT / f"exhibit_{k}.svg")
+        exhibits[k] = {"file": f"exhibits/exhibit_{k}.svg", "date": dt.date.fromtimestamp(p.stat().st_mtime).isoformat(),
+                       "title": title, "numbers": numbers.get(k, [])}
         # les swimlanes existent aussi en parties, plus lisibles à l'écran
         parts = sorted(p.parent.glob(f"exhibit_{k}[0-9]_*_part[0-9].png"))
         for i, part in enumerate(parts, 1):
-            shutil.copyfile(part, EXHIBITS_OUT / f"exhibit_{k}_part{i}.png")
+            png_without_title(part, EXHIBITS_OUT / f"exhibit_{k}_part{i}.png")
         if parts:
             exhibits[k]["parts"] = [f"exhibits/exhibit_{k}_part{i}.png" for i in range(1, len(parts) + 1)]
 
@@ -617,7 +635,7 @@ def main() -> None:
         "equipment": equipment, "inventory": inventory, "forklift": forklift, "systems": systems,
         "costs": costs, "footprint": footprint, "quays": quays, "storage": storage,
         "network": net, "networkStats": net_stats, "kpi": kpi, "checks": checks, "exhibits": exhibits,
-        "telescopic": conveyors,
+        "telescopic": conveyors, "cutoff": order_cutoff(book),
     }
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "ducoll.json").write_text(json.dumps(data, ensure_ascii=False, indent=1))

@@ -4,6 +4,7 @@ import { Crew, DotNumber, Gauge, Legend, Mirror, Ticks } from "../charts";
 import { Plan } from "../Plan";
 import { fact, Facts, Tile } from "../ui";
 import { costParts, inbound, offer, outbound } from "../shared";
+import { ConveyorBrief } from "./ConveyorPanel";
 
 export function Overview({ data: d, layout }: { data: Data; layout: Layout }) {
   const c = d.costs, o = d.opening, i = d.inputs, need = d.footprint.tall.total ?? 0, area = layout.building.area_m2;
@@ -62,7 +63,7 @@ export function Overview({ data: d, layout }: { data: Data; layout: Layout }) {
             ]} />
           </Tile>
         </div>
-
+        {d.telescopic && <ConveyorBrief option={d.telescopic} />}
       </div>
     </>
   );
