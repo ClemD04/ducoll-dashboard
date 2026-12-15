@@ -78,14 +78,26 @@ const along = (row: Row) => row.bays / depth(row);
 const front = (l: Layout, row: Row) => (l.belt_aisles.some((a) => Math.abs(a.x0 - row.x1) < 0.1) ? row.x1 : row.x0);
 
 /**
- * Les couloirs à gravité au pied du tapis, remplis depuis l'avant : même nombre par rangée, à un près.
- * `all` : toutes les places de la section du plan (`lane_section_m`), y compris celles de réserve, qui servent au stockage.
+ * La section à gravité au pied du tapis : ses travées par rangée, et ses couloirs par travée.
+ * Le plan répartit les références sur toute la section (`lane_section_m`), des deux côtés de l'allée :
+ * 23 références sur 2 rangées de 6 travées donnent 2 couloirs par travée.
  */
-export function gravityLanes(l: Layout, all = false) {
-  const r = l.racks, rows = r.rows.filter((q) => q.kind === "gravity"), n = r.gravity_lanes.references, per = r.pallets_per_bay_per_level;
-  return rows.flatMap((row, i) => Array.from({ length: all ? Math.round(r.gravity_lanes.lane_section_m / r.bay_width) * per : Math.floor(n / rows.length) + (i < n % rows.length ? 1 : 0) }, (_, k) => {
+export function gravitySection(l: Layout) {
+  const r = l.racks, rows = r.rows.filter((q) => q.kind === "gravity").length || 1;
+  const bays = Math.max(1, Math.round(r.gravity_lanes.lane_section_m / r.bay_width));
+  return { bays, lanes: Math.min(r.pallets_per_bay_per_level, Math.ceil(r.gravity_lanes.references / rows / bays)) };
+}
+
+/** Le centre d'une place au sol, dans sa travée : `n` places par travée, régulièrement espacées. */
+const slotY = (l: Layout, y0: number, bay: number, i: number, n: number) =>
+  y0 + (bay + 0.5) * l.racks.bay_width + (i - (n - 1) / 2) * (n === l.racks.pallets_per_bay_per_level ? 0.9 : l.racks.bay_width / n);
+
+/** Les couloirs à gravité des références de classe A, remplis depuis l'avant : même nombre par rangée, à un près. Deux palettes de profondeur par couloir. */
+export function gravityLanes(l: Layout) {
+  const r = l.racks, rows = r.rows.filter((q) => q.kind === "gravity"), n = r.gravity_lanes.references, per = gravitySection(l).lanes;
+  return rows.flatMap((row, i) => Array.from({ length: Math.floor(n / rows.length) + (i < n % rows.length ? 1 : 0) }, (_, k) => {
     const bay = Math.floor(k / per), face = front(l, row);
-    return { row: row.id, k, face, rear: face === row.x1 ? row.x0 : row.x1, y: row.y0 + (bay + 0.5) * r.bay_width + ((k % per) - (per - 1) / 2) * 0.9 };
+    return { row: row.id, k, face, rear: face === row.x1 ? row.x0 : row.x1, y: slotY(l, row.y0, bay, k % per, per) };
   }));
 }
 
@@ -124,16 +136,18 @@ export function stock(l: Layout, size: PalletSize, f = frame(l)) {
   const r = l.racks, m = l.mass_storage, lost = { racks: 0, picking: 0, mass: 0 };
   const blocked = (b: Box) => f.columns.some((c) => hit(b, c));
   type Slot = Pallet & { rank: number };
-  const high: Slot[] = [], pick: Slot[] = [], perBay = r.pallets_per_bay_per_level, pitch = 0.9, tierA = gravityLanes(l);
+  const high: Slot[] = [], pick: Slot[] = [], perBay = r.pallets_per_bay_per_level, tierA = gravityLanes(l), section = gravitySection(l);
   let id = 0;
-  for (const row of r.rows) for (let d = 0; d < depth(row); d++) for (let bay = 0; bay < along(row); bay++) for (const z of r.beam_heights) for (let i = 0; i < perBay; i++) {
-    const wide = (row.x1 - row.x0) / depth(row), x = row.x0 + (d + 0.5) * wide, y = row.y0 + (bay + 0.5) * r.bay_width + (i - (perBay - 1) / 2) * pitch;
+  // au sol de la section à gravité, les places suivent les couloirs ; ailleurs, `perBay` palettes par travée
+  const slots = (row: Row, bay: number, z: number) => (row.kind === "gravity" && z === 0 && bay < section.bays ? section.lanes : perBay);
+  for (const row of r.rows) for (let d = 0; d < depth(row); d++) for (let bay = 0; bay < along(row); bay++) for (const z of r.beam_heights) for (let i = 0, n = slots(row, bay, z); i < n; i++) {
+    const wide = (row.x1 - row.x0) / depth(row), x = row.x0 + (d + 0.5) * wide, y = slotY(l, row.y0, bay, i, n);
     const ground = z === 0 && (row.kind === "gravity" || row.ground_level.startsWith("picking")), k = ++id;
     if (blocked([x - size.l / 2, x + size.l / 2, y - size.w / 2, y + size.w / 2, z, z + size.h])) { lost[ground ? "picking" : "racks"]++; continue; }
     const full = size.h - DECK, part = (n: number) => 0.15 + 0.75 * rnd(k + n), s = { x, y, z, kind: "box" as const, tone: rnd(k + 0.5), rank: rnd(k) };
     if (!ground) { high.push({ ...s, load: full }); continue; }
     // un couloir à gravité ne tient qu'une référence : une palette entamée devant, une pleine derrière
-    const lane = row.kind === "gravity" && tierA.find((q) => q.row === row.id && q.k === bay * perBay + i), facing = Math.abs(x - (lane ? lane.face : 0)) < wide, left = part(0.2);
+    const lane = row.kind === "gravity" && n === section.lanes && tierA.find((q) => q.row === row.id && q.k === bay * n + i), facing = Math.abs(x - (lane ? lane.face : 0)) < wide, left = part(0.2);
     if (lane) pick.push({ ...s, load: full, rank: -1, ...(facing ? { open: [left, left] as [number, number] } : {}) });
     else pick.push({ ...s, load: full, rank: row.kind === "gravity" ? 1 + s.rank : s.rank, open: [left, part(0.7)] });
   }
@@ -163,7 +177,7 @@ export function stock(l: Layout, size: PalletSize, f = frame(l)) {
   order(pick); const spare: Slot[] = pick.slice(need.picking_slots).map((s) => ({ ...s, open: undefined })), picking = pick.slice(0, need.picking_slots);
   // une palette attend en hauteur, au-dessus du couloir à gravité qu'elle va recharger
   const work = workAisles(l).map((a) => (a.x0 + a.x1) / 2), near = (s: Pallet, i: number) => Math.abs(s.x - work[i]) < 2.3 && s.y < r.row_y0 + 22;
-  const to = picking.find((s) => s.rank === -1 && !s.open && near(s, 0) && s.y > r.row_y0 + 6), from = to && high.find((s) => s.x === to.x && Math.abs(s.y - to.y) < 0.01 && s.z === r.beam_heights[1]);
+  const to = picking.find((s) => s.rank === -1 && !s.open && near(s, 0) && s.y > r.row_y0 + 6), from = to && high.filter((s) => s.x === to.x && s.z === r.beam_heights[1]).sort((a, b) => Math.abs(a.y - to.y) - Math.abs(b.y - to.y))[0];
   // les places libres au pic sont celles où le chariot de la scène range ses palettes
   const all = [...high, ...spare], empty = Math.max(0, all.length - need.rack_storage);
   const open = order(high.filter((s) => s !== from && s.z > 0 && (near(s, 0) || near(s, 1)))), half = Math.ceil(empty / 2);

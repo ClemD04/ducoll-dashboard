@@ -163,7 +163,7 @@ export function build(l: Layout, size: Goods): Built {
   const G = l.conveyors.belt_modules.collector.gated_crossing, bands = 16, band = (G.y1 - G.y0) / bands;
   for (const k of [0, 1]) add(boxes(Array.from({ length: bands / 2 }, (_, i): Box => [G.x - 1.5, G.x + 1.5, G.y0 + (2 * i + k) * band, G.y0 + (2 * i + k + 1) * band, 0, 0.013]), k ? black : mat(ACCENT), false));
   // couloirs à gravité : deux rails à rouleaux par couloir et une butée à l'avant
-  const lanes = gravityLanes(l, true), rails = lanes.flatMap((q) => [-0.43, 0.43].map((d): Box => [Math.min(q.face, q.rear) + 0.06, Math.max(q.face, q.rear) - 0.06, q.y + d - 0.02, q.y + d + 0.02, 0, 0.16]));
+  const lanes = gravityLanes(l), rails = lanes.flatMap((q) => [-0.43, 0.43].map((d): Box => [Math.min(q.face, q.rear) + 0.06, Math.max(q.face, q.rear) - 0.06, q.y + d - 0.02, q.y + d + 0.02, 0, 0.16]));
   add(boxes(rails, mat("#c3c9d2", { metalness: 0.5, roughness: 0.4 }), false), boxes(lanes.map((q): Box => { const s = Math.sign(q.rear - q.face); return [Math.min(q.face, q.face + s * 0.05), Math.max(q.face, q.face + s * 0.05), q.y - 0.4, q.y + 0.4, 0, 0.1]; }), mat(ACCENT), false));
 
   // charpente. Les poteaux intérieurs sont notre proposition : ils sont en jaune, avec une protection au pied.

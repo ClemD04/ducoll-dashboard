@@ -24,7 +24,7 @@ npm run export
 
 Puis recharger la page. Pour mettre à jour le site en ligne, envoyer les changements sur la branche `main` : GitHub reconstruit le site tout seul.
 
-Le classeur lu par défaut est `Warehouse Project Master Copy.xlsm` (version finale du 14 décembre 2026) (`WORKBOOK` dans `scripts/export_data.py`). Pour exporter une autre version :
+Le classeur lu par défaut est `Warehouse Project Master Copy.xlsm` (version finale du 15 décembre 2026) (`WORKBOOK` dans `scripts/export_data.py`). Pour exporter une autre version :
 
 ```bash
 npm run export -- "/chemin/vers/autre-classeur.xlsm"
@@ -45,7 +45,10 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && npm instal
 ## Ce qui ne vient pas du classeur
 
 - Schémas : copiés depuis `Exhibits/` à chaque export. Les swimlanes s'affichent en parties (`exhibit_2a1_..._part1.png`), avec le schéma entier en dernier choix.
-- `config/kpi.json` : liste des KPI, cibles et valeurs de démonstration, reprises de l'exhibit 5.
+- Numéros des schémas : le rapport les a renumérotés de 1 à 19, les fichiers gardent l'ancien numéro dans leur nom et dans leur titre dessiné. `config/exhibits.json` donne le numéro du rapport de chaque schéma (un par partie de swimlane). À l'export, `scripts/exhibits.py` retire le titre dessiné de la copie (SVG et parties PNG) ; le site affiche le titre avec le bon numéro. Les fichiers d'origine ne changent pas.
+- Organigramme (onglet Resources) : dessiné par le site avec les effectifs du classeur. Le texte de chaque métier vient de l'exhibit 6a, dont les chiffres datent de l'ancien classeur (43 personnes).
+- Heures limites de commande (onglet Operations) : feuille Order Cutoff Calculator.
+- `config/kpi.json` : liste des KPI, cibles et valeurs de démonstration, reprises de l'exhibit 5 (exhibit 16 du rapport).
 - `src/tabs/KpiRoute.tsx` : les KPI placés sur le trajet d'une palette, et ce que chaque cible veut dire. Les volumes viennent du classeur (moyenne par mois = volume annuel ÷ 12). Un nouveau KPI s'ajoute dans `STAGES`, sinon il va à la dernière étape.
 - `config/activities.json` : activité de secours, si la colonne Activity de Chosen Tasks est vide.
 - Plan de l'entrepôt : `Exhibits/exhibit_3_layout/warehouse_layout_v8.json`.
@@ -63,7 +66,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && npm instal
 Un seul tapis de picking fait partie de l'offre de base. Il sert les références de classe A stockées en rack. Les autres se préparent au chariot. Son coût est dans Equipment & Inventory Costs, sa position dans le plan v8, le partage des boîtes dans References_SKU Calculator.
 
 - Le plan ne donne pas la hauteur du tapis. 0,92 m est notre choix (`TOP` dans `src/scene/conveyors.ts`).
-- Le tapis a son allée de 2 m, réservée aux piétons, entre deux rangées de racks à gravité (`belt_aisles`, et `kind: gravity` dans `racks.rows`). `gravityLanes` (`model.ts`) place les 36 couloirs depuis l'avant, 18 de chaque côté : une palette entamée devant, une pleine derrière. Les rails couvrent les 27,9 m du plan (`lane_section_m`). Les 36 références n'en prennent qu'environ 19 m : les couloirs de réserve portent des palettes de stock. Le préparateur sert les deux côtés et contourne le bout nord du tapis.
+- Le tapis a son allée de 2 m, réservée aux piétons, entre deux rangées de racks à gravité (`belt_aisles`, et `kind: gravity` dans `racks.rows`). `gravityLanes` (`model.ts`) place les 23 couloirs depuis l'avant, 12 et 11 de chaque côté : une palette entamée devant, une pleine derrière, soit 46 places. Ils occupent les 17,8 m du plan (`lane_section_m`), 6 travées par face : il faut donc 2 couloirs par travée au lieu de 3 palettes (`gravitySection`). Au sol de cette section, le site compte ainsi 24 places de moins que le classeur (2 952). Plus loin, l'allée continue entre des racks ordinaires. Le préparateur sert les deux côtés et contourne le bout nord du tapis.
 - Le collecteur longe les racks puis traverse l'allée principale une seule fois, au passage marqué (`gated_crossing`, x = 53,97 m). Ce passage est à l'ouest de toutes les allées du stockage de masse : les chariots y entrent par l'allée principale. Le tapis finit dans la zone de palettisation, à côté de la filmeuse (`end_station`). Dans la scène, le passage est ouvert le matin, quand le tapis est à l'arrêt, et fermé l'après-midi. La forme du passage (tronçons relevables et barrières) est notre choix.
 - Si un plan futur fait passer le collecteur devant des allées de chariots, l'export le signale.
 

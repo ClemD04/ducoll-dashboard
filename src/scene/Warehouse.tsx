@@ -260,7 +260,7 @@ export default function Warehouse({ layout: l, size, telescopic = null }: { layo
     ...zone("transfer", "Transfer"), ...zone("wrap", "Wrapper", 3), ...zone("ship", "Shipping"), ...zone("noncomp", "Non-compliant", 4.5), ...zone("facil", "Staff rooms", 3.2), ...zone("charge", "Charging"),
     { name: "Offices above reception", at: [(m.x0 + m.x1) / 2, (m.y0 + m.y1) / 2, m.z + 6] },
     { name: "Pallet yard", at: [(yard.x0 + yard.x1) / 2, (yard.y0 + yard.y1) / 2, 5] },
-    { name: "Picking belt", at: [mid(aisle), 20, 5] }, { name: "Gravity lanes", at: [mid(gravity), y + 14, 7.5] }, { name: "Belt crossing", at: [gate.x, (gate.y0 + gate.y1) / 2, 2.4] },
+    { name: "Picking belt", at: [mid(aisle), 20, 5] }, { name: "Gravity lanes", at: [mid(gravity), l.racks.row_y0 + l.racks.gravity_lanes.lane_section_m - 2, 7.5] }, { name: "Belt crossing", at: [gate.x, (gate.y0 + gate.y1) / 2, 2.4] },
     ...(option && telescopic ? [{ name: "Telescopic conveyors", at: [l.dock_doors.find((q) => q.id === telescopic.items[1]?.door)?.x_center ?? 0, -20.5, 0] }] : []),
     ...l.dock_doors.map((d) => ({ name: d.id, at: [d.x_center, -3, 0] })),
   ];
