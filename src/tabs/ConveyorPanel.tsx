@@ -37,7 +37,7 @@ export function ConveyorPanel({ option: o }: { option: TelescopicOption }) {
       <div className="duo">
         <dl className="facts option-lines">{t.lines.map((l) => <div key={l.label}><dt>{l.label}</dt><dd className="detail">{first(site(l.text))}</dd></div>)}</dl>
         <Table rows={o.cases} cols={[
-          { head: "Price per conveyor", cell: (r) => <>{eur(r.price)}{r.price === o.price && <small> (our placeholder)</small>}</> }, { head: "Result per year", num: true, cell: (r) => eur(round(r.saving, 500)) },
+          { head: "Price per conveyor", cell: (r) => <>{eur(r.price)}{r.price === o.price && <small> (estimated price)</small>}</> }, { head: "Result per year", num: true, cell: (r) => eur(round(r.saving, 500)) },
         ]} />
       </div>
       {t.warning && <p className="option-warning"><strong>{t.warning}</strong></p>}

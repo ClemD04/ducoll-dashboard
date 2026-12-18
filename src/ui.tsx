@@ -72,13 +72,14 @@ export function Pills<T extends string | number>({ value, options, onChange, lab
 export function Exhibit({ e, alt }: { e: ExhibitFile | undefined; alt: string }) {
   const [part, setPart] = useState(0);
   if (!e?.file) return <p className="note">Diagram not found in the Exhibits folder at export time.</p>;
-  const { file, date, parts = [], title } = e, one = parts[part] != null;
+  // une swimlane longue est en plusieurs parties, une par numéro du rapport
+  const { file, date, parts = [], title } = e, one = parts.length > 1;
   const name = exhibitName(e, one ? part : undefined) + (one && e.numbers.length < parts.length ? `, part ${part + 1} of ${parts.length}` : "");
   return (
     <figure className={one ? "exhibit in-parts" : "exhibit"}>
-      {parts.length > 0 && <Pills label="Choose a part of the diagram" value={part} onChange={setPart} options={[...parts.map((_, i) => ({ id: i, label: `Part ${i + 1}` })), { id: parts.length, label: "Whole diagram" }]} />}
+      {one && <Pills label="Choose a part of the diagram" value={part} onChange={setPart} options={parts.map((_, i) => ({ id: i, label: e.numbers[i] ? `Exhibit ${e.numbers[i]}` : `Part ${i + 1}` }))} />}
       <p className="exhibit-title"><b>{name}</b>{title && ` – ${title}`}</p>
-      <Diagram key={part} file={parts[part] ?? file} alt={parts[part] ? `${alt}, part ${part + 1} of ${parts.length}` : alt} />
+      <Diagram key={part} file={one ? parts[part] : file} alt={one ? `${alt}, part ${part + 1} of ${parts.length}` : alt} />
       {date && <figcaption>Diagram of {day(date)}, shown in inverted colours. Its figures are frozen: if they differ, the workbook prevails.</figcaption>}
     </figure>
   );

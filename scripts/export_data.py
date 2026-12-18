@@ -34,24 +34,36 @@ DASH = Path(__file__).resolve().parents[1]
 ROOT = DASH.parent
 OUT = DASH / "public" / "data"
 EXHIBITS_OUT = DASH / "public" / "exhibits"
-WORKBOOK = ROOT / "Warehouse Project Master Copy.xlsm"
+WORKBOOK = ROOT / "Ducoll_Bid_Details.xlsm"
 LAYOUT = ROOT / "Exhibits" / "exhibit_3_layout" / "warehouse_layout_v8.json"
 # option télescopique : les convoyeurs et le texte du rapport, jamais mélangés à l'offre de base
 OPTION_LAYOUT = ROOT / "Conveyor option" / "warehouse_layout_v3.json"
 OPTION_TEXT = ROOT / "Conveyor option" / "Conveyor_option_report_text.md"
+# les schémas du rapport : une clé du site, puis un fichier par partie, dans Exhibits/.
+# Les exhibits finaux (dossier Final) portent le numéro du rapport dans leur nom ; on prend le SVG de Final/SVG s'il existe, sinon le PNG.
+# La carte et les KPI gardent leur ancien fichier : leur numéro du rapport est dans config/exhibits.json.
 EXHIBITS = {
-    "1": "exhibit_1_flow/exhibit_1_flow.svg",
-    "2a": "exhibit_2a_swimlane_reception/exhibit_2a_swimlane_reception_long.svg",
-    "2b": "exhibit_2b_swimlane_storage/exhibit_2b_swimlane_storage_long.svg",
-    "2c": "exhibit_2c_swimlane_preparation/exhibit_2c_swimlane_preparation_long.svg",
-    "2d": "exhibit_2d_swimlane_shipping/exhibit_2d_swimlane_shipping_long.svg",
-    "2e": "exhibit_2e_swimlane_administration/exhibit_2e_swimlane_administration_long.svg",
-    "3": "exhibit_3_layout/exhibit_3_layout_v8.svg",
-    "4": "exhibit_4_map/exhibit_4_map.svg",
-    "5": "exhibit_5_kpi_dashboard/exhibit_5_kpi_dashboard.svg",
-    "6a": "exhibit_6a_org_chart/exhibit_6a_org_chart.svg",
-    "6b": "exhibit_6b_timetable/exhibit_6b_timetable.svg",
+    "1": ["Final/exhibit_02_flow"],
+    "2a": ["Final/exhibit_03_reception_part1", "Final/exhibit_04_reception_part2", "Final/exhibit_05_reception_part3"],
+    "2b": ["Final/exhibit_06_storage_part1", "Final/exhibit_07_storage_part2"],
+    "2c": ["Final/exhibit_08_preparation_part1", "Final/exhibit_09_preparation_part2"],
+    "2d": ["Final/exhibit_10_shipping_part1", "Final/exhibit_11_shipping_part2"],
+    "2e": ["Final/exhibit_12_administration"],
+    "3": ["Final/exhibit_13_layout"],
+    "4": ["exhibit_4_map/exhibit_4_map"],
+    "5": ["exhibit_5_kpi_dashboard/exhibit_5_kpi_dashboard"],
+    "6a": ["Final/exhibit_14_org_chart"],
+    "6b": ["Final/exhibit_15_timetable"],
 }
+
+
+def exhibit_source(rel: str) -> Path | None:
+    """Le fichier d'un schéma : SVG d'abord (Final/SVG pour les finaux), PNG sinon."""
+    p = ROOT / "Exhibits" / rel
+    for c in (p.parent / "SVG" / f"{p.name}.svg", p.with_suffix(".svg"), p.with_suffix(".png")):
+        if c.exists():
+            return c
+    return None
 
 
 # noms d'activité de la feuille Chosen Tasks, vers ceux du site
@@ -509,13 +521,6 @@ def main() -> None:
             check("overview", "ecart", f"Docks: {n0(quays['needed']['value'])} or {redo}",
                   f"The dock calculation uses {n0(used)} reception hours per day, the Timetable gives {n0(window)}. "
                   f"With {n0(window)} hours, the same formula gives {redo} docks.", "Quay Size Calculator / Timetable")
-    brief = by_name.get(norm("Picker briefing at fixed workstation"))
-    pers = costs["personnel"]["value"]
-    if brief and brief["cost"] and pers and brief["cost"] / pers > 0.1 and "line" in brief["unit"]:
-        check("costs", "ecart", f"Picker briefing: €{n0(brief['cost'])} per year",
-              f"{brief['seconds']} s counted for every order line ({n0(brief['units'])}), which is {n0(brief['hours'])} h "
-              f"and {pct(brief['cost'] / pers)} of staff cost. Counted per order, there would be {n0(inputs['orders']['value'])} briefings.",
-              "Chosen Tasks")
     dash = by_name.get(norm("Creation of KPI dashboards"))
     nd = inputs["kpi_dashboards"]["value"]
     if dash and nd and dash["units"] > 10 * nd:
@@ -596,22 +601,35 @@ def main() -> None:
 
     # --- exhibits
     EXHIBITS_OUT.mkdir(parents=True, exist_ok=True)
-    exhibits, numbers = {}, json.loads((DASH / "config" / "exhibits.json").read_text())["numbers"]
-    for k, rel in EXHIBITS.items():
-        p = ROOT / "Exhibits" / rel
-        if not p.exists():
+    # les copies d'un export précédent partent : un schéma retiré du dossier ne doit pas rester en ligne
+    for old in EXHIBITS_OUT.glob("exhibit_*"):
+        old.unlink()
+    conf = json.loads((DASH / "config" / "exhibits.json").read_text())
+    exhibits = {}
+    for k, rels in EXHIBITS.items():
+        found = [exhibit_source(r) for r in rels]
+        if None in found:
             book.missing.append(f"exhibit {k}")
             continue
-        # le titre dessiné porte l'ancien numéro : le site l'affiche lui-même, avec le numéro du rapport
-        title = svg_without_title(p, EXHIBITS_OUT / f"exhibit_{k}.svg")
-        exhibits[k] = {"file": f"exhibits/exhibit_{k}.svg", "date": dt.date.fromtimestamp(p.stat().st_mtime).isoformat(),
-                       "title": title, "numbers": numbers.get(k, [])}
-        # les swimlanes existent aussi en parties, plus lisibles à l'écran
-        parts = sorted(p.parent.glob(f"exhibit_{k}[0-9]_*_part[0-9].png"))
-        for i, part in enumerate(parts, 1):
-            png_without_title(part, EXHIBITS_OUT / f"exhibit_{k}_part{i}.png")
-        if parts:
-            exhibits[k]["parts"] = [f"exhibits/exhibit_{k}_part{i}.png" for i in range(1, len(parts) + 1)]
+        files, titles, numbers = [], [], []
+        for i, p in enumerate(found, 1):
+            # le titre dessiné est retiré de la copie : le site l'affiche lui-même, avec le numéro du rapport
+            name = f"exhibit_{k}{f'_part{i}' if len(found) > 1 else ''}{p.suffix}"
+            if p.suffix == ".svg":
+                titles.append(svg_without_title(p, EXHIBITS_OUT / name))
+            else:
+                png_without_title(p, EXHIBITS_OUT / name)
+                # un PNG n'a pas son titre en texte : il est recopié dans config/exhibits.json
+                titles.append(conf.get("titles", {}).get(p.stem))
+            files.append(f"exhibits/{name}")
+            # les finaux ont un numéro du rapport à deux chiffres (exhibit_02_flow) ; exhibit_4_map est l'ancien numéro
+            n = re.match(r"exhibit_(\d{2})_", p.name)
+            if n:
+                numbers.append(str(int(n[1])))
+        exhibits[k] = {"file": files[0], "date": dt.date.fromtimestamp(max(p.stat().st_mtime for p in found)).isoformat(),
+                       "title": titles[0], "numbers": numbers or conf["numbers"].get(k, [])}
+        if len(files) > 1:
+            exhibits[k]["parts"] = files
 
     data = {
         "meta": {

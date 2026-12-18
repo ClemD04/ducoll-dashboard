@@ -1,16 +1,11 @@
 {
-  "_note": "Numéros des schémas dans le rapport (renumérotés de 1 à 19). Les fichiers gardent leur ancien nom. Une swimlane en plusieurs parties a un numéro par partie, sauf l'administration (un seul numéro). Les tarifs (17 à 19) ne sont pas dans le dossier Exhibits.",
+  "_note": "Les exhibits finaux (Exhibits/Final) portent le numéro du rapport dans leur nom : l'export le lit là. Ici : le numéro du rapport des deux schémas qui gardent leur ancien fichier, et le titre des schémas livrés en PNG seulement, recopié de l'image (un PNG n'a pas son titre en texte).",
   "numbers": {
     "4": ["1"],
-    "1": ["2"],
-    "2a": ["3", "4", "5"],
-    "2b": ["6", "7"],
-    "2c": ["8", "9"],
-    "2d": ["10", "11"],
-    "2e": ["12"],
-    "3": ["13"],
-    "6a": ["14"],
-    "6b": ["15"],
     "5": ["16"]
+  },
+  "titles": {
+    "exhibit_02_flow": "Flow diagram with yearly volumes",
+    "exhibit_13_layout": "Warehouse layout, Essonne site (to scale)"
   }
 }

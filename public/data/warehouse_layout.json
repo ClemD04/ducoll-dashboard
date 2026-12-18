@@ -1,792 +1,794 @@
 {
-  "meta": {
-    "name": "Ducoll warehouse, Essonne – layout v8, workbook of 15 Dec (order-picker briefing dropped, cans in tier A) (7 docks, 246 rack bays, 1 picking belt in a walking-only aisle; proposal, not yet validated by the group)",
-    "units": "metres",
-    "origin": "front-left inside corner of the building",
-    "axes": {
-      "x": "east, along the dock wall",
-      "y": "north, into the building",
-      "z": "up"
-    },
-    "sources": "Warehouse Project Master Copy.xlsm (15 Dec, per Peter's handoff): Inputs, Storage or Picking Calc B27:B35, Quay Size Calculator, Admin & Spec Areas Calc, Footprint Cost Calculator C7, Forklift Selector, Equipment & Inventory Costs J22:J23, Timetable"
+ "meta": {
+  "name": "Ducoll warehouse, Essonne – layout v8, final workbook of 18 Dec (7 docks, 246 rack bays, 1 picking belt in a walking-only aisle; layout approved by Peter)",
+  "units": "metres",
+  "origin": "front-left inside corner of the building",
+  "axes": {
+   "x": "east, along the dock wall",
+   "y": "north, into the building",
+   "z": "up"
   },
-  "building": {
-    "width_x": 100.0,
-    "depth_y": 60.0,
-    "area_m2": 6000.0,
-    "fire_cell_m2": 6000,
-    "ground_area_need_m2": 4588,
-    "clear_height_m": 8.0,
-    "clear_height_note": "group assumption: top beam 5.1 m + pallet 1.6 m (case) + sprinkler clearance"
+  "sources": "Ducoll_Bid_Details.xlsm (18 Dec, per Peter's handoff): Inputs, Storage or Picking Calc B27:B35, Quay Size Calculator, Admin & Spec Areas Calc, Footprint Cost Calculator C7, Forklift Selector, Equipment & Inventory Costs, Opening Hours, Personnel Costs, Timetable"
+ },
+ "building": {
+  "width_x": 100.0,
+  "depth_y": 60.0,
+  "area_m2": 6000.0,
+  "fire_cell_m2": 6000,
+  "ground_area_need_m2": 4588,
+  "clear_height_m": 8.0,
+  "clear_height_note": "group assumption: top beam 5.1 m + pallet 1.6 m (case) + sprinkler clearance"
+ },
+ "dock_doors": [
+  {
+   "id": "D1",
+   "x_center": 29.42,
+   "y": 0,
+   "height": 4.5,
+   "width": 3.7,
+   "default_use": "shared: reception 06:00-12:00, shipping 14:00-21:00"
   },
-  "dock_doors": [
-    {
-      "id": "D1",
-      "x_center": 29.42,
-      "y": 0,
-      "height": 4.5,
-      "width": 3.7,
-      "default_use": "shared: reception 06:00-12:00, shipping 14:00-21:00"
-    },
-    {
-      "id": "D2",
-      "x_center": 33.12,
-      "y": 0,
-      "height": 4.5,
-      "width": 3.7,
-      "default_use": "shared: reception 06:00-12:00, shipping 14:00-21:00"
-    },
-    {
-      "id": "D3",
-      "x_center": 36.82,
-      "y": 0,
-      "height": 4.5,
-      "width": 3.7,
-      "default_use": "shared: reception 06:00-12:00, shipping 14:00-21:00"
-    },
-    {
-      "id": "D4",
-      "x_center": 40.52,
-      "y": 0,
-      "height": 4.5,
-      "width": 3.7,
-      "default_use": "shared: reception 06:00-12:00, shipping 14:00-21:00"
-    },
-    {
-      "id": "D5",
-      "x_center": 44.22,
-      "y": 0,
-      "height": 4.5,
-      "width": 3.7,
-      "default_use": "shared: reception 06:00-12:00, shipping 14:00-21:00"
-    },
-    {
-      "id": "D6",
-      "x_center": 47.92,
-      "y": 0,
-      "height": 4.5,
-      "width": 3.7,
-      "default_use": "shared: reception 06:00-12:00, shipping 14:00-21:00"
-    },
-    {
-      "id": "D7",
-      "x_center": 51.62,
-      "y": 0,
-      "height": 4.5,
-      "width": 3.7,
-      "default_use": "shared: reception 06:00-12:00, shipping 14:00-21:00"
-    }
-  ],
-  "fire_exits": [
-    {
-      "x": 2,
-      "y": 0
-    },
-    {
-      "x": 17.05,
-      "y": 0
-    },
-    {
-      "x": 56.73,
-      "y": 0
-    },
-    {
-      "x": 77.68,
-      "y": 0
-    },
-    {
-      "x": 89.13,
-      "y": 0
-    },
-    {
-      "x": 2,
-      "y": 60.0
-    },
-    {
-      "x": 50,
-      "y": 60.0
-    },
-    {
-      "x": 98,
-      "y": 60.0
-    },
-    {
-      "x": 0,
-      "y": 14
-    },
-    {
-      "x": 0,
-      "y": 58.5
-    },
-    {
-      "x": 100.0,
-      "y": 14
-    },
-    {
-      "x": 100.0,
-      "y": 58.5
-    }
-  ],
-  "fire_exit_max_gap_m": 48.0,
-  "zones": [
-    {
-      "id": "transfer",
-      "name": "Transfer station 100×120→EUR",
-      "x0": 0,
-      "y0": 0,
-      "x1": 6.54,
-      "y1": 15.3,
-      "area_m2": 100.0
-    },
-    {
-      "id": "recep",
-      "name": "Reception staging + EAN 128 check",
-      "x0": 6.54,
-      "y0": 0,
-      "x1": 27.57,
-      "y1": 15.3,
-      "area_m2": 321.75
-    },
-    {
-      "id": "quays",
-      "name": "Quay lanes, 7 doors (shared)",
-      "x0": 27.57,
-      "y0": 0,
-      "x1": 53.47,
-      "y1": 15.3,
-      "area_m2": 396.27
-    },
-    {
-      "id": "pallet",
-      "name": "Palletizing bulk boxes",
-      "x0": 53.47,
-      "y0": 0,
-      "x1": 60.0,
-      "y1": 15.3,
-      "area_m2": 100.0
-    },
-    {
-      "id": "wrap",
-      "name": "Wrapper",
-      "x0": 60.0,
-      "y0": 5.0,
-      "x1": 64.0,
-      "y1": 10.0,
-      "area_m2": 20.0
-    },
-    {
-      "id": "ship",
-      "name": "Shipping staging",
-      "x0": 64.0,
-      "y0": 0,
-      "x1": 83.36,
-      "y1": 15.3,
-      "area_m2": 296.25
-    },
-    {
-      "id": "noncomp",
-      "name": "Non-compliant / destruction",
-      "x0": 83.36,
-      "y0": 0,
-      "x1": 86.63,
-      "y1": 15.3,
-      "area_m2": 50.0
-    },
-    {
-      "id": "charge",
-      "name": "Battery charging",
-      "x0": 94.12,
-      "y0": 0,
-      "x1": 100.0,
-      "y1": 5.1,
-      "area_m2": 30.0
-    },
-    {
-      "id": "facil",
-      "name": "Lockers, toilets, break room",
-      "x0": 94.12,
-      "y0": 5.1,
-      "x1": 100.0,
-      "y1": 15.3,
-      "area_m2": 60.0
-    },
-    {
-      "id": "entry",
-      "name": "Staff entrance, stairs",
-      "x0": 86.63,
-      "y0": 0,
-      "x1": 94.12,
-      "y1": 15.3,
-      "area_m2": 114.53
-    },
-    {
-      "id": "cross_aisle",
-      "name": "Main cross aisle (kept clear)",
-      "x0": 0,
-      "y0": 15.3,
-      "x1": 100.0,
-      "y1": 19.3
-    },
-    {
-      "id": "collector_strip",
-      "name": "Front strip of the racks (collector belt only between the belt aisle and the gated crossing, free elsewhere)",
-      "x0": 0,
-      "y0": 19.3,
-      "x1": 100.0,
-      "y1": 20.1
-    },
-    {
-      "id": "rear_aisle",
-      "name": "Rear aisle",
-      "x0": 0,
-      "y0": 57.3,
-      "x1": 100.0,
-      "y1": 60.0
-    },
-    {
-      "id": "reserve",
-      "name": "Reserve (growth, peak overflow, conveyor option)",
-      "x0": 92.27,
-      "y0": 20.1,
-      "x1": 99.7,
-      "y1": 57.3
-    }
-  ],
-  "mezzanine": {
-    "name": "Offices (mezzanine, +3.5 m)",
-    "x0": 7.04,
-    "y0": 0.5,
-    "x1": 21.02,
-    "y1": 14.8,
-    "z": 3.5,
-    "note": "offices 200 m² on a mezzanine, not in the 4,588 m² ground area; structure not costed"
+  {
+   "id": "D2",
+   "x_center": 33.12,
+   "y": 0,
+   "height": 4.5,
+   "width": 3.7,
+   "default_use": "shared: reception 06:00-12:00, shipping 14:00-21:00"
   },
-  "racks": {
-    "pallet": "EUR 80x120, 800 side facing the aisle, 1.6 m high on average (case)",
-    "bay_width": 3.1000000000000005,
-    "pallets_per_bay_per_level": 3,
-    "rack_depth": 1.19,
-    "flue_space": 0.2,
-    "levels": 4,
-    "beam_heights": [
-      0.0,
-      1.7,
-      3.4,
-      5.1
-    ],
-    "aisle_width": 2.94,
-    "bays_per_row": 12,
-    "row_y0": 20.1,
-    "row_y1": 57.3,
-    "total_bays": 246,
-    "spare_bays_not_built": 18,
-    "rows": [
-      {
-        "id": "R01",
-        "x0": 0.3,
-        "x1": 1.49,
-        "y0": 20.1,
-        "y1": 38.7,
-        "faces_aisle": "east",
-        "kind": "single",
-        "bays": 6,
-        "ground_level": "storage (heavy pallets)"
-      },
-      {
-        "id": "R02",
-        "x0": 4.43,
-        "x1": 5.62,
-        "y0": 20.1,
-        "y1": 57.3,
-        "faces_aisle": "west",
-        "kind": "double",
-        "bays": 12,
-        "ground_level": "storage (heavy pallets)"
-      },
-      {
-        "id": "R03",
-        "x0": 5.82,
-        "x1": 7.01,
-        "y0": 20.1,
-        "y1": 57.3,
-        "faces_aisle": "east",
-        "kind": "double",
-        "bays": 12,
-        "ground_level": "storage (heavy pallets)"
-      },
-      {
-        "id": "R04",
-        "x0": 9.94,
-        "x1": 11.13,
-        "y0": 20.1,
-        "y1": 57.3,
-        "faces_aisle": "west",
-        "kind": "double",
-        "bays": 12,
-        "ground_level": "storage (heavy pallets)"
-      },
-      {
-        "id": "R05",
-        "x0": 11.33,
-        "x1": 12.52,
-        "y0": 20.1,
-        "y1": 57.3,
-        "faces_aisle": "east",
-        "kind": "double",
-        "bays": 12,
-        "ground_level": "storage (heavy pallets)"
-      },
-      {
-        "id": "R06",
-        "x0": 15.46,
-        "x1": 16.65,
-        "y0": 20.1,
-        "y1": 57.3,
-        "faces_aisle": "west",
-        "kind": "double",
-        "bays": 12,
-        "ground_level": "storage (heavy pallets)"
-      },
-      {
-        "id": "R07",
-        "x0": 16.85,
-        "x1": 18.04,
-        "y0": 20.1,
-        "y1": 57.3,
-        "faces_aisle": "east",
-        "kind": "double",
-        "bays": 12,
-        "ground_level": "storage (heavy pallets)"
-      },
-      {
-        "id": "R08",
-        "x0": 20.98,
-        "x1": 22.17,
-        "y0": 20.1,
-        "y1": 57.3,
-        "faces_aisle": "west",
-        "kind": "double",
-        "bays": 12,
-        "ground_level": "storage (heavy pallets)"
-      },
-      {
-        "id": "R09",
-        "x0": 22.37,
-        "x1": 23.56,
-        "y0": 20.1,
-        "y1": 57.3,
-        "faces_aisle": "east",
-        "kind": "double",
-        "bays": 12,
-        "ground_level": "storage (heavy pallets)"
-      },
-      {
-        "id": "R10",
-        "x0": 26.5,
-        "x1": 27.69,
-        "y0": 20.1,
-        "y1": 57.3,
-        "faces_aisle": "west",
-        "kind": "double",
-        "bays": 12,
-        "ground_level": "storage (heavy pallets)"
-      },
-      {
-        "id": "R11",
-        "x0": 27.89,
-        "x1": 29.08,
-        "y0": 20.1,
-        "y1": 57.3,
-        "faces_aisle": "east",
-        "kind": "double",
-        "bays": 12,
-        "ground_level": "picking (2 references per slot)"
-      },
-      {
-        "id": "R12",
-        "x0": 32.01,
-        "x1": 33.2,
-        "y0": 20.1,
-        "y1": 57.3,
-        "faces_aisle": "west",
-        "kind": "double",
-        "bays": 12,
-        "ground_level": "picking (2 references per slot)"
-      },
-      {
-        "id": "R13",
-        "x0": 33.4,
-        "x1": 34.59,
-        "y0": 20.1,
-        "y1": 57.3,
-        "faces_aisle": "east",
-        "kind": "double",
-        "bays": 12,
-        "ground_level": "picking (2 references per slot)"
-      },
-      {
-        "id": "R14",
-        "x0": 37.53,
-        "x1": 38.72,
-        "y0": 20.1,
-        "y1": 57.3,
-        "faces_aisle": "west",
-        "kind": "double",
-        "bays": 12,
-        "ground_level": "picking (2 references per slot)"
-      },
-      {
-        "id": "R15",
-        "x0": 38.92,
-        "x1": 40.11,
-        "y0": 20.1,
-        "y1": 57.3,
-        "faces_aisle": "east",
-        "kind": "double",
-        "bays": 12,
-        "ground_level": "picking (2 references per slot)"
-      },
-      {
-        "id": "R16",
-        "x0": 43.05,
-        "x1": 44.24,
-        "y0": 20.1,
-        "y1": 57.3,
-        "faces_aisle": "west",
-        "kind": "double",
-        "bays": 12,
-        "ground_level": "picking (2 references per slot)"
-      },
-      {
-        "id": "R17",
-        "x0": 44.44,
-        "x1": 45.63,
-        "y0": 20.1,
-        "y1": 57.3,
-        "faces_aisle": "east",
-        "kind": "double",
-        "bays": 12,
-        "ground_level": "picking (2 references per slot)"
-      },
-      {
-        "id": "R18",
-        "x0": 48.56,
-        "x1": 50.94,
-        "y0": 20.1,
-        "y1": 57.3,
-        "faces_aisle": "east",
-        "kind": "gravity",
-        "bays": 24,
-        "ground_level": "gravity lanes, 2 pallets deep, facing the belt aisle (tier-A pick faces, first 17.8 m from the front)"
-      },
-      {
-        "id": "R19",
-        "x0": 52.94,
-        "x1": 55.32,
-        "y0": 20.1,
-        "y1": 57.3,
-        "faces_aisle": "west",
-        "kind": "gravity",
-        "bays": 24,
-        "ground_level": "gravity lanes, 2 pallets deep, facing the belt aisle (tier-A pick faces, first 17.8 m from the front)"
-      }
-    ],
-    "aisles": [
-      {
-        "x0": 1.49,
-        "x1": 4.43,
-        "use": "reach trucks"
-      },
-      {
-        "x0": 7.01,
-        "x1": 9.94,
-        "use": "reach trucks"
-      },
-      {
-        "x0": 12.52,
-        "x1": 15.46,
-        "use": "reach trucks"
-      },
-      {
-        "x0": 18.04,
-        "x1": 20.98,
-        "use": "reach trucks"
-      },
-      {
-        "x0": 23.56,
-        "x1": 26.5,
-        "use": "reach trucks"
-      },
-      {
-        "x0": 29.08,
-        "x1": 32.01,
-        "use": "reach trucks"
-      },
-      {
-        "x0": 34.59,
-        "x1": 37.53,
-        "use": "reach trucks"
-      },
-      {
-        "x0": 40.11,
-        "x1": 43.05,
-        "use": "reach trucks"
-      },
-      {
-        "x0": 45.63,
-        "x1": 48.56,
-        "use": "reach trucks"
-      },
-      {
-        "x0": 55.32,
-        "x1": 58.26,
-        "use": "reach trucks"
-      }
-    ],
-    "capacity_positions": 2952,
-    "gravity_lanes": {
-      "references": 23,
-      "places": 46,
-      "lane_section_m": 17.8,
-      "note": "ground level of the two rows next to the belt aisle (Inputs B73: 6 bays per face); refilled from the reach-truck aisle behind; upper levels served from the reach-truck aisles"
-    }
+  {
+   "id": "D3",
+   "x_center": 36.82,
+   "y": 0,
+   "height": 4.5,
+   "width": 3.7,
+   "default_use": "shared: reception 06:00-12:00, shipping 14:00-21:00"
   },
-  "belt_aisles": [
-    {
-      "id": "BA1",
-      "x0": 50.94,
-      "x1": 52.94,
-      "y0": 20.1,
-      "y1": 57.3,
-      "width": 2.0,
-      "walking_only": true,
-      "note": "no reach trucks in these aisles"
-    }
-  ],
-  "note_on_aisles": "the belt runs in its own walking-only pick aisle, 2 m wide and 17.8 m long (Inputs B72:B73); reach trucks never enter these aisles. Tier A references, cans included, are picked on the belt; tiers B and C are picked with trolleys",
-  "mass_storage": {
-    "product": "cans",
-    "lane_width": 0.9,
-    "lane_depth_pallets": 3,
-    "stack_height": 3,
-    "rule": "one lot per lane, lanes emptied completely before refill (FIFO by lot)",
-    "lane_blocks": [
-      {
-        "x0": 58.26,
-        "x1": 61.86,
-        "y0": 20.1,
-        "y1": 57.3,
-        "lanes": 41,
-        "access_from": "west"
-      },
-      {
-        "x0": 61.86,
-        "x1": 65.46,
-        "y0": 20.1,
-        "y1": 57.3,
-        "lanes": 41,
-        "access_from": "east"
-      },
-      {
-        "x0": 68.4,
-        "x1": 72.0,
-        "y0": 20.1,
-        "y1": 57.3,
-        "lanes": 41,
-        "access_from": "west"
-      },
-      {
-        "x0": 72.0,
-        "x1": 75.6,
-        "y0": 20.1,
-        "y1": 57.3,
-        "lanes": 41,
-        "access_from": "east"
-      },
-      {
-        "x0": 78.53,
-        "x1": 82.13,
-        "y0": 20.1,
-        "y1": 57.3,
-        "lanes": 41,
-        "access_from": "west"
-      },
-      {
-        "x0": 82.13,
-        "x1": 85.73,
-        "y0": 20.1,
-        "y1": 57.3,
-        "lanes": 41,
-        "access_from": "east"
-      },
-      {
-        "x0": 88.67,
-        "x1": 92.27,
-        "y0": 20.1,
-        "y1": 57.3,
-        "lanes": 41,
-        "access_from": "west"
-      }
-    ],
-    "access_aisles": [
-      {
-        "x0": 65.46,
-        "x1": 68.4
-      },
-      {
-        "x0": 75.6,
-        "x1": 78.53
-      },
-      {
-        "x0": 85.73,
-        "x1": 88.67
-      }
-    ],
-    "capacity_positions": 2583,
-    "model_fill_rate": 0.85,
-    "stack_height_m": 4.8
+  {
+   "id": "D4",
+   "x_center": 40.52,
+   "y": 0,
+   "height": 4.5,
+   "width": 3.7,
+   "default_use": "shared: reception 06:00-12:00, shipping 14:00-21:00"
   },
-  "outside": {
-    "truck_apron": {
-      "x0": 21.57,
-      "y0": -32,
-      "x1": 59.47,
-      "y1": 0
-    },
-    "pallet_yard": {
-      "x0": -22.0,
-      "y0": 0.5,
-      "x1": -11.0,
-      "y1": 11.49,
-      "area_m2": 120.91,
-      "covered": true,
-      "door_to": "transfer station (west wall, y=6)"
-    }
+  {
+   "id": "D5",
+   "x_center": 44.22,
+   "y": 0,
+   "height": 4.5,
+   "width": 3.7,
+   "default_use": "shared: reception 06:00-12:00, shipping 14:00-21:00"
   },
-  "equipment": {
-    "reach_trucks": {
-      "count": 2,
-      "model": "Toyota RRE140 (BT Reflex), electric reach truck",
-      "capacity_t": 1.4,
-      "max_lift_m": 6.26,
-      "aisle_needed_m": 2.94,
-      "use": "put-away, destocking, replenishment"
-    },
-    "manual_pallet_jacks": {
-      "count": 14,
-      "use": "picking, staging moves"
-    },
-    "electric_pallet_jack": {
-      "count": 1,
-      "use": "truck loading and unloading"
-    },
-    "stretch_wrapper": {
-      "count": 1,
-      "zone": "wrap",
-      "note": "wraps the 19,110 pallets built from bulk boxes and the 10,800 mixed order pallets (29,910 a year); station about 4 x 5 m between palletizing and shipping staging"
-    },
-    "pallet_swapper": {
-      "count": 1,
-      "zone": "transfer"
-    },
-    "aerial_platform": {
-      "count": 1,
-      "use": "inventory, maintenance"
-    },
-    "floor_scrubber": {
-      "count": 1
-    },
-    "rf_terminals": {
-      "fixed": 4,
-      "portable": 2
-    }
+  {
+   "id": "D6",
+   "x_center": 47.92,
+   "y": 0,
+   "height": 4.5,
+   "width": 3.7,
+   "default_use": "shared: reception 06:00-12:00, shipping 14:00-21:00"
   },
-  "operations": {
-    "opening": "06:00-21:00 Mon-Fri",
-    "morning_shift": "06:00-14:00",
-    "afternoon_shift": "13:00-21:00",
-    "reception_window": "06:00-12:00",
-    "unload_putaway": "06:00-14:00",
-    "replenishment": "13:00-15:00",
-    "picking_wrapping": "14:00-20:00",
-    "shipping_window": "14:00-21:00",
-    "inbound_trucks_year": 1527,
-    "inbound_trucks_peak_day": 8.94,
-    "quays_needed": 7,
-    "quay_calculator_reception_hours_per_day": 6,
-    "outbound_trucks_year": 1560,
-    "outbound_trucks_peak_day": 8.12,
-    "pallets_per_inbound_truck": 18,
-    "bulk_boxes_per_truck": 877,
-    "unloaders_per_truck": 2,
-    "dock_hours_per_inbound_truck": 3.4,
-    "empty_pallet_deliveries_year": 63,
-    "empty_pallet_trucks_unload": "in the pallet yard, not at the docks"
-  },
-  "staff": {
-    "total": 36,
-    "drivers_reach_truck": 5,
-    "manual_laborers": 20,
-    "packers": 5,
-    "admin": 3,
-    "supervisors": 3
-  },
-  "conveyors": {
-    "belt_modules": {
-      "count": 1,
-      "items": [
-        {
-          "id": "B1",
-          "x_center": 51.94,
-          "y0": 19.7,
-          "y1": 37.9,
-          "width": 0.8,
-          "pickers": 1,
-          "aisle_width": 2.0,
-          "walking_only": true,
-          "note": "belt module in its own walking-only pick aisle (2 m wide, 17.8 m long, Inputs B72:B73), one picker per module, tier-A references (cans included) only, boxes picked per order"
-        }
-      ],
-      "collector": {
-        "path": [
-          [
-            51.94,
-            19.7
-          ],
-          [
-            53.97,
-            19.7
-          ],
-          [
-            53.97,
-            11.5
-          ]
-        ],
-        "width": 0.8,
-        "gated_crossing": {
-          "x": 53.97,
-          "y0": 15.3,
-          "y1": 19.3,
-          "note": "the only place where the collector crosses the 4 m main cross aisle; it is west of every mass-storage aisle mouth, so reach trucks can turn into all mass aisles"
-        },
-        "end_station": {
-          "x": 53.97,
-          "y": 11.5,
-          "note": "order pallets built here, in the palletizing zone, then wrapped (wrapper next door, east) and staged for shipping"
-        }
-      },
-      "price_eur": 12000,
-      "annual_cost_eur": 3000,
-      "yearly_boxes": 180000,
-      "capacity_use": 0.997,
-      "peak_note": "at about 99.7 % of its yearly capacity; peak months may need a second picker on the belt",
-      "note": "in the base offer; the telescopic conveyor is only an option (see Conveyor option folder)",
-      "rule": "one picker per module, picking per order, order pallets built at the end of the belt"
-    }
-  },
-  "needs_at_peak": {
-    "rack_storage": 2571,
-    "cans_mass": 1929,
-    "picking_slots": 373
+  {
+   "id": "D7",
+   "x_center": 51.62,
+   "y": 0,
+   "height": 4.5,
+   "width": 3.7,
+   "default_use": "shared: reception 06:00-12:00, shipping 14:00-21:00"
   }
+ ],
+ "fire_exits": [
+  {
+   "x": 2,
+   "y": 0
+  },
+  {
+   "x": 17.05,
+   "y": 0
+  },
+  {
+   "x": 56.73,
+   "y": 0
+  },
+  {
+   "x": 77.68,
+   "y": 0
+  },
+  {
+   "x": 89.13,
+   "y": 0
+  },
+  {
+   "x": 2,
+   "y": 60.0
+  },
+  {
+   "x": 50,
+   "y": 60.0
+  },
+  {
+   "x": 98,
+   "y": 60.0
+  },
+  {
+   "x": 0,
+   "y": 14
+  },
+  {
+   "x": 0,
+   "y": 58.5
+  },
+  {
+   "x": 100.0,
+   "y": 14
+  },
+  {
+   "x": 100.0,
+   "y": 58.5
+  }
+ ],
+ "fire_exit_max_gap_m": 48.0,
+ "zones": [
+  {
+   "id": "transfer",
+   "name": "Transfer station 100×120→EUR",
+   "x0": 0,
+   "y0": 0,
+   "x1": 6.54,
+   "y1": 15.3,
+   "area_m2": 100.0
+  },
+  {
+   "id": "recep",
+   "name": "Reception staging + EAN 128 check",
+   "x0": 6.54,
+   "y0": 0,
+   "x1": 27.57,
+   "y1": 15.3,
+   "area_m2": 321.75
+  },
+  {
+   "id": "quays",
+   "name": "Quay lanes, 7 doors (shared)",
+   "x0": 27.57,
+   "y0": 0,
+   "x1": 53.47,
+   "y1": 15.3,
+   "area_m2": 396.27
+  },
+  {
+   "id": "pallet",
+   "name": "Palletizing bulk boxes",
+   "x0": 53.47,
+   "y0": 0,
+   "x1": 60.0,
+   "y1": 15.3,
+   "area_m2": 100.0
+  },
+  {
+   "id": "wrap",
+   "name": "Wrapper",
+   "x0": 60.0,
+   "y0": 5.0,
+   "x1": 64.0,
+   "y1": 10.0,
+   "area_m2": 20.0
+  },
+  {
+   "id": "ship",
+   "name": "Shipping staging",
+   "x0": 64.0,
+   "y0": 0,
+   "x1": 83.36,
+   "y1": 15.3,
+   "area_m2": 296.25
+  },
+  {
+   "id": "noncomp",
+   "name": "Non-compliant / destruction",
+   "x0": 83.36,
+   "y0": 0,
+   "x1": 86.63,
+   "y1": 15.3,
+   "area_m2": 50.0
+  },
+  {
+   "id": "charge",
+   "name": "Battery charging",
+   "x0": 94.12,
+   "y0": 0,
+   "x1": 100.0,
+   "y1": 5.1,
+   "area_m2": 30.0
+  },
+  {
+   "id": "facil",
+   "name": "Lockers, toilets, break room",
+   "x0": 94.12,
+   "y0": 5.1,
+   "x1": 100.0,
+   "y1": 15.3,
+   "area_m2": 60.0
+  },
+  {
+   "id": "entry",
+   "name": "Staff entrance, stairs",
+   "x0": 86.63,
+   "y0": 0,
+   "x1": 94.12,
+   "y1": 15.3,
+   "area_m2": 114.53
+  },
+  {
+   "id": "cross_aisle",
+   "name": "Main cross aisle (kept clear)",
+   "x0": 0,
+   "y0": 15.3,
+   "x1": 100.0,
+   "y1": 19.3
+  },
+  {
+   "id": "collector_strip",
+   "name": "Front strip of the racks (collector belt only between the belt aisle and the gated crossing, free elsewhere)",
+   "x0": 0,
+   "y0": 19.3,
+   "x1": 100.0,
+   "y1": 20.1
+  },
+  {
+   "id": "rear_aisle",
+   "name": "Rear aisle",
+   "x0": 0,
+   "y0": 57.3,
+   "x1": 100.0,
+   "y1": 60.0
+  },
+  {
+   "id": "reserve",
+   "name": "Reserve (growth, peak overflow, conveyor option)",
+   "x0": 92.27,
+   "y0": 20.1,
+   "x1": 99.7,
+   "y1": 57.3
+  }
+ ],
+ "mezzanine": {
+  "name": "Offices (mezzanine, +3.5 m)",
+  "x0": 7.04,
+  "y0": 0.5,
+  "x1": 21.02,
+  "y1": 14.8,
+  "z": 3.5,
+  "note": "offices 200 m² on a mezzanine, not in the 4,588 m² ground area; structure not costed"
+ },
+ "racks": {
+  "pallet": "EUR 80x120, 800 side facing the aisle, 1.6 m high on average (case)",
+  "bay_width": 3.1000000000000005,
+  "pallets_per_bay_per_level": 3,
+  "rack_depth": 1.19,
+  "flue_space": 0.2,
+  "levels": 4,
+  "beam_heights": [
+   0.0,
+   1.7,
+   3.4,
+   5.1
+  ],
+  "aisle_width": 2.94,
+  "bays_per_row": 12,
+  "row_y0": 20.1,
+  "row_y1": 57.3,
+  "total_bays": 246,
+  "spare_bays_not_built": 18,
+  "rows": [
+   {
+    "id": "R01",
+    "x0": 0.3,
+    "x1": 1.49,
+    "y0": 20.1,
+    "y1": 38.7,
+    "faces_aisle": "east",
+    "kind": "single",
+    "bays": 6,
+    "ground_level": "storage (heavy pallets)"
+   },
+   {
+    "id": "R02",
+    "x0": 4.43,
+    "x1": 5.62,
+    "y0": 20.1,
+    "y1": 57.3,
+    "faces_aisle": "west",
+    "kind": "double",
+    "bays": 12,
+    "ground_level": "storage (heavy pallets)"
+   },
+   {
+    "id": "R03",
+    "x0": 5.82,
+    "x1": 7.01,
+    "y0": 20.1,
+    "y1": 57.3,
+    "faces_aisle": "east",
+    "kind": "double",
+    "bays": 12,
+    "ground_level": "storage (heavy pallets)"
+   },
+   {
+    "id": "R04",
+    "x0": 9.94,
+    "x1": 11.13,
+    "y0": 20.1,
+    "y1": 57.3,
+    "faces_aisle": "west",
+    "kind": "double",
+    "bays": 12,
+    "ground_level": "storage (heavy pallets)"
+   },
+   {
+    "id": "R05",
+    "x0": 11.33,
+    "x1": 12.52,
+    "y0": 20.1,
+    "y1": 57.3,
+    "faces_aisle": "east",
+    "kind": "double",
+    "bays": 12,
+    "ground_level": "storage (heavy pallets)"
+   },
+   {
+    "id": "R06",
+    "x0": 15.46,
+    "x1": 16.65,
+    "y0": 20.1,
+    "y1": 57.3,
+    "faces_aisle": "west",
+    "kind": "double",
+    "bays": 12,
+    "ground_level": "storage (heavy pallets)"
+   },
+   {
+    "id": "R07",
+    "x0": 16.85,
+    "x1": 18.04,
+    "y0": 20.1,
+    "y1": 57.3,
+    "faces_aisle": "east",
+    "kind": "double",
+    "bays": 12,
+    "ground_level": "storage (heavy pallets)"
+   },
+   {
+    "id": "R08",
+    "x0": 20.98,
+    "x1": 22.17,
+    "y0": 20.1,
+    "y1": 57.3,
+    "faces_aisle": "west",
+    "kind": "double",
+    "bays": 12,
+    "ground_level": "storage (heavy pallets)"
+   },
+   {
+    "id": "R09",
+    "x0": 22.37,
+    "x1": 23.56,
+    "y0": 20.1,
+    "y1": 57.3,
+    "faces_aisle": "east",
+    "kind": "double",
+    "bays": 12,
+    "ground_level": "storage (heavy pallets)"
+   },
+   {
+    "id": "R10",
+    "x0": 26.5,
+    "x1": 27.69,
+    "y0": 20.1,
+    "y1": 57.3,
+    "faces_aisle": "west",
+    "kind": "double",
+    "bays": 12,
+    "ground_level": "storage (heavy pallets)"
+   },
+   {
+    "id": "R11",
+    "x0": 27.89,
+    "x1": 29.08,
+    "y0": 20.1,
+    "y1": 57.3,
+    "faces_aisle": "east",
+    "kind": "double",
+    "bays": 12,
+    "ground_level": "picking (2 references per slot)"
+   },
+   {
+    "id": "R12",
+    "x0": 32.01,
+    "x1": 33.2,
+    "y0": 20.1,
+    "y1": 57.3,
+    "faces_aisle": "west",
+    "kind": "double",
+    "bays": 12,
+    "ground_level": "picking (2 references per slot)"
+   },
+   {
+    "id": "R13",
+    "x0": 33.4,
+    "x1": 34.59,
+    "y0": 20.1,
+    "y1": 57.3,
+    "faces_aisle": "east",
+    "kind": "double",
+    "bays": 12,
+    "ground_level": "picking (2 references per slot)"
+   },
+   {
+    "id": "R14",
+    "x0": 37.53,
+    "x1": 38.72,
+    "y0": 20.1,
+    "y1": 57.3,
+    "faces_aisle": "west",
+    "kind": "double",
+    "bays": 12,
+    "ground_level": "picking (2 references per slot)"
+   },
+   {
+    "id": "R15",
+    "x0": 38.92,
+    "x1": 40.11,
+    "y0": 20.1,
+    "y1": 57.3,
+    "faces_aisle": "east",
+    "kind": "double",
+    "bays": 12,
+    "ground_level": "picking (2 references per slot)"
+   },
+   {
+    "id": "R16",
+    "x0": 43.05,
+    "x1": 44.24,
+    "y0": 20.1,
+    "y1": 57.3,
+    "faces_aisle": "west",
+    "kind": "double",
+    "bays": 12,
+    "ground_level": "picking (2 references per slot)"
+   },
+   {
+    "id": "R17",
+    "x0": 44.44,
+    "x1": 45.63,
+    "y0": 20.1,
+    "y1": 57.3,
+    "faces_aisle": "east",
+    "kind": "double",
+    "bays": 12,
+    "ground_level": "picking (2 references per slot)"
+   },
+   {
+    "id": "R18",
+    "x0": 48.56,
+    "x1": 50.94,
+    "y0": 20.1,
+    "y1": 57.3,
+    "faces_aisle": "east",
+    "kind": "gravity",
+    "bays": 24,
+    "ground_level": "gravity lanes, 2 pallets deep, facing the belt aisle (tier-A pick faces, first 17.8 m from the front)"
+   },
+   {
+    "id": "R19",
+    "x0": 52.94,
+    "x1": 55.32,
+    "y0": 20.1,
+    "y1": 57.3,
+    "faces_aisle": "west",
+    "kind": "gravity",
+    "bays": 24,
+    "ground_level": "gravity lanes, 2 pallets deep, facing the belt aisle (tier-A pick faces, first 17.8 m from the front)"
+   }
+  ],
+  "aisles": [
+   {
+    "x0": 1.49,
+    "x1": 4.43,
+    "use": "reach trucks"
+   },
+   {
+    "x0": 7.01,
+    "x1": 9.94,
+    "use": "reach trucks"
+   },
+   {
+    "x0": 12.52,
+    "x1": 15.46,
+    "use": "reach trucks"
+   },
+   {
+    "x0": 18.04,
+    "x1": 20.98,
+    "use": "reach trucks"
+   },
+   {
+    "x0": 23.56,
+    "x1": 26.5,
+    "use": "reach trucks"
+   },
+   {
+    "x0": 29.08,
+    "x1": 32.01,
+    "use": "reach trucks"
+   },
+   {
+    "x0": 34.59,
+    "x1": 37.53,
+    "use": "reach trucks"
+   },
+   {
+    "x0": 40.11,
+    "x1": 43.05,
+    "use": "reach trucks"
+   },
+   {
+    "x0": 45.63,
+    "x1": 48.56,
+    "use": "reach trucks"
+   },
+   {
+    "x0": 55.32,
+    "x1": 58.26,
+    "use": "reach trucks"
+   }
+  ],
+  "capacity_positions": 2952,
+  "gravity_lanes": {
+   "references": 23,
+   "places": 46,
+   "lane_section_m": 17.8,
+   "note": "ground level of the two rows next to the belt aisle (Inputs B73: 6 bays per face); refilled from the reach-truck aisle behind; upper levels served from the reach-truck aisles"
+  }
+ },
+ "belt_aisles": [
+  {
+   "id": "BA1",
+   "x0": 50.94,
+   "x1": 52.94,
+   "y0": 20.1,
+   "y1": 57.3,
+   "width": 2.0,
+   "walking_only": true,
+   "note": "no reach trucks in these aisles"
+  }
+ ],
+ "note_on_aisles": "the belt runs in its own walking-only pick aisle, 2 m wide and 17.8 m long (Inputs B72:B73); reach trucks never enter these aisles. Tier A references, cans included, are picked on the belt; tiers B and C are picked with trolleys",
+ "mass_storage": {
+  "product": "cans",
+  "lane_width": 0.9,
+  "lane_depth_pallets": 3,
+  "stack_height": 3,
+  "rule": "one lot per lane, lanes emptied completely before refill (FIFO by lot)",
+  "lane_blocks": [
+   {
+    "x0": 58.26,
+    "x1": 61.86,
+    "y0": 20.1,
+    "y1": 57.3,
+    "lanes": 41,
+    "access_from": "west"
+   },
+   {
+    "x0": 61.86,
+    "x1": 65.46,
+    "y0": 20.1,
+    "y1": 57.3,
+    "lanes": 41,
+    "access_from": "east"
+   },
+   {
+    "x0": 68.4,
+    "x1": 72.0,
+    "y0": 20.1,
+    "y1": 57.3,
+    "lanes": 41,
+    "access_from": "west"
+   },
+   {
+    "x0": 72.0,
+    "x1": 75.6,
+    "y0": 20.1,
+    "y1": 57.3,
+    "lanes": 41,
+    "access_from": "east"
+   },
+   {
+    "x0": 78.53,
+    "x1": 82.13,
+    "y0": 20.1,
+    "y1": 57.3,
+    "lanes": 41,
+    "access_from": "west"
+   },
+   {
+    "x0": 82.13,
+    "x1": 85.73,
+    "y0": 20.1,
+    "y1": 57.3,
+    "lanes": 41,
+    "access_from": "east"
+   },
+   {
+    "x0": 88.67,
+    "x1": 92.27,
+    "y0": 20.1,
+    "y1": 57.3,
+    "lanes": 41,
+    "access_from": "west"
+   }
+  ],
+  "access_aisles": [
+   {
+    "x0": 65.46,
+    "x1": 68.4
+   },
+   {
+    "x0": 75.6,
+    "x1": 78.53
+   },
+   {
+    "x0": 85.73,
+    "x1": 88.67
+   }
+  ],
+  "capacity_positions": 2583,
+  "model_fill_rate": 0.85,
+  "stack_height_m": 4.8
+ },
+ "outside": {
+  "truck_apron": {
+   "x0": 21.57,
+   "y0": -32,
+   "x1": 59.47,
+   "y1": 0
+  },
+  "pallet_yard": {
+   "x0": -22.0,
+   "y0": 0.5,
+   "x1": -11.0,
+   "y1": 11.49,
+   "area_m2": 120.91,
+   "covered": true,
+   "door_to": "transfer station (west wall, y=6)"
+  }
+ },
+ "equipment": {
+  "reach_trucks": {
+   "count": 2,
+   "model": "Toyota RRE140 (BT Reflex), electric reach truck",
+   "capacity_t": 1.4,
+   "max_lift_m": 6.26,
+   "aisle_needed_m": 2.94,
+   "use": "put-away, destocking, replenishment"
+  },
+  "manual_pallet_jacks": {
+   "count": 14,
+   "use": "picking, staging moves"
+  },
+  "electric_pallet_jack": {
+   "count": 2,
+   "use": "truck loading and unloading, dock work"
+  },
+  "stretch_wrapper": {
+   "count": 1,
+   "zone": "wrap",
+   "note": "wraps the 19,110 pallets built from bulk boxes and the 10,800 mixed order pallets (29,910 a year); station about 4 x 5 m between palletizing and shipping staging"
+  },
+  "pallet_swapper": {
+   "count": 1,
+   "zone": "transfer"
+  },
+  "aerial_platform": {
+   "count": 1,
+   "use": "inventory, maintenance"
+  },
+  "floor_scrubber": {
+   "count": 1
+  },
+  "rf_terminals": {
+   "fixed": 2,
+   "portable": 5
+  }
+ },
+ "operations": {
+  "opening": "06:00-21:00 Mon-Fri",
+  "morning_shift": "06:00-14:00",
+  "afternoon_shift": "13:00-21:00",
+  "reception_window": "06:00-12:00",
+  "unload_putaway": "06:00-14:00",
+  "replenishment": "13:00-15:00",
+  "picking_wrapping": "14:00-20:00",
+  "shipping_window": "14:00-21:00",
+  "inbound_trucks_year": 1527,
+  "inbound_trucks_peak_day": 8.94,
+  "quays_needed": 7,
+  "quay_calculator_reception_hours_per_day": 6,
+  "outbound_trucks_year": 1560,
+  "outbound_trucks_peak_day": 8.12,
+  "pallets_per_inbound_truck": 18,
+  "bulk_boxes_per_truck": 877,
+  "unloaders_per_truck": 3,
+  "dock_hours_per_inbound_truck": 3.34,
+  "empty_pallet_deliveries_year": 63,
+  "empty_pallet_trucks_unload": "in the pallet yard, not at the docks",
+  "unloaders_note": "busy days: 3 handlers per inbound truck (2 unload, 1 palletizes at the dock); unloading time per truck 10.0 h",
+  "reception_window_may": "06:00-13:00 (to stay within 7 docks); the Timetable sheet and exhibit 15 keep the normal 06:00-12:00"
+ },
+ "staff": {
+  "total": 32,
+  "drivers_reach_truck": 5,
+  "manual_laborers": 17,
+  "packers": 5,
+  "admin": 3,
+  "supervisors": 2
+ },
+ "conveyors": {
+  "belt_modules": {
+   "count": 1,
+   "items": [
+    {
+     "id": "B1",
+     "x_center": 51.94,
+     "y0": 19.7,
+     "y1": 37.9,
+     "width": 0.8,
+     "pickers": 1,
+     "aisle_width": 2.0,
+     "walking_only": true,
+     "note": "belt module in its own walking-only pick aisle (2 m wide, 17.8 m long, Inputs B72:B73), one picker per module, tier-A references (cans included) only, boxes picked per order"
+    }
+   ],
+   "collector": {
+    "path": [
+     [
+      51.94,
+      19.7
+     ],
+     [
+      53.97,
+      19.7
+     ],
+     [
+      53.97,
+      11.5
+     ]
+    ],
+    "width": 0.8,
+    "gated_crossing": {
+     "x": 53.97,
+     "y0": 15.3,
+     "y1": 19.3,
+     "note": "the only place where the collector crosses the 4 m main cross aisle; it is west of every mass-storage aisle mouth, so reach trucks can turn into all mass aisles"
+    },
+    "end_station": {
+     "x": 53.97,
+     "y": 11.5,
+     "note": "order pallets built here, in the palletizing zone, then wrapped (wrapper next door, east) and staged for shipping"
+    }
+   },
+   "price_eur": 12000,
+   "annual_cost_eur": 3000,
+   "yearly_boxes": 180000,
+   "capacity_use": 0.997,
+   "peak_note": "at about 99.7 % of its yearly capacity; peak months may need a second picker on the belt",
+   "note": "in the base offer; the telescopic conveyor is only an option (see Conveyor option folder)",
+   "rule": "one picker per module, picking per order, order pallets built at the end of the belt"
+  }
+ },
+ "needs_at_peak": {
+  "rack_storage": 2571,
+  "cans_mass": 1929,
+  "picking_slots": 373
+ }
 }

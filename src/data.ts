@@ -208,7 +208,6 @@ const CLEAR: Record<string, string> = {
   "Validation of movement by on-board terminal": "Confirming moves on the on-board terminal",
   "Destocking of standard pallets in racks to expedition area": "Moving standard pallets from racks to shipping",
   "Destocking of standard pallets in mass zone to expedition area": "Moving standard pallets from mass storage to shipping",
-  "Picker briefing at fixed workstation": "Picker briefing at the fixed terminal",
   "Loading picking trolley with one pallet": "Loading the picking trolley with one pallet",
   "Box picking <10 kg – belt conveyor, picking per order": "Box picking under 10 kg, onto the belt",
   "Box picking 10–20 kg – belt conveyor, picking per order": "Box picking 10 to 20 kg, onto the belt",

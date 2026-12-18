@@ -6,9 +6,9 @@ import { fact, Facts, Table, Tile } from "../ui";
 /** Ce que fait chaque métier, repris du texte de l'organigramme du rapport. Les effectifs viennent du classeur. */
 const ROLE: Record<string, string> = {
   supervisor: "Run both shifts, planning, KPIs, non-compliance, maintenance",
-  handler: "Unloading, palletizing, put-away support, wrapping",
+  handler: "Unloading, palletizing, wrapping, truck loading",
   driver: "Put-away, destocking, replenishment",
-  picker: "Picking (belt for tier A, trolleys for the rest), loading, shipping",
+  picker: "Picking on RF handhelds (belt for tier A, trolleys for the rest)",
   admin: "Receipts, packing lists, billing, inventory",
 };
 
@@ -60,7 +60,7 @@ export function Resources({ data: d }: { data: Data }) {
             fact("People per shift, average day", o.people_avg, num, "permanent staff"), fact("People per shift, busiest day", o.people_peak, num, "lent handlers included"),
           ]} />
         </Tile>
-        <Tile title="Organisation chart" span={12} source={`Personnel Costs, Opening Hours. Same chart as ${exhibitName(d.exhibits["6a"]).toLowerCase()} of the report, with the headcount of the final workbook`}>
+        <Tile title="Organisation chart" span={12} source={`Personnel Costs, Opening Hours. Same chart as ${exhibitName(d.exhibits["6a"]).toLowerCase()} of the report, with the headcount of the workbook`}>
           <OrgChart d={d} />
         </Tile>
         <Tile title="Reach trucks" source={f.source} span={12} hue="blue"

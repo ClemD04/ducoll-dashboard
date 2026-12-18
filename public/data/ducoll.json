@@ -1,9 +1,9 @@
 {
  "meta": {
-  "exportedAt": "2026-12-15T16:22:15+01:00",
-  "workbook": "Warehouse Project Master Copy.xlsm",
-  "workbookModified": "2026-12-15T13:28:48",
-  "workbookSha256": "4a0cd51e7b718189536a16ebe354f9d86e2e199d71ada199cb7a502ff8ffe6ec",
+  "exportedAt": "2026-12-18T16:21:44+01:00",
+  "workbook": "Ducoll_Bid_Details.xlsm",
+  "workbookModified": "2026-12-18T11:18:16",
+  "workbookSha256": "36c4cdbeab1d5b6bc6b1ac7ceb87911b0f12fe896784bc3d8b16c4723bc54e84",
   "layout": "warehouse_layout_v8.json",
   "recalculated": 0,
   "missing": []
@@ -217,7 +217,7 @@
    "units": 1527,
    "seconds": 180,
    "hours": 76.35,
-   "cost": 2839.368972542253,
+   "cost": 3126.6831750572183,
    "roles": {
     "supervisor": 1
    }
@@ -229,7 +229,7 @@
    "units": 1527,
    "seconds": 120,
    "hours": 50.9,
-   "cost": 1066.26653543027,
+   "cost": 1049.9051743701564,
    "roles": {
     "handler": 1
    }
@@ -241,7 +241,7 @@
    "units": 15270,
    "seconds": 5,
    "hours": 21.208333333333332,
-   "cost": 714.2317351614406,
+   "cost": 792.3395074204883,
    "roles": {
     "admin": 0.5,
     "supervisor": 0.5
@@ -254,7 +254,7 @@
    "units": 26700,
    "seconds": 10,
    "hours": 74.16666666666667,
-   "cost": 2758.1733088437077,
+   "cost": 3037.271366296578,
    "roles": {
     "supervisor": 1
    }
@@ -266,7 +266,7 @@
    "units": 13350,
    "seconds": 125,
    "hours": 463.5416666666667,
-   "cost": 9710.392277882906,
+   "cost": 9561.390852053037,
    "roles": {
     "handler": 1
    }
@@ -278,7 +278,7 @@
    "units": 13350,
    "seconds": 128,
    "hours": 474.6666666666667,
-   "cost": 9943.441692552095,
+   "cost": 9790.86423250231,
    "roles": {
     "handler": 1
    }
@@ -290,7 +290,7 @@
    "units": 89367.99313735143,
    "seconds": 17,
    "hours": 422.01552314860396,
-   "cost": 8840.491743918565,
+   "cost": 8704.838534739642,
    "roles": {
     "handler": 1
    }
@@ -302,7 +302,7 @@
    "units": 1036098.8736785386,
    "seconds": 25,
    "hours": 7195.131067212074,
-   "cost": 150725.4906680338,
+   "cost": 148412.67854101025,
    "roles": {
     "handler": 1
    }
@@ -314,7 +314,7 @@
    "units": 212233.13318411,
    "seconds": 110,
    "hours": 6484.9012917366945,
-   "cost": 135847.41125633338,
+   "cost": 133762.8962961506,
    "roles": {
     "handler": 1
    }
@@ -326,7 +326,7 @@
    "units": 26700,
    "seconds": 15,
    "hours": 111.25,
-   "cost": 2330.494146691897,
+   "cost": 2294.7338044927287,
    "roles": {
     "handler": 1
    }
@@ -335,10 +335,10 @@
    "name": "Quantitative control of packages with bar code reading",
    "activity": "Receiving",
    "unit": "box recieved",
-   "units": 1337700,
+   "units": 160335,
    "seconds": 10,
-   "hours": 3715.8333333333335,
-   "cost": 77840.25018800877,
+   "hours": 445.375,
+   "cost": 9186.670275738868,
    "roles": {
     "handler": 1
    }
@@ -350,7 +350,7 @@
    "units": 26700,
    "seconds": 10,
    "hours": 74.16666666666667,
-   "cost": 1553.6627644612647,
+   "cost": 1529.822536328486,
    "roles": {
     "handler": 1
    }
@@ -362,7 +362,7 @@
    "units": 1527,
    "seconds": 70,
    "hours": 29.691666666666666,
-   "cost": 621.9888123343243,
+   "cost": 612.4446850492578,
    "roles": {
     "handler": 1
    }
@@ -374,7 +374,7 @@
    "units": 26700,
    "seconds": 30,
    "hours": 222.5,
-   "cost": 5071.134166699115,
+   "cost": 5174.235212106222,
    "roles": {
     "handler": 0.8,
     "admin": 0.2
@@ -399,7 +399,7 @@
    "units": 19110,
    "seconds": 160,
    "hours": 849.3333333333334,
-   "cost": 17792.057185830574,
+   "cost": 17519.04639355048,
    "roles": {
     "handler": 1
    }
@@ -408,10 +408,10 @@
    "name": "Claim for inssuance with the carrier (file writing)",
    "activity": "Receiving",
    "unit": "reception",
-   "units": 1527,
+   "units": 76.35000000000001,
    "seconds": 300,
-   "hours": 127.25,
-   "cost": 4553.525136929711,
+   "hours": 6.362500000000001,
+   "cost": 251.4148996433196,
    "roles": {
     "admin": 0.2,
     "supervisor": 0.8
@@ -424,7 +424,7 @@
    "units": 1527,
    "seconds": 100,
    "hours": 42.416666666666664,
-   "cost": 1309.2924810068516,
+   "cost": 1462.785260021661,
    "roles": {
     "admin": 0.9,
     "supervisor": 0.1
@@ -437,7 +437,7 @@
    "units": 15270,
    "seconds": 10,
    "hours": 42.416666666666664,
-   "cost": 1279.4997336778442,
+   "cost": 1432.311821316832,
    "roles": {
     "admin": 1
    }
@@ -449,7 +449,7 @@
    "units": 1527,
    "seconds": 45,
    "hours": 19.0875,
-   "cost": 602.5883527511365,
+   "cost": 671.9664144269206,
    "roles": {
     "admin": 0.8,
     "supervisor": 0.2
@@ -462,7 +462,7 @@
    "units": 1527,
    "seconds": 35,
    "hours": 14.845833333333333,
-   "cost": 447.8249067872455,
+   "cost": 501.30913746089124,
    "roles": {
     "admin": 1
    }
@@ -474,7 +474,7 @@
    "units": 76.35000000000001,
    "seconds": 250,
    "hours": 5.302083333333334,
-   "cost": 193.45430745486388,
+   "cost": 213.32159620753663,
    "roles": {
     "admin": 0.1,
     "supervisor": 0.9
@@ -565,19 +565,6 @@
    }
   },
   {
-   "name": "Picker briefing at fixed workstation",
-   "activity": "Preparation",
-   "unit": "order lines",
-   "units": 0,
-   "seconds": 145,
-   "hours": 0.0,
-   "cost": 0,
-   "roles": {
-    "picker": 0.8,
-    "supervisor": 0.2
-   }
-  },
-  {
    "name": "Box picking <10 kg – belt conveyor, picking per order",
    "activity": "Preparation",
    "unit": "box prepared",
@@ -644,7 +631,7 @@
    "units": 37150,
    "seconds": 15,
    "hours": 154.79166666666666,
-   "cost": 4669.2942147477315,
+   "cost": 5226.953257556022,
    "roles": {
     "admin": 1
    }
@@ -656,7 +643,7 @@
    "units": 1560,
    "seconds": 130,
    "hours": 56.333333333333336,
-   "cost": 2055.404508282719,
+   "cost": 2266.489572279682,
    "roles": {
     "admin": 0.1,
     "supervisor": 0.9
@@ -669,7 +656,7 @@
    "units": 10800,
    "seconds": 160,
    "hours": 480.0,
-   "cost": 10055.165756513354,
+   "cost": 9900.873942979862,
    "roles": {
     "handler": 1
    }
@@ -681,7 +668,7 @@
    "units": 1560,
    "seconds": 110,
    "hours": 47.666666666666664,
-   "cost": 1504.826622019865,
+   "cost": 1678.0824669382168,
    "roles": {
     "admin": 0.8,
     "supervisor": 0.2
@@ -694,7 +681,7 @@
    "units": 16460.916319072334,
    "seconds": 120,
    "hours": 548.6972106357445,
-   "cost": 11494.252923081109,
+   "cost": 11317.878990352448,
    "roles": {
     "handler": 1
    }
@@ -706,7 +693,7 @@
    "units": 47950,
    "seconds": 15,
    "hours": 199.79166666666666,
-   "cost": 4185.288177298744,
+   "cost": 4121.066888592746,
    "roles": {
     "handler": 1
    }
@@ -718,7 +705,7 @@
    "units": 47950,
    "seconds": 100,
    "hours": 1331.9444444444443,
-   "cost": 27901.921181991624,
+   "cost": 27473.779257284976,
    "roles": {
     "handler": 1
    }
@@ -730,7 +717,7 @@
    "units": 1527,
    "seconds": 30,
    "hours": 12.725,
-   "cost": 464.29033789167323,
+   "cost": 511.97183089808783,
    "roles": {
     "admin": 0.1,
     "supervisor": 0.9
@@ -743,7 +730,7 @@
    "units": 16460.916319072334,
    "seconds": 150,
    "hours": 685.8715132946805,
-   "cost": 22134.563662515226,
+   "cost": 24638.533602100357,
    "roles": {
     "admin": 0.7,
     "supervisor": 0.3
@@ -756,7 +743,7 @@
    "units": 16460.916319072334,
    "seconds": 30,
    "hours": 137.1743026589361,
-   "cost": 5005.006155722758,
+   "cost": 5519.008163808563,
    "roles": {
     "admin": 0.1,
     "supervisor": 0.9
@@ -769,7 +756,7 @@
    "units": 700,
    "seconds": 20,
    "hours": 3.888888888888889,
-   "cost": 120.03991312440029,
+   "cost": 134.11259751344633,
    "roles": {
     "admin": 0.9,
     "supervisor": 0.1
@@ -782,7 +769,7 @@
    "units": 16460.916319072334,
    "seconds": 5,
    "hours": 22.862383776489352,
-   "cost": 721.7606381055156,
+   "cost": 804.8594133092207,
    "roles": {
     "admin": 0.8,
     "supervisor": 0.2
@@ -795,7 +782,7 @@
    "units": 4500,
    "seconds": 55,
    "hours": 68.75,
-   "cost": 2103.28781966808,
+   "cost": 2177.5889766187133,
    "roles": {
     "handler": 0.1,
     "driver": 0.6,
@@ -810,7 +797,7 @@
    "units": 18000,
    "seconds": 120,
    "hours": 600.0,
-   "cost": 18782.879828521785,
+   "cost": 19657.113481728,
    "roles": {
     "handler": 0.1,
     "driver": 0.5,
@@ -825,7 +812,7 @@
    "units": 16460.916319072334,
    "seconds": 200,
    "hours": 914.4953510595742,
-   "cost": 29512.751550020304,
+   "cost": 32851.37813613382,
    "roles": {
     "admin": 0.7,
     "supervisor": 0.3
@@ -838,7 +825,7 @@
    "units": 16460.916319072334,
    "seconds": 300,
    "hours": 1371.743026589361,
-   "cost": 46196.1054024295,
+   "cost": 51248.07201549568,
    "roles": {
     "admin": 0.5,
     "supervisor": 0.5
@@ -848,10 +835,10 @@
    "name": "Creation of KPI dashboards",
    "activity": "Administration",
    "unit": "shipment",
-   "units": 16460.916319072334,
+   "units": 12,
    "seconds": 300,
-   "hours": 1371.743026589361,
-   "cost": 49086.57251852807,
+   "hours": 1.0,
+   "cost": 39.515111928223114,
    "roles": {
     "admin": 0.2,
     "supervisor": 0.8
@@ -864,7 +851,7 @@
    "units": 45810,
    "seconds": 5,
    "hours": 63.625,
-   "cost": 2366.1408104518773,
+   "cost": 2605.5693125476823,
    "roles": {
     "supervisor": 1
    }
@@ -876,7 +863,7 @@
    "units": 45810,
    "seconds": 18,
    "hours": 229.05,
-   "cost": 4798.199409436216,
+   "cost": 4724.573284665704,
    "roles": {
     "handler": 1
    }
@@ -888,7 +875,7 @@
    "units": 13350,
    "seconds": 150,
    "hours": 556.25,
-   "cost": 11652.470733459486,
+   "cost": 11473.669022463644,
    "roles": {
     "handler": 1
    }
@@ -900,7 +887,7 @@
    "units": 13350,
    "seconds": 10,
    "hours": 37.083333333333336,
-   "cost": 776.8313822306324,
+   "cost": 764.911268164243,
    "roles": {
     "handler": 1
    }
@@ -912,7 +899,7 @@
    "units": 63,
    "seconds": 2400,
    "hours": 42.0,
-   "cost": 1016.2479732159861,
+   "cost": 1037.0577532251018,
    "roles": {
     "handler": 0.8,
     "supervisor": 0.2
@@ -925,7 +912,7 @@
    "units": 13350,
    "seconds": 15,
    "hours": 55.625,
-   "cost": 1165.2470733459486,
+   "cost": 1147.3669022463644,
    "roles": {
     "handler": 1
    }
@@ -937,7 +924,7 @@
    "units": 15270,
    "seconds": 15,
    "hours": 63.625,
-   "cost": 1332.8331692878378,
+   "cost": 1312.3814679626953,
    "roles": {
     "handler": 1
    }
@@ -949,7 +936,7 @@
    "units": 48100.5,
    "seconds": 20,
    "hours": 267.225,
-   "cost": 6090.489113241219,
+   "cost": 6214.3146272138665,
    "roles": {
     "handler": 0.8,
     "admin": 0.2
@@ -962,7 +949,7 @@
    "units": 459,
    "seconds": 300,
    "hours": 38.25,
-   "cost": 1288.142893670339,
+   "cost": 1429.0130998271284,
    "roles": {
     "admin": 0.5,
     "supervisor": 0.5
@@ -975,7 +962,7 @@
    "units": 230,
    "seconds": 600,
    "hours": 38.333333333333336,
-   "cost": 979.6712993517472,
+   "cost": 1042.5609901581233,
    "roles": {
     "handler": 0.5,
     "admin": 0.5
@@ -988,7 +975,7 @@
    "units": 10800,
    "seconds": 10,
    "hours": 30.0,
-   "cost": 628.4478597820846,
+   "cost": 618.8046214362414,
    "roles": {
     "handler": 1
    }
@@ -1000,7 +987,7 @@
    "units": 1560,
    "seconds": 300,
    "hours": 130.0,
-   "cost": 3921.453014808324,
+   "cost": 4389.796544703847,
    "roles": {
     "admin": 1
    }
@@ -1058,10 +1045,10 @@
   {
    "id": "handler",
    "label": "Handlers",
-   "hours": 23914.91953717756,
-   "employees": 20,
+   "hours": 20644.461203844225,
+   "employees": 17,
    "salary": 25048.8,
-   "cost": 500976
+   "cost": 425829.6
   },
   {
    "id": "driver",
@@ -1082,7 +1069,7 @@
   {
    "id": "admin",
    "label": "Admin and control",
-   "hours": 2796.2186359476163,
+   "hours": 2497.892530629744,
    "employees": 3,
    "salary": 28116,
    "cost": 84348
@@ -1090,14 +1077,14 @@
   {
    "id": "supervisor",
    "label": "Supervisors",
-   "hours": 3024.131940243008,
-   "employees": 3,
+   "hours": 1830.8275189715193,
+   "employees": 2,
    "salary": 37488,
-   "cost": 112464
+   "cost": 74976
   }
  ],
- "staffTotal": 36,
- "staffHours": 40809.65573492666,
+ "staffTotal": 32,
+ "staffHours": 36047.56687500396,
  "opening": {
   "days": {
    "value": 246,
@@ -1108,7 +1095,7 @@
    "source": "Opening Hours!B3"
   },
   "people_avg": {
-   "value": 12,
+   "value": 11,
    "source": "Opening Hours!B8"
   },
   "people_peak": {
@@ -1116,11 +1103,11 @@
    "source": "Opening Hours!B9"
   },
   "staff": {
-   "value": 36,
+   "value": 32,
    "source": "Opening Hours!B11"
   },
   "work_hours": {
-   "value": 40809.655734926666,
+   "value": 36047.56687500396,
    "source": "Opening Hours!B7"
   },
   "forklifts": {
@@ -1130,39 +1117,39 @@
  },
  "pool": {
   "hours": {
-   "value": 895.5815008899078,
+   "value": 2562.27338872816,
    "source": "Personnel Costs!B30"
   },
   "cost": {
-   "value": 15953.945701478264,
+   "value": 45644.5007802109,
    "source": "Personnel Costs!B31"
   },
   "monthly_needed": [
-   2349.206241373041,
-   1722.7512436735635,
-   1973.3332427533549,
-   2114.2856172357374,
-   2239.5766167756324,
-   1754.0739935585377,
-   1675.767118846103,
-   1722.7512436735635,
-   2286.5607416030934,
-   2004.6559926383286,
-   2114.2856172357374,
-   1957.6718678108678
+   2118.55472997343,
+   692.675917847586,
+   2000.96820052615,
+   2238.77259799879,
+   2228.77205729267,
+   1483.4620973364,
+   2015.49522523033,
+   2094.76335772121,
+   2012.86388665226,
+   1315.87286435851,
+   1353.24368860492,
+   1089.01658030199
   ],
   "monthly_pool": [
-   307.5395747063742,
+   383.138063306762,
+   0,
+   265.551533859481,
+   503.35593133212,
+   493.355390625999,
+   0,
+   280.078558563667,
+   359.346691054546,
+   277.447219985589,
    0,
    0,
-   72.61895056907065,
-   197.90995010896563,
-   0,
-   0,
-   0,
-   244.8940749364267,
-   0,
-   72.61895056907065,
    0
   ],
   "source": "Personnel Costs"
@@ -1334,7 +1321,7 @@
   },
   {
    "name": "Fixed Terminal",
-   "hours": 5663.473646229278,
+   "hours": 4292.730619639917,
    "units": 2,
    "price": 623.89,
    "life": 5,
@@ -1343,7 +1330,7 @@
   },
   {
    "name": "Portable Terminal",
-   "hours": 4899.666666666667,
+   "hours": 1629.2083333333333,
    "units": 5,
    "price": 634.9,
    "life": 5,
@@ -1353,11 +1340,11 @@
   {
    "name": "Electric Pallet Jack",
    "hours": 2478.891655080189,
-   "units": 1,
+   "units": 2,
    "price": 2335,
    "life": 5,
    "maintenance": 0.05,
-   "cost": 583.75
+   "cost": 1167.5
   },
   {
    "name": "Stretch Wrapper",
@@ -1457,15 +1444,15 @@
  ],
  "costs": {
   "personnel": {
-   "value": 980652,
+   "value": 868017.6,
    "source": "Task Costs!B4"
   },
   "consumables": {
-   "value": 348879.8088928572,
+   "value": 349463.5588928572,
    "source": "Equipment & Inventory Costs!B18"
   },
   "equipment_inventory": {
-   "value": 348879.8088928572,
+   "value": 349463.5588928572,
    "source": "Task Costs!B2"
   },
   "forklifts": {
@@ -1481,11 +1468,11 @@
    "source": "Total Cost!B3"
   },
   "total": {
-   "value": 1849280.5195943355,
+   "value": 1766920.42467307,
    "source": "Total Cost!B4"
   },
   "pool": {
-   "value": 15953.945701478264,
+   "value": 45644.5007802109,
    "source": "Task Costs!B6"
   },
   "resale": {
@@ -1493,15 +1480,15 @@
    "source": "Task Costs!B7"
   },
   "price": {
-   "value": 2089582.5080161984,
+   "value": 1996520.25386787,
    "source": "Pricing!B7"
   },
   "overhead": {
-   "value": 146270.7755611339,
+   "value": 139756.417770751,
    "source": "Pricing!B8"
   },
   "ebit": {
-   "value": 94031.21286072892,
+   "value": 89843.4114240543,
    "source": "Pricing!B9"
   },
   "overhead_share": {
@@ -1517,7 +1504,7 @@
    "source": "Pricing!B12"
   },
   "per_outbound_pallet": {
-   "value": 38.56685129498093,
+   "value": 36.849226791930555,
    "source": "calculation: total cost ÷ pallets shipped"
   }
  },
@@ -1581,7 +1568,7 @@
    "source": "Quay Size Calculator!B15"
   },
   "dock_hours": {
-   "value": 3.4252414865749836,
+   "value": 3.335182896625744,
    "source": "Quay Size Calculator!B13"
   },
   "area": {
@@ -2037,13 +2024,6 @@
  },
  "checks": [
   {
-   "tab": "costs",
-   "level": "ecart",
-   "title": "KPI dashboards: 16,461 per year instead of 12",
-   "detail": "The task is counted per shipment (€49,087 per year), while the Inputs sheet plans 12 monthly dashboards.",
-   "source": "Chosen Tasks / Inputs"
-  },
-  {
    "tab": "flows",
    "level": "ecart",
    "title": "SKUs: 745 or 700",
@@ -2060,16 +2040,16 @@
  ],
  "exhibits": {
   "1": {
-   "file": "exhibits/exhibit_1.svg",
-   "date": "2026-12-15",
+   "file": "exhibits/exhibit_1.png",
+   "date": "2026-12-18",
    "title": "Flow diagram with yearly volumes",
    "numbers": [
     "2"
    ]
   },
   "2a": {
-   "file": "exhibits/exhibit_2a.svg",
-   "date": "2026-12-14",
+   "file": "exhibits/exhibit_2a_part1.svg",
+   "date": "2026-12-18",
    "title": "Swimlane: reception",
    "numbers": [
     "3",
@@ -2077,65 +2057,61 @@
     "5"
    ],
    "parts": [
-    "exhibits/exhibit_2a_part1.png",
-    "exhibits/exhibit_2a_part2.png",
-    "exhibits/exhibit_2a_part3.png"
+    "exhibits/exhibit_2a_part1.svg",
+    "exhibits/exhibit_2a_part2.svg",
+    "exhibits/exhibit_2a_part3.svg"
    ]
   },
   "2b": {
-   "file": "exhibits/exhibit_2b.svg",
-   "date": "2026-12-14",
+   "file": "exhibits/exhibit_2b_part1.svg",
+   "date": "2026-12-18",
    "title": "Swimlane: storage and stock control",
    "numbers": [
     "6",
     "7"
    ],
    "parts": [
-    "exhibits/exhibit_2b_part1.png",
-    "exhibits/exhibit_2b_part2.png"
+    "exhibits/exhibit_2b_part1.svg",
+    "exhibits/exhibit_2b_part2.svg"
    ]
   },
   "2c": {
-   "file": "exhibits/exhibit_2c.svg",
-   "date": "2026-12-15",
+   "file": "exhibits/exhibit_2c_part1.svg",
+   "date": "2026-12-18",
    "title": "Swimlane: order preparation",
    "numbers": [
     "8",
     "9"
    ],
    "parts": [
-    "exhibits/exhibit_2c_part1.png",
-    "exhibits/exhibit_2c_part2.png"
+    "exhibits/exhibit_2c_part1.svg",
+    "exhibits/exhibit_2c_part2.svg"
    ]
   },
   "2d": {
-   "file": "exhibits/exhibit_2d.svg",
-   "date": "2026-12-14",
+   "file": "exhibits/exhibit_2d_part1.svg",
+   "date": "2026-12-18",
    "title": "Swimlane: shipping",
    "numbers": [
     "10",
     "11"
    ],
    "parts": [
-    "exhibits/exhibit_2d_part1.png",
-    "exhibits/exhibit_2d_part2.png"
+    "exhibits/exhibit_2d_part1.svg",
+    "exhibits/exhibit_2d_part2.svg"
    ]
   },
   "2e": {
    "file": "exhibits/exhibit_2e.svg",
-   "date": "2026-12-14",
+   "date": "2026-12-18",
    "title": "Swimlane: administration and support",
    "numbers": [
     "12"
-   ],
-   "parts": [
-    "exhibits/exhibit_2e_part1.png",
-    "exhibits/exhibit_2e_part2.png"
    ]
   },
   "3": {
-   "file": "exhibits/exhibit_3.svg",
-   "date": "2026-12-15",
+   "file": "exhibits/exhibit_3.png",
+   "date": "2026-12-18",
    "title": "Warehouse layout, Essonne site (to scale)",
    "numbers": [
     "13"
@@ -2159,15 +2135,15 @@
   },
   "6a": {
    "file": "exhibits/exhibit_6a.svg",
-   "date": "2026-12-14",
-   "title": "Organisation chart (43 people)",
+   "date": "2026-12-18",
+   "title": "Organisation chart (32 people)",
    "numbers": [
     "14"
    ]
   },
   "6b": {
    "file": "exhibits/exhibit_6b.svg",
-   "date": "2026-12-14",
+   "date": "2026-12-18",
    "title": "Daily timetable, Monday to Friday (246 opening days per year)",
    "numbers": [
     "15"
@@ -2201,7 +2177,7 @@
    "lines": [
     {
      "label": "Potential saving",
-     "text": "from a loss of 3,500 EUR to a gain of 64,000 EUR per year, depending on the price (120,000 to 30,000 EUR per conveyor). 41,500 EUR only with the placeholder price of 60,000 EUR."
+     "text": "from a loss of 3,500 EUR to a gain of 64,000 EUR per year, depending on the price (120,000 to 30,000 EUR per conveyor). 41,500 EUR only with the estimated price of 60,000 EUR."
     },
     {
      "label": "People",
@@ -2215,11 +2191,11 @@
    "report": [
     "**Option: telescopic conveyors for bulk unloading**",
     "Three telescopic conveyors at dock doors 1 to 3 would unload the 1,337,700 bulk boxes that arrive each year. Each one extends into the trailer, so boxes reach the pallet at the dock end without being carried.",
-    "In our model the conveyors cut unloading time by about 30 %. Unloading falls from about 14,100 to 9,900 handler hours per year, which is 9 handlers instead of 12. The equipment costs 45,000 EUR per year (3 conveyors at 60,000 EUR, 5-year life, 5 % running cost). The conveyor price is unknown, so the net saving is a range, not a figure. With the placeholder price of 60,000 EUR it is about 41,500 EUR per year (about 30,000 EUR if only whole positions are removed, 3 fewer manual laborers). At 30,000 EUR per conveyor it would be about 64,000 EUR per year, at 90,000 EUR about 19,000 EUR, and at 120,000 EUR it becomes a loss of about 3,500 EUR. Today's volume needs 3 conveyors.",
-    "We kept the telescopic conveyors out of the base offer because the result depends on assumptions of our own:\n- The price of 60,000 EUR per conveyor is a placeholder. No price is published, and conveyors are sold on request. The saving stays positive up to a price of about 115,000 EUR per conveyor.\n- The 5-year life and the 5 % yearly running cost are estimates.\n- The 30 % time saving is the seller's claim and was not measured. At a price of 60,000 EUR the conveyors stop paying off below about 20 % time saved.\n- Positions at doors 1 to 3 and the pallet-building area are our own design.\n- The case study gives 110 seconds for a box over 20 kg. It is not clear whether this is the time of a team of two or of one person, and the saving changes with the answer.",
+    "In our model the conveyors cut unloading time by about 30 %. Unloading falls from about 14,100 to 9,900 handler hours per year, which is 9 handlers instead of 12. The equipment costs 45,000 EUR per year (3 conveyors at 60,000 EUR, 5-year life, 5 % running cost). The conveyor price is unknown, so the net saving is a range, not a figure. With the estimated price of 60,000 EUR it is about 41,500 EUR per year (about 30,000 EUR if only whole positions are removed, 3 fewer manual laborers). At 30,000 EUR per conveyor it would be about 64,000 EUR per year, at 90,000 EUR about 19,000 EUR, and at 120,000 EUR it becomes a loss of about 3,500 EUR. Today's volume needs 3 conveyors.",
+    "We kept the telescopic conveyors out of the base offer because the result depends on assumptions of our own:\n- The price of 60,000 EUR per conveyor is an estimate. No price is published, and conveyors are sold on request. The saving stays positive up to a price of about 115,000 EUR per conveyor.\n- The 5-year life and the 5 % yearly running cost are estimates.\n- The 30 % time saving is the seller's claim and was not measured. At a price of 60,000 EUR the conveyors stop paying off below about 20 % time saved.\n- Positions at doors 1 to 3 and the pallet-building area are our own design.\n- The case study gives 110 seconds for a box over 20 kg. It is not clear whether this is the time of a team of two or of one person, and the saving changes with the answer.",
     "Before including the telescopic conveyors in the offer, we would ask a company that builds custom conveyors for a quote. It should give the price, the delivery time, the maintenance cost and the real throughput. If the quote confirms the saving, the offer can be updated by changing the equipment cost, the seconds per box and the staffing in the model.",
-    "**Picking belts (already in the base offer).** The final workbook puts belts on tier-A references only (23 references, 180,000 boxes a year, sized to fill one module). They need 1 module at 12,000 EUR (3,000 EUR per year) and 46 gravity-lane places (1,104 EUR per year). The net saving is about 10,179 EUR per year, and one module pays for itself from about 37,800 boxes per year (Conveyor Conclusion). The module runs at about 99.7 % of its yearly capacity, so peak months may need a second picker. The same unsourced assumptions apply to the belts (module price from a web average, one picker per module, module layout), so a supplier quote is also needed for them.",
-    "**Telescopic figures in the workbook.** The Conveyor Conclusion sheet of the final workbook gives the same 41,508 EUR per year for the telescopic option, on the same base (1,225 hours per person, wages with employer charges). It keeps the option out of the base offer for the same reason: the price is a placeholder."
+    "**Picking belts (already in the base offer).** The workbook puts belts on tier-A references only (23 references, cans included, 180,000 boxes a year, sized to fill one module). They need 1 module at 12,000 EUR (3,000 EUR per year) and 46 gravity-lane places (1,104 EUR per year). The net saving is about 10,179 EUR per year, and one module pays for itself from about 37,800 boxes per year (Conveyor Conclusion). The module runs at about 99.7 % of its yearly capacity, so peak months may need a second picker. The same unsourced assumptions apply to the belts (module price from a web average, one picker per module, module layout), so a supplier quote is also needed for them.",
+    "**Telescopic figures in the workbook.** The Conveyor Conclusion sheet of the workbook gives the same 41,508 EUR per year for the telescopic option, on the same base (1,225 hours per person, wages with employer charges). It keeps the option out of the base offer for the same reason: the price is only an estimate."
    ]
   },
   "count": 3,
@@ -2241,8 +2217,8 @@
    }
   ],
   "handlers": {
-   "base": 20,
-   "option": 17
+   "base": 17,
+   "option": 14
   },
   "source": "Conveyor_option_report_text.md. Results recalculated from Bulk Unloading and Personnel Costs"
  },

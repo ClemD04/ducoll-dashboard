@@ -24,7 +24,7 @@ npm run export
 
 Puis recharger la page. Pour mettre à jour le site en ligne, envoyer les changements sur la branche `main` : GitHub reconstruit le site tout seul.
 
-Le classeur lu par défaut est `Warehouse Project Master Copy.xlsm` (version finale du 15 décembre 2026) (`WORKBOOK` dans `scripts/export_data.py`). Pour exporter une autre version :
+Le classeur lu par défaut est `Ducoll_Bid_Details.xlsm` (version du 18 décembre 2026) (`WORKBOOK` dans `scripts/export_data.py`). Pour exporter une autre version :
 
 ```bash
 npm run export -- "/chemin/vers/autre-classeur.xlsm"
@@ -44,9 +44,9 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && npm instal
 
 ## Ce qui ne vient pas du classeur
 
-- Schémas : copiés depuis `Exhibits/` à chaque export. Les swimlanes s'affichent en parties (`exhibit_2a1_..._part1.png`), avec le schéma entier en dernier choix.
-- Numéros des schémas : le rapport les a renumérotés de 1 à 19, les fichiers gardent l'ancien numéro dans leur nom et dans leur titre dessiné. `config/exhibits.json` donne le numéro du rapport de chaque schéma (un par partie de swimlane). À l'export, `scripts/exhibits.py` retire le titre dessiné de la copie (SVG et parties PNG) ; le site affiche le titre avec le bon numéro. Les fichiers d'origine ne changent pas.
-- Organigramme (onglet Resources) : dessiné par le site avec les effectifs du classeur. Le texte de chaque métier vient de l'exhibit 6a, dont les chiffres datent de l'ancien classeur (43 personnes).
+- Schémas : copiés depuis `Exhibits/Final` à chaque export (`EXHIBITS` dans `scripts/export_data.py`) : le SVG de `Final/SVG` s'il existe, sinon le PNG. Les anciennes copies de `public/exhibits` sont effacées à chaque export. Une swimlane longue a une partie par numéro du rapport (`exhibit_03_reception_part1`…), choisie par onglet sur le site.
+- Numéros des schémas : ceux du rapport, lus dans le nom des fichiers finaux (`exhibit_02_flow` donne 2). La carte et les KPI gardent leur ancien fichier (`exhibit_4_map`, `exhibit_5_kpi_dashboard`) : leur numéro du rapport (1 et 16) est dans `config/exhibits.json`. À l'export, `scripts/exhibits.py` retire le titre dessiné de la copie ; le site affiche le titre avec le numéro. Un PNG n'a pas son titre en texte : celui des exhibits 2 et 13, livrés en PNG seulement, est recopié de l'image dans `config/exhibits.json`. Les fichiers d'origine ne changent pas.
+- Organigramme (onglet Resources) : dessiné par le site avec les effectifs du classeur. Le texte de chaque métier vient de l'exhibit 14.
 - Heures limites de commande (onglet Operations) : feuille Order Cutoff Calculator.
 - `config/kpi.json` : liste des KPI, cibles et valeurs de démonstration, reprises de l'exhibit 5 (exhibit 16 du rapport).
 - `src/tabs/KpiRoute.tsx` : les KPI placés sur le trajet d'une palette, et ce que chaque cible veut dire. Les volumes viennent du classeur (moyenne par mois = volume annuel ÷ 12). Un nouveau KPI s'ajoute dans `STAGES`, sinon il va à la dernière étape.
@@ -100,6 +100,7 @@ Les trois convoyeurs télescopiques sont une option. Elle reste à part : aucun 
 - `src/scene/sky.ts` dessine le ciel, les nuages et le soleil, et donne la direction de la lumière. La position du soleil est choisie pour l'image : elle ne suit ni l'heure ni l'orientation du terrain.
 - Deux camions du matin portent un conteneur (`true` à la fin de `truck(...)` dans `sim.ts`). C'est notre hypothèse : le dossier ne donne pas l'origine des fournisseurs.
 - Deux moments s'enchaînent, 150 secondes chacun : réception le matin (7 quais), expédition l'après-midi (quais 5 à 7 dans la scène : le classeur en demande 3).
+- Le matin, le quai 1 décharge une remorque de colis en vrac, comme les jours chargés du classeur : 2 manutentionnaires portent les cartons jusqu'au quai, le 3e monte la palette (`manual` dans `conveyors.ts`). La vitesse de marche et le temps de prise (`CARRY`, `GRAB`) sont notre hypothèse. Avec l'option, les quais 1 à 3 font de même avec un tapis télescopique. Les autres camions arrivent sur palettes, déchargées au transpalette.
 - Le matin, les canettes arrivent aux quais 5 à 7 et un chariot les emmène au stockage de masse par le passage du collecteur. L'après-midi, le passage est fermé : les canettes vont aux quais par la bande avant, au transpalette.
 - L'après-midi, un chariot recharge un couloir à gravité par l'arrière (`refill` dans `model.ts`).
 - Dans le plan v8, les portes font 3,70 m de large pour un pas de 3,70 m : elles se touchent. La scène met un poteau de 30 cm entre deux portes (`post` dans `build.ts`).
@@ -112,7 +113,7 @@ Les trois convoyeurs télescopiques sont une option. Elle reste à part : aucun 
 - `config/structure.json` : poteaux et charpente. C'est notre proposition : le JSON et le classeur n'ont aucun poteau. Ils font 18 cm, pour tenir entre deux rangées dos à dos sans perdre de place : le plan n'a que 8 places de rack de marge. Ce n'est pas un calcul de structure.
 - Le stock affiché est le besoin au pic (`needs_at_peak`). Les emplacements remplis sont choisis au hasard, toujours les mêmes.
 - Les pieds de la mezzanine sont placés par nous (`LEG_INSET`) : le plan n'en donne pas.
-- `src/scene/office.ts` meuble la mezzanine : postes de travail, salle de réunion, coin café, rangements. Le plan ne donne que la surface, donc la disposition est notre proposition. Le nombre de postes suit `staff` dans le JSON (administratifs et superviseurs), arrondi au nombre pair. L'après-midi, un des deux superviseurs est dans le hall, au poste des commandes : casque bleu et gilet jaune.
+- `src/scene/office.ts` meuble la mezzanine : postes de travail, salle de réunion, coin café, rangements. Le plan ne donne que la surface, donc la disposition est notre proposition. Le nombre de postes suit `staff` dans le JSON (administratifs et superviseurs), arrondi au nombre pair. Chaque superviseur est à son bureau pendant son équipe.
 - Le plan met l'escalier dans la zone « Staff entrance, stairs » (x = 86,6 à 94,1 m), loin de la mezzanine (x = 7 à 21 m). Aucun escalier n'est donc dessiné.
 - La cour est à -1,20 m, pour mettre les remorques à niveau. Cette valeur n'est pas dans le JSON (`yard_level_m`).
 
