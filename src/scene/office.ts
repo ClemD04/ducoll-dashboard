@@ -191,9 +191,9 @@ export function office(l: Layout, models: Staff): Office {
   place("phone", desks.filter((_, i) => i % 3 !== 1)); place("statue", desks.slice(-1));
   images.forEach((_, k) => place("screen", desks.filter((_, i) => (i * 2 + 1) % images.length === k), lit[k]));
 
-  // l'effectif du plan, chaque personne une seule fois : une équipe le matin, l'autre l'après-midi. Un superviseur est à son bureau. L'autre regarde les quais le matin ; l'après-midi il est dans le hall, avec les préparateurs (`boss` dans sim.ts).
+  // l'effectif du plan, chaque personne une seule fois : une équipe le matin, l'autre l'après-midi. Les superviseurs se partagent les deux équipes : chacun à son bureau pendant la sienne. Avec plusieurs superviseurs dans une équipe, le dernier regarde les quais par la fenêtre.
   const admin = desks.filter((d) => d.role === "admin").slice(0, l.staff.admin), boss = desks.filter((d) => d.role === "supervisor"), shift = Math.ceil(l.staff.supervisors / 2);
-  const busy: Record<ActId, Desk[]> = { morning: boss.slice(0, shift), afternoon: boss.slice(shift, l.staff.supervisors - 1) };
+  const busy: Record<ActId, Desk[]> = { morning: boss.slice(0, shift), afternoon: boss.slice(shift, l.staff.supervisors) };
   const men = outfits(piece(models.clerk, "clerk").material), women = blouses(piece(models.clerkWoman, "lady").material), man = crew(models.clerk, 1.76), woman = crew(models.clerkWoman, 1.7), shade = new T.MeshBasicMaterial({ color: "#000000", transparent: true, opacity: 0.28, depthWrite: false }), flat = new T.PlaneGeometry(0.5, 0.5).rotateX(-Math.PI / 2);
   const people: { p: Person; n: number; act: ActId; lady: boolean }[] = [];
   const hire = (stance: Stance, s: Spot, lady: boolean, act: ActId) => {

@@ -14,6 +14,8 @@ import { builderAt, type Act, type ActId, type Truck } from "./sim";
 const TOP = 0.92, LOW = 0.78;
 /** Vitesse des tapis, et rythme des gestes en secondes. */
 const FAST = 0.9, SLOW = 0.8, UNLOAD = 4, PICK = 6, STOP = SLOW * PICK;
+/** Sans tapis, un carton porté à la main : vitesse de marche (m/s) et temps pour le prendre ou le poser (s). Notre hypothèse. */
+const CARRY = 1.1, GRAB = 1.2;
 /** Tapis télescopique : la tête, dans le bâtiment, et le bout le plus loin dans la remorque, en mètres depuis la porte. Notre proposition. */
 const HEAD = 1.2, FAR = -15.5, SECTIONS = 5;
 const ease = (x: number) => { const v = Math.min(1, Math.max(0, x)); return v * v * (3 - 2 * v); };
@@ -59,6 +61,16 @@ export function conveyors(telescopic: Telescopic | null, l: Layout, acts: Record
   const unloaded = stream(day, Math.max(1, arms.length * 14));
   /** Le front des colis dans la remorque recule pendant la matinée, et le tapis le suit. */
   const face = (i: number, k: Truck, t: number) => k.track.at(0).y + 6.2 - i * 0.9 - (t / 150) * 3.4;
+
+  // --- sans l'option, une remorque de colis en vrac se décharge à la main (classeur, les jours chargés) :
+  // 2 manutentionnaires portent les cartons jusqu'au quai, le 3e monte la palette au quai
+  const belted = new Set(arms.map((a) => a.it.door)), DROP = 1.25;
+  const manual = acts.morning.trucks.filter((k) => k.load === "loose" && !belted.has(l.dock_doors[k.dock].id)).map((truck, j) => {
+    const i = arms.length + j, van = new T.Mesh(carton, o.cartons); day.add(van); van.receiveShadow = true;
+    // un aller-retour, réglé sur la distance au milieu de la matinée
+    const period = (2 * Math.max(1, DROP - face(i, truck, 75) - 0.72)) / CARRY + 2 * GRAB;
+    return { i, x: l.dock_doors[truck.dock].x_center, truck, b: acts.morning.builders[i], van, period, crew: [hand(day), hand(day)], builder: hand(day) };
+  });
 
   // --- tapis de picking, collecteur et poste de montage des commandes
   const w2 = collector.width / 2, low = (x0: number, x1: number, y0: number, y1: number) => [box(x0, x1, y0, y1, LOW - 0.05, LOW, C.dark)];
@@ -118,6 +130,22 @@ export function conveyors(telescopic: Telescopic | null, l: Layout, acts: Record
       stand(builder, it.x_center, 1.9, SOUTH + side * (Math.PI / 2 + 0.35) * swing(v), holding(v));
     });
     unloaded.done();
+    manual.forEach(({ i, x, truck, b, van, period, crew, builder }) => {
+      const front = truck.track.at(0).y - 1.5, f = face(i, truck, t), from = f + 0.72, walk = period / 2 - GRAB;
+      van.position.set(x, 1.18, -(front + f) / 2); van.scale.set(2.36, 2.34, f - front);
+      let last = -9;
+      crew.forEach((h, k) => {
+        // les deux porteurs, décalés d'un demi-tour : prise face aux cartons, marche chargé, pose au quai, retour à vide
+        const off = (k * period) / 2 + i * 0.7, s = (t - off) / period, u = s - Math.floor(s), at = u * period, lane = x + (k ? 0.55 : -0.55);
+        last = Math.max(last, (Math.floor(s) + (at >= walk + GRAB * 1.5 ? 0 : -1)) * period + off + walk + GRAB * 1.5);
+        if (at < GRAB) { stand(h, lane, from, SOUTH, at > GRAB / 2); h.p.walk(0, 0); }
+        else if (at < GRAB + walk) { const y = from + (DROP - from) * ((at - GRAB) / walk); stand(h, lane, y, NORTH, true); h.p.walk(y * 4.2, 0.9); }
+        else if (at < 2 * GRAB + walk) { stand(h, lane, DROP, NORTH, at < GRAB * 1.5 + walk); h.p.walk(0, 0); }
+        else { const y = DROP + (from - DROP) * ((at - 2 * GRAB - walk) / walk); stand(h, lane, y, SOUTH, false); h.p.walk(y * 4.2, 0.9); }
+      });
+      const v = Math.min(1, 0.12 + (t - last) / (period / 4)), { side } = builderAt(b, t);
+      stand(builder, x, 1.9, SOUTH + side * (Math.PI / 2 + 0.35) * swing(v), holding(v));
+    });
   }
 
   function afternoon(t: number) {

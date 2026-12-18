@@ -290,15 +290,18 @@ export function plan(l: Layout, size: Goods, tele: Telescopic | null = null): Re
       // 7 quais en réception. Les 3 derniers reçoivent les canettes, pour le stockage de masse à l'est.
       const CANS = 4, kindOf = (d: number): Pallet["kind"] => (d >= CANS ? "can" : "box");
       const arms = new Set((tele?.items ?? []).map((i) => l.dock_doors.findIndex((d) => d.id === i.door)));
-      // avec l'option, les quais 1 à 3 gardent toute la matinée une remorque de colis en vrac
-      if (tele) { for (const d of arms) truck(d, null, null, "loose"); truck(3, 42, null, "bulk", true); }
-      else { truck(0, null, null, "bulk"); truck(1, 42, null, "bulk", true); truck(2, null, 123, "bulk"); truck(3, null, null, "bulk"); }
+      // une remorque de colis en vrac reste à quai toute la matinée : au quai 1, ou aux quais 1 à 3 avec l'option.
+      // Classeur : 3 manutentionnaires par camion les jours chargés, 2 déchargent et 1 monte les palettes au quai (conveyors.ts)
+      const loose = tele ? arms : new Set([0]);
+      for (const d of loose) truck(d, null, null, "loose");
+      if (tele) truck(3, 42, null, "bulk", true);
+      else { truck(1, 42, null, "bulk", true); truck(2, null, 123, "bulk"); truck(3, null, null, "bulk"); }
       truck(4, null, 62, "bulk"); truck(4, 120, null, "bulk"); truck(5, null, null, "bulk", true); truck(6, 12, null, "bulk");
       const staged: { c: Cargo; x: number; y: number; row: number; dock: number; t: number; raw?: boolean; gone?: boolean }[] = []; // `raw` : montée ici, pas encore filmée
-      // où attendent les palettes d'un quai. Le quai 1 remplit la zone de réception, les quais 2 et 3 leur propre voie.
+      // où attendent les palettes d'un quai : chaque quai a sa voie, devant sa porte.
       // Le matin, le passage du collecteur est ouvert : les canettes attendent dans leur voie, et un chariot les emmène à l'est.
       const pair = [-0.62, 0.62], place = (d: number): number[] => {
-        if (arms.has(d)) return [doors[d] - 0.1, doors[d] + 1.2];
+        if (loose.has(d)) return [doors[d] - 0.1, doors[d] + 1.2];
         return pair.map((o) => (d ? doors[d] : recep.x1 - 2.6) + o);
       };
       const spots = (d: number) => rowsY.flatMap((y, row) => place(d).map((x) => ({ x, y, row, dock: d })));
@@ -310,9 +313,9 @@ export function plan(l: Layout, size: Goods, tele: Telescopic | null = null): Re
         if (t.load !== "loose") for (let i = first; i < l_pallets(l); i++) list.push(add(cargo(kindOf(t.dock), { on: t.track, ...inside(Math.floor(i / 3), i % 3) }, full, (i * 7) % 10 / 10)));
         hold.set(t, list);
       }
-      const crew = doors.map((x, d) => { const k = new Track("jack", 0, x, arms.has(d) ? 4.9 : strip, SOUTH); movers.push(k); return k; });
+      const crew = doors.map((x, d) => { const k = new Track("jack", 0, x, loose.has(d) ? 4.9 : strip, SOUTH); movers.push(k); return k; });
       // les trois postes avancent au même rythme : une palette chacun, à tour de rôle
-      const posts = [...arms].map((d, i) => {
+      const posts = [...loose].map((d, i) => {
         const b: Builder = { x: doors[d], y: 2.4, every: 27, ahead: 21 - i * 8 }; builders.push(b);
         return { d, k: crew[d], s: station(b, [doors[d] - 1.35, 8.4], full), on: true }; // la pile de palettes vides est de l'autre côté du passage
       });
@@ -328,7 +331,6 @@ export function plan(l: Layout, size: Goods, tele: Telescopic | null = null): Re
         post.on = s.refill(k, n + 2, 1, 4.9, DURATION, -1);
       }
       // filmeuse : les palettes montées ici y passent avant le stockage. Celles des fournisseurs arrivent déjà filmées.
-      const built: typeof staged = [];
       const wrapping = () => {
         const w = new Track("jack", 0, table[0], pause, NORTH), way = 6.65, turn = table[0] - 4, exit = rowsY.slice(0, 4).map((y, row) => ({ x: bulk.x0 + 1.9, y, row, dock: -1 })); movers.push(w);
         let on = add({ ...cargo("box", { x: table[0], y: table[1], z: 0.08, spin: true }), film: 0 }), since = 0;
@@ -336,25 +338,18 @@ export function plan(l: Layout, size: Goods, tele: Telescopic | null = null): Re
           let at = 0; const done = on;
           if (!mission(w, () => { w.until(since + 7).go([[table[0], table[1] - w.hold]]).grab(done).lift(0.06).go([[table[0], pause]], true).go([[p.x, pause], [p.x, p.y - w.hold]]).lift(0).drop(done); at = w.end.t; w.go([[p.x, pause]], true); })) break;
           staged.push({ ...p, c: done, t: at });
-          // avec l'option, les palettes montées aux quais attendent en zone de réception : on va au quai le plus proche
-          const next = tele ? staged.filter((s) => s.raw && !s.gone).sort((a, b) => b.dock - a.dock || +(a.t > w.end.t) - +(b.t > w.end.t) || (a.t > w.end.t ? a.t - b.t : b.row - a.row)) : built.filter((s) => !s.gone);
+          // les palettes montées aux quais attendent en zone de réception : on va au quai le plus proche
+          const next = staged.filter((s) => s.raw && !s.gone).sort((a, b) => b.dock - a.dock || +(a.t > w.end.t) - +(b.t > w.end.t) || (a.t > w.end.t ? a.t - b.t : b.row - a.row));
           const q = next.slice(0, 9).find((q) => mission(w, () => {
-            // avec l'option, le poste de filmage est loin des palettes : on passe derrière les transpalettes des quais
-            w.until(q.t + 1).go([...(tele ? [[turn, pause], [turn - 3, way], [q.x, way]] : [[q.x, pause]]) as P2[], [q.x, q.y - w.hold]]).wait(0.3).grab(q.c).lift(0.06);
-            w.go([[q.x, tele ? way : pause]], true).go([...(tele ? [[turn - 3, way], [turn, pause]] : []) as P2[], [table[0], pause], [table[0], table[1] - w.hold]]).drop(q.c, { z: 0.08, spin: true });
+            // le poste de filmage est loin des quais : on passe derrière les transpalettes des quais
+            w.until(q.t + 1).go([[turn, pause], [turn - 3, way], [q.x, way], [q.x, q.y - w.hold]]).wait(0.3).grab(q.c).lift(0.06);
+            w.go([[q.x, way]], true).go([[turn - 3, way], [turn, pause], [table[0], pause], [table[0], table[1] - w.hold]]).drop(q.c, { z: 0.08, spin: true });
             at = w.end.t; w.go([[table[0], pause]], true);
           }));
           if (!q) break;
           q.gone = true; on = q.c; since = at;
         }
       };
-      if (!tele) {
-        // zone de montage : deux personnes montent des palettes avec les colis en vrac, les palettes finies attendent la filmeuse
-        people.push({ x: bulk.x0 + 2.9, y: 8.4, h: 0 }, { x: bulk.x0 + 2.9, y: 12.2, h: 0 });
-        [0.2, 0.45].forEach((p, i) => { const c = add(cargo("box", { x: bulk.x0 + 4, y: 8.4 + i * 3.8 }, Math.round(full * p))); c.film = Infinity; for (let n = 1; n * 4 < DURATION; n++) c.fill.push({ t: n * 4, load: Math.min(full, c.fill[0].load + n) }); });
-        for (let i = 0; i < 4; i++) { const p = { x: bulk.x0 + 5.75, y: 7.6 + i * 1.5 }, c = add(cargo("box", p, full, i / 4)); c.film = Infinity; built.push({ ...p, c, row: i, dock: -1, t: -1 }); }
-        wrapping();
-      }
       for (const t of trucks) {
         const k = crew[t.dock]; let i = t.docked < 0 ? 2 : 0;
         if (t.docked > 0) k.until(t.docked + 1.5);
@@ -372,7 +367,7 @@ export function plan(l: Layout, size: Goods, tele: Telescopic | null = null): Re
           staged.push({ ...s, c, t: at }); next[t.dock]++; i++;
         }
       }
-      if (tele) wrapping();
+      wrapping();
       // un chariot pour les racks, l'autre pour le stockage de masse : il prend le passage du collecteur
       for (const [x, docks, kind] of [[34, [0, 1, 2, 3, -1], "box"], [72, [6, 5, 4], "can"]] as [number, number[], Pallet["kind"]][]) {
         const k = reachTruck(x); let turn = 0, missed = 0;
@@ -434,8 +429,6 @@ export function plan(l: Layout, size: Goods, tele: Telescopic | null = null): Re
       const park = [6.6, 8].map((q) => ship.x0 + q).flatMap((x) => [rowsY[0], rowsY[1], rowsY[2]].map((y): P2 => [x, y]));
       // deux personnes contrôlent et étiquettent les palettes prêtes à partir, hors du passage des engins
       people.push({ x: ship.x0 + 5.3, y: rowsY[1], h: 0 }, { x: doors[6] + 1.55, y: rowsY[2], h: Math.PI });
-      // un superviseur suit les préparateurs : le briefing au poste fixe est sa première tâche dans le classeur. Il est au nord du poste, hors du passage des engins
-      people.push({ x: end.x + 1.5, y: end.y + 2.4, h: -1.8, boss: true });
       let on = add({ ...cargo("box", { x: table[0], y: table[1], z: 0.08, spin: true }, size.mixed), film: 0 }), since = 0;
       for (let n = 0; n < park.length && s.get(n); n++) {
         const p = park[n], prev = on, turned = since + 7, c = s.get(n)!, [x, y] = s.spot(n); let t = 0;

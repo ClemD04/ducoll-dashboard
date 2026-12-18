@@ -13,9 +13,9 @@ import type { ActId } from "./sim";
 import { HORIZON } from "./sky";
 import { ground, surroundings } from "./surroundings";
 
-type View = "above" | "docks" | "road" | "aisle" | "racks" | "mass" | "belts" | "crossing" | "trolley" | "office" | "arms";
+type View = "above" | "docks" | "unload" | "road" | "aisle" | "racks" | "mass" | "belts" | "crossing" | "trolley" | "office" | "arms";
 const VIEWS: { id: View; label: string }[] = [
-  { id: "above", label: "From above" }, { id: "docks", label: "Docks" }, { id: "road", label: "Road" }, { id: "aisle", label: "Main aisle" },
+  { id: "above", label: "From above" }, { id: "docks", label: "Docks" }, { id: "unload", label: "Bulk unloading" }, { id: "road", label: "Road" }, { id: "aisle", label: "Main aisle" },
   { id: "racks", label: "Racks" }, { id: "mass", label: "Mass storage" }, { id: "belts", label: "Picking belt" }, { id: "crossing", label: "Belt crossing" }, { id: "trolley", label: "Picking trolleys" }, { id: "office", label: "Offices" },
 ];
 
@@ -36,6 +36,8 @@ function shots(l: Layout, narrow: boolean): Record<View, [V3, V3]> {
     trolley: [[trolley, cross.y1 - 1.6, 1.9], [trolley, cross.y1 + 12, 1.2]],
     // depuis le coin café de la mezzanine : les bureaux, puis les quais derrière la vitre
     office: [[m.x0 + 5.9, m.y0 + 1, m.z + 2.1], [m.x0 + 11.2, m.y0 + 8, m.z + 0.9]],
+    // dans le bâtiment, face à la porte du quai 1 et à sa remorque de colis en vrac : deux porteurs, un palettiseur
+    unload: [[l.dock_doors[0].x_center + 1.4, 7.2, 2.4], [l.dock_doors[0].x_center - 0.2, -3, 1]],
     // depuis la voie du quai 4, face aux trois remorques
     arms: [[l.dock_doors[2].x_center + 3.3, 6.4, 3.2], [l.dock_doors[0].x_center + 1, 0.4, 0.6]],
     // de trois quarts pour voir le soleil ; de face sur téléphone, sinon les étiquettes se chevauchent
